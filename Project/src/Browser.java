@@ -149,6 +149,40 @@ public class Browser extends Activity {
  View full;
  WebChromeClient.CustomViewCallback exit;
  int topVisibility;
+ void attachTabSwipe(){
+  final float[] start={0,0};
+  final boolean[] swiped={false};
+  View.OnTouchListener swipe=(v,e)->{
+   int action=e.getActionMasked();
+   if(action==MotionEvent.ACTION_DOWN){
+    start[0]=e.getRawX();start[1]=e.getRawY();swiped[0]=false;
+    if(v!=nav&&motion())v.animate().scaleX(.95f).scaleY(.95f).setStartDelay(0).setDuration(100).start();
+    return false;
+   }
+   if(action==MotionEvent.ACTION_MOVE&&!swiped[0]&&tabs.size()>1){
+    float dx=e.getRawX()-start[0],dy=e.getRawY()-start[1];
+    if(Math.abs(dx)>dp(44)&&Math.abs(dx)>Math.abs(dy)*1.4f){
+     swiped[0]=true;
+     if(v!=nav)v.animate().scaleX(1).scaleY(1).setDuration(0).start();
+     int cur=tabs.indexOf(web);
+     int next=dx>0?cur+1:cur-1;
+     if(next>=0&&next<tabs.size()){
+      select(tabs.get(next));
+      v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+     }
+     return true;
+    }
+    return false;
+   }
+   if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+    if(v!=nav)v.animate().scaleX(1).scaleY(1).setStartDelay(0).setDuration(motion()?100:0).start();
+    if(swiped[0]){swiped[0]=false;return true;}
+   }
+   return false;
+  };
+  nav.setOnTouchListener(swipe);
+  for(int i=0;i<nav.getChildCount();i++)nav.getChildAt(i).setOnTouchListener(swipe);
+ }
  void exitVideo(){
   if(full==null)return;
   frame.removeView(full);full=null;
@@ -205,6 +239,7 @@ public class Browser extends Activity {
   bars.tabs(this::tabList);
   bars.addKey("home","Home",false,()->select(newTab()));
   for(int i=0;i<nav.getChildCount();i++)press(nav.getChildAt(i));
+  attachTabSwipe();
   try(java.io.InputStream in=getAssets().open("player.js");java.util.Scanner scanner=new java.util.Scanner(in,"UTF-8")){
    playerScript=scanner.useDelimiter("\\A").next();
   }catch(IOException e){throw new IllegalStateException(e);}

@@ -14,6 +14,48 @@
   button.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/></svg>';
   root.append(button);
   let still=false, active, pending = false, mode='auto', idle;
+  let stickyVideo=null, stickyOrigStyle='', stickyPlaceholder=null;
+  const stickyDismissed=new WeakSet();
+  const unpinHost=document.createElement('div');
+  unpinHost.style.cssText='all:initial!important;position:fixed!important;top:14px!important;right:14px!important;z-index:2147483647!important;width:30px!important;height:30px!important;';
+  const unpinRoot=unpinHost.attachShadow({mode:'closed'});
+  const unpinBtn=document.createElement('button');
+  unpinBtn.setAttribute('aria-label','Close floating video');
+  unpinBtn.style.cssText='display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:15px;background:rgba(32,34,38,.86);color:#f2f4f6;font:16px/1 sans-serif;cursor:pointer;';
+  unpinBtn.textContent='×';
+  unpinRoot.append(unpinBtn);
+  function unstick(){
+    if(!stickyVideo)return;
+    stickyVideo.style.cssText=stickyOrigStyle;
+    if(stickyPlaceholder&&stickyPlaceholder.parentNode)stickyPlaceholder.remove();
+    unpinHost.remove();
+    stickyVideo=null;stickyOrigStyle='';stickyPlaceholder=null;
+  }
+  unpinBtn.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(stickyVideo)stickyDismissed.add(stickyVideo);
+    unstick();
+  });
+  function updateSticky(){
+    if(document.fullscreenElement||!active||!active.isConnected||active.paused||active.ended||active.error||stickyDismissed.has(active)){
+      unstick();return;
+    }
+    if(stickyVideo&&stickyVideo!==active)unstick();
+    if(stickyVideo===active){
+      if(!stickyPlaceholder||!stickyPlaceholder.isConnected||stickyPlaceholder.getBoundingClientRect().top>=0)unstick();
+      return;
+    }
+    const r=active.getBoundingClientRect();
+    if(r.width>=100&&r.height>=60&&r.bottom<48&&active.parentNode){
+      stickyPlaceholder=document.createElement('div');
+      stickyPlaceholder.style.cssText='width:'+r.width+'px;height:'+r.height+'px;visibility:hidden;pointer-events:none;';
+      active.parentNode.insertBefore(stickyPlaceholder,active);
+      stickyOrigStyle=active.style.cssText;
+      stickyVideo=active;
+      active.style.cssText='position:fixed!important;top:8px!important;left:8px!important;right:8px!important;width:calc(100vw - 16px)!important;max-height:34vh!important;height:auto!important;z-index:2147483646!important;border-radius:12px!important;box-shadow:0 8px 24px rgba(0,0,0,.55)!important;background:#000!important;object-fit:contain!important;';
+      document.documentElement.append(unpinHost);
+    }
+  }
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function visibility(shown) {
     host.style.setProperty('transition',(motion.matches||still)?'none':'opacity 180ms ease,transform 180ms ease','important');
@@ -43,12 +85,13 @@
     if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)wake();
   }
   for(const type of ['pointerdown','pointermove'])window.addEventListener(type,onTouch,{capture:true,passive:true});
-  document.addEventListener('pause',e=>{if(e.target===active)wake();},true);
+  document.addEventListener('pause',e=>{if(e.target===active){wake();unstick();}},true);
   document.addEventListener('seeked',e=>{if(e.target===active)wake();},true);
   button.addEventListener('focus',wake);
   button.addEventListener('blur',wake);
   function position() {
     pending = false;
+    updateSticky();
     if (mode==="off" || !active || !active.isConnected || active.ended || active.error || active.readyState === 0 && active.paused) {
       host.remove();
       return;
@@ -76,7 +119,7 @@
     position();
   }
   for (const event of ['play','playing']) document.addEventListener(event,e=>{
-    if(e.target instanceof HTMLVideoElement) activate(e.target);
+    if(e.target instanceof HTMLVideoElement){stickyDismissed.delete(e.target);activate(e.target);}
   },true);
   for (const event of ['ended','emptied','error','resize','fullscreenchange','scroll'])
     window.addEventListener(event,schedule,true);
