@@ -18,10 +18,20 @@ final class StreamArchive {
  static boolean dash(String url){return url.split("[?#]",2)[0].toLowerCase(Locale.ROOT).endsWith(".mpd");}
  static void require(boolean ok,String reason)throws IOException{if(!ok)throw new Playlist.Unsupported(reason);}
  String add(URL url)throws IOException{
-  require(url.getAuthority().equals(base.getAuthority())&&url.getProtocol().equals(base.getProtocol()),"External segment host not supported");
+  require(url.getProtocol().equals("https")||url.getProtocol().equals("http"),"Invalid segment protocol");
+  String path;
   String root=base.getPath().substring(0,base.getPath().lastIndexOf('/')+1);
-  require(url.getPath().startsWith(root),"Outside playlist folder");
-  String path=url.getPath().substring(root.length());
+  if(url.getAuthority().equals(base.getAuthority())&&url.getProtocol().equals(base.getProtocol())&&url.getPath().startsWith(root)){
+   path=url.getPath().substring(root.length());
+  }else{
+   String host=url.getHost()==null?"cdn":url.getHost().replaceAll("[^a-zA-Z0-9._-]","_");
+   String leaf=url.getPath();
+   int slash=leaf.lastIndexOf('/');
+   leaf=slash>=0?leaf.substring(slash+1):leaf;
+   leaf=leaf.replaceAll("[^a-zA-Z0-9._-]","_");
+   if(leaf.isEmpty())leaf="part";
+   path="ext/"+host+"/"+files.size()+"-"+leaf;
+  }
   require(!path.isEmpty()&&path.length()<512&&!path.contains(":")&&!path.contains("\\")&&!path.startsWith("/")&&!path.contains("..")&&!path.contains("%"),"Unsupported segment path");
   require(!files.containsKey(path)||files.get(path).toString().equals(url.toString()),"Conflicting segment paths");
   require(files.size()<20000,"Too many segments");

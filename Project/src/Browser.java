@@ -298,6 +298,11 @@ public class Browser extends Activity {
    public boolean onJsPrompt(WebView v,String page,String message,String u,JsPromptResult result){
     boolean candidates="nodi:playlist-options".equals(message);
     boolean protectedVideo="nodi:protected".equals(message);
+    if("nodi:blob-download".equals(message)){
+     result.cancel();
+     if(v==web&&u!=null&&u.startsWith("data:"))v.post(()->saveDataUrl(u,null));
+     return true;
+    }
     if(!candidates&&!protectedVideo&&!"nodi:download-video".equals(message))return false;
     result.cancel();
     if(v!=web||!safe(page)||!safe(v.getUrl()))return true;
@@ -325,7 +330,15 @@ public class Browser extends Activity {
     });return true;
    }
   });
-  w.setDownloadListener((u,agent,cd,m,len)->{if(w==web)offer(u,cd,m,len,null);});
+  w.setDownloadListener((u,agent,cd,m,len)->{
+   if(w!=web||u==null)return;
+   if(u.startsWith("data:")){saveDataUrl(u,cd);return;}
+   if(u.startsWith("blob:")){
+    w.evaluateJavascript("(function(){fetch("+JSONObject.quote(u)+").then(r=>r.blob()).then(b=>{if(b.size>26214400)return;var f=new FileReader();f.onloadend=function(){if(typeof f.result==='string')window.prompt('nodi:blob-download',f.result);};f.readAsDataURL(b);}).catch(function(){});})()",null);
+    return;
+   }
+   offer(u,cd,m,len,null);
+  });
   return w;
  }
  void showMedia(WebView owner,ArrayList<String> links){
@@ -747,6 +760,27 @@ public class Browser extends Activity {
  void offer(String u,String cd,String mime,long len,String title){
   boolean detected=Playlist.matches(u)||mime!=null&&mime.split(";")[0].trim().toLowerCase(Locale.ROOT).endsWith("mpegurl");
   offer(u,cd,mime,len,title,detected);
+ }
+ void saveDataUrl(String dataUrl,String cd){
+  int comma=dataUrl.indexOf(',');
+  if(comma<5){toast("Invalid file data");return;}
+  String meta=dataUrl.substring(5,comma);
+  boolean b64=meta.endsWith(";base64");
+  String mime=meta.replace(";base64","").split(";")[0].trim();
+  if(mime.isEmpty())mime="application/octet-stream";
+  String name=Filespec.name("https://local/download",cd,mime,"download");
+  String payload=dataUrl.substring(comma+1);
+  Task t=new Task(this,"",name,mime,url(web));
+  t.status="Saving";t.running=true;tasks.add(0,t);
+  new Thread(()->{
+   try{
+    byte[] bytes=b64?android.util.Base64.decode(payload,android.util.Base64.DEFAULT):Uri.decode(payload).getBytes("UTF-8");
+    try(java.io.FileOutputStream out=new java.io.FileOutputStream(t.part)){out.write(bytes);}
+    t.done=t.total=bytes.length;
+    Transfers.publish(this,t);t.part.delete();t.status="Completed";
+   }catch(Exception e){t.status="Failed to save";t.part.delete();}
+   runOnUiThread(()->{t.running=false;if(!t.uri.isEmpty())t.save();else tasks.remove(t);toast(t.status);});
+  }).start();
  }
  void offer(String u,String cd,String mime,long len,String title,boolean hls){
   if(!safe(u)){toast("Open a direct web link first");return;}

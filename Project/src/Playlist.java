@@ -67,14 +67,21 @@ final class Playlist {
   if(!text.startsWith("#EXTM3U"))throw new Unsupported("Invalid playlist");
   if(text.contains("#EXT-X-KEY:")||text.contains("#EXT-X-SESSION-KEY:"))
    throw new Unsupported("Encrypted playlist not supported");
-  if(Pattern.compile("(?m)^#EXT-X-MEDIA:.*\\bTYPE=AUDIO\\b.*\\bURI=|^#EXT-X-MEDIA:.*\\bURI=.*\\bTYPE=AUDIO\\b").matcher(text).find())
-   throw new Unsupported("Separate audio and video tracks not supported");
   List<Part> parts=new ArrayList<>();
   long offset=0,length=0;
   URL best=null;long rate=-1,selected=-1;
+  String bestAudioGroup=null,curAudioGroup=null;
+  Map<String,URL> audioGroups=new LinkedHashMap<>();
   for(String line:text.split("\n")){
    line=line.trim();
-   if(line.startsWith("#EXT-X-MAP:")){
+   if(line.startsWith("#EXT-X-MEDIA:")&&line.contains("TYPE=AUDIO")){
+    Matcher um=Pattern.compile("URI=\"([^\"]+)\"").matcher(line);
+    if(um.find()){
+     Matcher gm=Pattern.compile("GROUP-ID=\"([^\"]+)\"").matcher(line);
+     String gid=gm.find()?gm.group(1):"";
+     if(!audioGroups.containsKey(gid)||line.contains("DEFAULT=YES"))audioGroups.put(gid,new URL(url,um.group(1)));
+    }
+   }else if(line.startsWith("#EXT-X-MAP:")){
     Matcher um=Pattern.compile("URI=\"([^\"]+)\"").matcher(line);
     if(um.find()){
      URL mapUrl=new URL(url,um.group(1));
@@ -95,11 +102,13 @@ final class Playlist {
    }else if(line.startsWith("#EXT-X-STREAM-INF:")){
     Matcher m=Pattern.compile("[:,]BANDWIDTH=([0-9]{1,12})").matcher(line);
     rate=m.find()?Long.parseLong(m.group(1)):0;
+    Matcher am=Pattern.compile("AUDIO=\"([^\"]+)\"").matcher(line);
+    curAudioGroup=am.find()?am.group(1):null;
    }else if(!line.startsWith("#")&&!line.isEmpty()){
     URL child=new URL(url,line);
     if(rate>=0){
-     if(rate>selected){best=child;selected=rate;}
-     rate=-1;
+     if(rate>selected){best=child;selected=rate;bestAudioGroup=curAudioGroup;}
+     rate=-1;curAudioGroup=null;
     }else{
      if(offset<0){
       Part previous=parts.isEmpty()?null:parts.get(parts.size()-1);
@@ -113,9 +122,56 @@ final class Playlist {
    }
   }
   if(length!=0||rate>=0)throw new Unsupported("Incomplete playlist");
-  if(best!=null)return read(best,o,level+1);
+  if(best!=null){
+   URL audioUrl=bestAudioGroup!=null?audioGroups.get(bestAudioGroup):(audioGroups.isEmpty()?null:audioGroups.values().iterator().next());
+   if(audioUrl!=null)return readWithAudio(best,audioUrl,o,level+1);
+   return read(best,o,level+1);
+  }
   if(!text.contains("#EXT-X-ENDLIST")||parts.isEmpty())throw new Unsupported("Live stream not supported");
   return parts;
+ }
+ static final class TrackPair extends ArrayList<Part> {
+  final List<Part> audio;
+  TrackPair(List<Part> video,List<Part> audio){super(video);this.audio=audio;}
+ }
+ static List<Part> readWithAudio(URL videoUrl,URL audioUrl,Transfer.Observer o,int level)throws IOException{
+  return new TrackPair(read(videoUrl,o,level),read(audioUrl,o,level));
+ }
+ static void mux(File videoFile,File audioFile,File outFile)throws IOException{
+  android.media.MediaExtractor ve=new android.media.MediaExtractor(),ae=new android.media.MediaExtractor();
+  android.media.MediaMuxer muxer=null;
+  try{
+   ve.setDataSource(videoFile.getAbsolutePath());
+   ae.setDataSource(audioFile.getAbsolutePath());
+   muxer=new android.media.MediaMuxer(outFile.getAbsolutePath(),android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+   int vTrack=-1,aTrack=-1;
+   for(int i=0;i<ve.getTrackCount();i++){
+    String mime=ve.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME);
+    if(mime!=null&&mime.startsWith("video/")){ve.selectTrack(i);vTrack=muxer.addTrack(ve.getTrackFormat(i));break;}
+   }
+   for(int i=0;i<ae.getTrackCount();i++){
+    String mime=ae.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME);
+    if(mime!=null&&mime.startsWith("audio/")){ae.selectTrack(i);aTrack=muxer.addTrack(ae.getTrackFormat(i));break;}
+   }
+   if(vTrack<0||aTrack<0)throw new Unsupported("Could not merge audio and video tracks");
+   muxer.start();
+   java.nio.ByteBuffer buf=java.nio.ByteBuffer.allocate(512*1024);
+   android.media.MediaCodec.BufferInfo info=new android.media.MediaCodec.BufferInfo();
+   for(int pass=0;pass<2;pass++){
+    android.media.MediaExtractor ex=pass==0?ve:ae;
+    int dst=pass==0?vTrack:aTrack;
+    for(;;){
+     int n=ex.readSampleData(buf,0);
+     if(n<0)break;
+     info.offset=0;info.size=n;info.presentationTimeUs=Math.max(0,ex.getSampleTime());info.flags=ex.getSampleFlags();
+     muxer.writeSampleData(dst,buf,info);
+     ex.advance();
+    }
+   }
+  }finally{
+   try{if(muxer!=null){muxer.stop();muxer.release();}}catch(Exception ignored){}
+   ve.release();ae.release();
+  }
  }
  static boolean isFmp4(List<Part> parts){
   for(Part p:parts){
@@ -126,6 +182,22 @@ final class Playlist {
  }
  static void fetch(String url,File file,String tag,Transfer.Observer o)throws IOException{
   List<Part> parts=read(new URL(url),o,0);
+  if(parts instanceof TrackPair){
+   TrackPair pair=(TrackPair)parts;
+   o.headers(null,"video/mp4",-1);
+   File vTmp=new File(file.getParentFile(),file.getName()+".vtmp");
+   File aTmp=new File(file.getParentFile(),file.getName()+".atmp");
+   try{
+    fetchParts(pair,vTmp,"",o);
+    fetchParts(pair.audio,aTmp,"",o);
+    mux(vTmp,aTmp,file);
+    o.update(file.length(),file.length(),"");
+   }finally{vTmp.delete();aTmp.delete();}
+   return;
+  }
+  fetchParts(parts,file,tag,o);
+ }
+ static void fetchParts(List<Part> parts,File file,String tag,Transfer.Observer o)throws IOException{
   boolean fmp4=isFmp4(parts);
   if(fmp4)o.headers(null,"video/mp4",-1);
   String prefix;
