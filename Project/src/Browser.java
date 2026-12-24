@@ -251,6 +251,7 @@ public class Browser extends Activity {
   WebSettings s=w.getSettings();s.setTextZoom(prefs.getInt("zoom",100));s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setLoadsImagesAutomatically(prefs.getBoolean("images",true));s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);
   PageCache.configure(s,prefs.getBoolean("fastBack",true));
+  w.setOnLongClickListener(v->longPress(w));
   final int[] travel={0};
   w.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
    if(web!=w||full!=null||isInPictureInPictureMode())return;
@@ -442,6 +443,56 @@ public class Browser extends Activity {
  interface Pick{void run(int n);}
  void choose(String title,String[] values,Pick pick){
   ListUi.pick(this,title,"menu",values,-1,pick);
+ }
+ boolean longPress(WebView w){
+  WebView.HitTestResult hit=w.getHitTestResult();
+  if(hit==null)return false;
+  int type=hit.getType();
+  String extra=hit.getExtra();
+  if(type==WebView.HitTestResult.SRC_ANCHOR_TYPE&&safe(extra)){
+   showWebMenu(extra,null);return true;
+  }
+  if(type==WebView.HitTestResult.IMAGE_TYPE&&safe(extra)){
+   showWebMenu(null,extra);return true;
+  }
+  if(type==WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE){
+   Message msg=Message.obtain(new Handler(Looper.getMainLooper(),m->{
+    Bundle data=m.getData();
+    String link=data==null?null:data.getString("url");
+    String img=data!=null&&safe(data.getString("src"))?data.getString("src"):extra;
+    if(safe(link)||safe(img))showWebMenu(safe(link)?link:null,safe(img)?img:null);
+    return true;
+   }));
+   w.requestFocusNodeHref(msg);
+   return true;
+  }
+  return false;
+ }
+ void showWebMenu(String link,String image){
+  if(isFinishing()||isDestroyed())return;
+  ArrayList<String> labels=new ArrayList<>();
+  ArrayList<Runnable> actions=new ArrayList<>();
+  if(link!=null){
+   labels.add("Open in new tab");actions.add(()->{select(newTab());go(link);});
+   labels.add("Copy link");actions.add(()->{
+    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Link",link));toast("Copied");
+   });
+   labels.add("Share link");actions.add(()->{
+    try{startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,link),null));}
+    catch(Exception e){toast("Share unavailable");}
+   });
+   labels.add("Download link");actions.add(()->offer(link,null,null,-1,null));
+  }
+  if(image!=null){
+   labels.add("View image");actions.add(()->{select(newTab());go(image);});
+   labels.add("Save image");actions.add(()->offer(image,null,null,-1,null));
+   labels.add("Copy image link");actions.add(()->{
+    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Image",image));toast("Copied");
+   });
+  }
+  if(labels.isEmpty())return;
+  String heading=displayLink(link!=null?link:image);
+  choose(heading,labels.toArray(new String[0]),i->actions.get(i).run());
  }
  void tabList(){new TabPanel(this);}
  String temporaryClosed;

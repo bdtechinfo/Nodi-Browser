@@ -42,14 +42,15 @@ final class ListUi {
   switch(label){
    case "Remove":case "Delete":case "Clear completed records":return "trash";
    case "Pause":case "Pause all":return "pause";
-   case "Save again":case "Re-Download":case "Download":return "download";
+   case "Save again":case "Re-Download":case "Download":case "Save image":case "Download link":return "download";
    case "Retry":case "Restart from zero":return "refresh";
    case "Watch later":case "Resume paused":case "Resume":return "play";
    case "Open":return "go";
-   case "Copy":case "Get a fresh link":return "link";
+   case "View image":return "image";
+   case "Copy":case "Get a fresh link":case "Copy link":case "Copy image link":return "link";
    case "Open in new tab":case "+ New tab":return "plus";
    case "Cancel download":case "Close current tab":return "close";
-   case "Share":return "share";
+   case "Share":case "Share link":return "share";
    case "Edit bookmark":case "Rename":return "text";
    case "Details":return "file";
    case "Save a copy to…":return "folder";
