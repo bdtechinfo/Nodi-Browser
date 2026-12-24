@@ -177,6 +177,8 @@ public class BrowserTest {
   assertTrue(dialog("Download").performClick());
   assertEquals(1,Transfers.tasks.size());assertTrue(Transfers.tasks.get(0).name.endsWith(".ts"));
   assertTrue(Transfers.tasks.get(0).name.length()<=95);
+  assertTrue(b.library==null||!b.library.isShowing());
+  b.downloads();
   assertTrue(b.library.isShowing());
  }
 

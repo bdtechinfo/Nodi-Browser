@@ -246,6 +246,7 @@ public class Browser extends Activity {
  }
  void injectPlayer(WebView v){v.evaluateJavascript(playerScript+modeScript(),null);}
  WebView newTab(){
+  if(tabs.size()>=30){toast("Maximum 30 tabs open");return null;}
   WebView w=new WebView(this);tabs.add(w);bars.updateTabs(tabs.size());
   w.setImportantForAutofill(prefs.getBoolean("fill",true)?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
   WebSettings s=w.getSettings();s.setTextZoom(prefs.getInt("zoom",100));s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
@@ -274,7 +275,7 @@ public class Browser extends Activity {
     if(web==v&&!bar.hasFocus()){bar.setText(u);bar.setSelection(0);}
    }
    public void onPageFinished(WebView v,String u){
-    if(safe(u)){remember("history",u);injectPlayer(v);}
+    if(safe(u)){remember("history",u);injectPlayer(v);injectVisitedStyle(v);}
     if(web==v&&!bar.hasFocus()){bar.setText(u);bar.setSelection(0);}
    }
   });
@@ -399,7 +400,15 @@ public class Browser extends Activity {
   }).setNegativeButton("Cancel",null).show();
  }
  protected void onDestroy(){if(intro!=null)intro.stop();session.destroy();extras.cancelFiles();clock.removeCallbacksAndMessages(null);frame.removeAllViews();for(WebView w:tabs)w.destroy();super.onDestroy();}
+ void injectVisitedStyle(WebView v){
+  v.evaluateJavascript("(function(){if(document.getElementById('__nodi_visited'))return;var s=document.createElement('style');s.id='__nodi_visited';s.textContent='a:visited,a[data-nodi-visited=\"1\"]{background-color:rgba(161,227,207,0.18)!important;border-radius:3px!important;}';(document.head||document.documentElement).appendChild(s);})()",null);
+ }
+ void markLinkVisited(WebView v,String link){
+  if(v==null||link==null)return;
+  v.evaluateJavascript("(function(u){document.querySelectorAll('a[href]').forEach(function(a){if(a.href===u)a.setAttribute('data-nodi-visited','1');});})("+JSONObject.quote(link)+")",null);
+ }
  void select(WebView w){
+  if(w==null)return;
   if(w==web&&w.getParent()==frame){toolbar(true);return;}
   root.requestFocus();toolbar(true);loading.setVisibility(View.INVISIBLE);if(web!=null)web.onPause();web=w;web.onResume();frame.removeAllViews();bar.setText(url(w));
   if(!url(w).isEmpty()){
@@ -484,7 +493,14 @@ public class Browser extends Activity {
   ArrayList<String> labels=new ArrayList<>();
   ArrayList<Runnable> actions=new ArrayList<>();
   if(link!=null){
-   labels.add("Open in new tab");actions.add(()->{select(newTab());go(link);});
+   labels.add("Open in new tab");actions.add(()->{
+    WebView bg=newTab();
+    if(bg!=null){
+     bg.setTag(link);bg.loadUrl(link);remember("history",link);
+     markLinkVisited(web,link);
+     toast("Opened in background tab");
+    }
+   });
    labels.add("Copy link");actions.add(()->{
     getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Link",link));toast("Copied");
    });
@@ -867,7 +883,7 @@ public class Browser extends Activity {
    tasks.add(0,task);
    if(Build.VERSION.SDK_INT>=33&&prefs.getBoolean("notify",true)&&!prefs.getBoolean("notificationAsked",false)&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
     {prefs.edit().putBoolean("notificationAsked",true).apply();requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);}
-   start(this,task);downloads();
+   start(this,task);toast("Download started: "+task.name);
  }
  String URLConnectionType(String name){
   String m=java.net.URLConnection.guessContentTypeFromName(name);return m==null?"application/octet-stream":m;
