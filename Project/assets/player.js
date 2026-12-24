@@ -36,8 +36,16 @@
     if(stickyVideo)stickyDismissed.add(stickyVideo);
     unstick();
   });
+  function isRealVideo(v){
+    if(!v||!v.isConnected)return false;
+    if(v.muted&&v.loop&&!v.controls)return false;
+    if(v.muted&&!v.controls&&Number.isFinite(v.duration)&&v.duration>0&&v.duration<18)return false;
+    const r=v.getBoundingClientRect();
+    if(r.width>0&&r.height>0&&(r.width<200||r.height<110))return false;
+    return true;
+  }
   function updateSticky(){
-    if(document.fullscreenElement||!active||!active.isConnected||active.paused||active.ended||active.error||stickyDismissed.has(active)){
+    if(document.fullscreenElement||!active||!active.isConnected||active.paused||active.ended||active.error||stickyDismissed.has(active)||!isRealVideo(active)){
       unstick();return;
     }
     if(stickyVideo&&stickyVideo!==active)unstick();
@@ -113,13 +121,17 @@
     if(active && !pending){pending=true;requestAnimationFrame(position);}
   }
   function activate(video){
+    if(!isRealVideo(video))return;
     active=video;
     monitor();
     wake();
     position();
   }
-  for (const event of ['play','playing']) document.addEventListener(event,e=>{
-    if(e.target instanceof HTMLVideoElement){stickyDismissed.delete(e.target);activate(e.target);}
+  for (const event of ['play','playing','canplay','loadeddata']) document.addEventListener(event,e=>{
+    if(e.target instanceof HTMLVideoElement&&!e.target.paused&&!e.target.ended){
+      if(event==='play'||event==='playing')stickyDismissed.delete(e.target);
+      activate(e.target);
+    }
   },true);
   for (const event of ['ended','emptied','error','resize','fullscreenchange','scroll'])
     window.addEventListener(event,schedule,true);

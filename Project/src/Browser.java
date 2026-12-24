@@ -277,7 +277,7 @@ public class Browser extends Activity {
  protected void onStop(){session.save();super.onStop();}
  String url(WebView w){return w.getUrl()!=null?w.getUrl():w.getTag()==null?"":w.getTag().toString();}
  String modeScript(){
-  return ";if(typeof window.__nodiMode==='function')window.__nodiMode('"+new String[]{"auto","always","off"}[prefs.getInt("player_mode",0)]+"',"+!motion()+")";
+  return ";if(typeof window.__nodiMode==='function')window.__nodiMode('"+new String[]{"auto","always","off"}[prefs.getInt("player_mode",1)]+"',"+!motion()+")";
  }
  void injectPlayer(WebView v){v.evaluateJavascript(playerScript+modeScript(),null);}
  WebView newTab(){

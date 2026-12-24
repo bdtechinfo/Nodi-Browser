@@ -185,7 +185,7 @@ final class SettingsPanel {
  }
  void downloads(){
   section("VIDEO PLAYER",b.blue);
-  choice("play","Download button",new String[]{"Auto-hide · 3s","Always show","Hidden"},prefs.getInt("player_mode",0),i->{
+  choice("play","Download button",new String[]{"Auto-hide · 3s","Always show","Hidden"},prefs.getInt("player_mode",1),i->{
    prefs.edit().putInt("player_mode",i).apply();for(android.webkit.WebView w:b.tabs)if(b.safe(w.getUrl()))w.evaluateJavascript(b.modeScript(),null);
   });
   String[] formats={"Ask every time","Original files (.zip)","Single video (.ts)"};
