@@ -1,0 +1,175 @@
+(() => {
+  if (window.__nodiPlayer) return;
+  window.__nodiPlayer = true;
+  const host = document.createElement('div');
+  host.style.cssText = 'all:initial!important;position:fixed!important;z-index:2147483647!important;width:48px!important;height:48px!important;';
+  const root = host.attachShadow({mode:'closed'});
+  const button = document.createElement('button');
+  button.setAttribute('aria-label','Download video');
+  button.title = 'Download video';
+  button.style.cssText = 'display:grid;place-items:center;width:48px;height:48px;padding:0;background:transparent;color:#a1e3cf;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent';
+  const style = document.createElement('style');
+  style.textContent = 'svg{background:rgba(32,34,38,.86);border:1px solid #a1e3cf55;border-radius:11px;padding:7px;filter:drop-shadow(0 1px 1px #0005)}button:hover svg{background:#374741}button:focus-visible svg{outline:2px solid #a1e3cf}button:active svg{background:#394944}:host([data-still]) svg{animation:none!important;transition:none!important;transform:none!important}@media(prefers-reduced-motion:no-preference){svg{transition:transform .13s,background .15s;animation:fade .18s ease-out}button:active svg{transform:scale(.86);background:#10242a77}@keyframes fade{from{opacity:0;transform:translateY(3px)}}}';
+  root.append(style);
+  button.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6"/></svg>';
+  root.append(button);
+  let still=false, active, pending = false, mode='auto', idle;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function visibility(shown) {
+    host.style.setProperty('transition',(motion.matches||still)?'none':'opacity 180ms ease,transform 180ms ease','important');
+    host.style.setProperty('opacity',shown?'1':'0','important');
+    host.style.setProperty('transform',shown?'none':'translateX(5px)','important');
+    host.style.setProperty('pointer-events',shown?'auto':'none','important');
+    button.tabIndex=shown?0:-1;
+  }
+  function wake() {
+    clearTimeout(idle);
+    visibility(mode!=='off');
+    if(mode==='auto' && active && !active.paused){
+      idle=setTimeout(()=>{if(active && !active.paused && !button.matches(':focus-visible'))visibility(false);},3000);
+    }
+  }
+  window.__nodiMode = (value,reduce=false) => {
+    still=reduce;
+    host.toggleAttribute('data-still',still);
+    mode=value;
+    monitor();
+    wake();
+    position();
+  };
+  function onTouch(e) {
+    if(!active||mode!=='auto')return;
+    const r=active.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)wake();
+  }
+  for(const type of ['pointerdown','pointermove'])window.addEventListener(type,onTouch,{capture:true,passive:true});
+  document.addEventListener('pause',e=>{if(e.target===active)wake();},true);
+  document.addEventListener('seeked',e=>{if(e.target===active)wake();},true);
+  button.addEventListener('focus',wake);
+  button.addEventListener('blur',wake);
+  function position() {
+    pending = false;
+    if (mode==="off" || !active || !active.isConnected || active.ended || active.error || active.readyState === 0 && active.paused) {
+      host.remove();
+      return;
+    }
+    const r = active.getBoundingClientRect();
+    const right = Math.min(r.right,innerWidth);
+    const top = Math.max(0,r.top), bottom = Math.min(innerHeight,r.bottom);
+    const style = getComputedStyle(active);
+    if (right-Math.max(0,r.left)<80 || bottom-top<64 || style.visibility==='hidden' || style.opacity==='0') {
+      host.remove();
+      return;
+    }
+    const container = document.fullscreenElement || document.documentElement;
+    if (host.parentNode !== container) {container.append(host);wake();}
+    host.style.setProperty('left', right-58+'px','important');
+    host.style.setProperty('top', (top+bottom)/2-24+'px','important');
+  }
+  function schedule(){
+    if(active && !pending){pending=true;requestAnimationFrame(position);}
+  }
+  function activate(video){
+    active=video;
+    monitor();
+    wake();
+    position();
+  }
+  for (const event of ['play','playing']) document.addEventListener(event,e=>{
+    if(e.target instanceof HTMLVideoElement) activate(e.target);
+  },true);
+  for (const event of ['ended','emptied','error','resize','fullscreenchange','scroll'])
+    window.addEventListener(event,schedule,true);
+  // Fallback URLs can belong to other players. Present choices, never start a transfer here.
+  const file = /\.(mp4|m4v|mkv|webm|mov|avi|3gp|flv|mpeg|mpg|ts|mts|m2ts|wmv|asf|ogv)(?:[?#]|$)/i;
+  const manifest = /\.(m3u8|mpd)(?:[?#]|$)/i;
+  const recent = new Map();
+  let page = location.href;
+  function resetPage(){
+    if(page!==location.href){recent.clear();page=location.href}
+  }
+  function collect(entries){
+    resetPage();
+    for(const entry of entries){
+      const url=entry.name;
+      if(!/^https:\/\//i.test(url) || url.length>8192)continue;
+      const mime=(entry.contentType||'').split(';')[0].trim().toLowerCase();
+      const path=new URL(url).pathname;
+      const stream=mime.endsWith('mpegurl')||manifest.test(path);
+      const video=/^video\/(mp4|webm|quicktime|x-matroska)$/.test(mime);
+      if(!stream&&(!file.test(path)&&!video||/\.(ts|mts|m2ts|m4s)$/i.test(path)))continue;
+      recent.delete(url); recent.set(url,stream);
+      if(recent.size>32)recent.delete(recent.keys().next().value);
+    }
+  }
+  if(window.PerformanceObserver){
+    const observer=new PerformanceObserver(records=>collect(records.getEntries()));
+    observer.observe({entryTypes:['resource']});
+  }
+  function request(){
+    if (!active || !active.isConnected) return;
+    if (active.mediaKeys) {window.prompt('nodi:protected','');return;}
+    const current=active.currentSrc||'';
+    if(/^https:\/\//i.test(current)){window.prompt('nodi:download-video',current);return;}
+    const sources=[active.src,...Array.from(active.querySelectorAll('source[src]'),s=>s.src)];
+    const direct=[...new Set(sources.filter(u=>/^https:\/\//i.test(u)&&u.length<=8192))];
+    if(direct.length===1){window.prompt('nodi:download-video',direct[0]);return;}
+    resetPage();
+    const candidates=[...recent.keys()].reverse();
+    const urls=[...new Set([...direct,...candidates.filter(u=>recent.get(u)),...candidates.filter(u=>!recent.get(u))])].slice(0,12);
+    window.prompt('nodi:playlist-options',JSON.stringify(urls));
+  }
+  collect(performance.getEntriesByType('resource'));
+  window.__nodiRescan=request;
+  window.__nodiState=()=>{
+    const v=active;
+    if(!v || !v.isConnected)return null;
+    return [v.currentTime,Number.isFinite(v.duration)?v.duration:0,v.paused,v.muted,v.loop,v.playbackRate];
+  };
+  window.__nodiControl=(action,rate)=>{
+    const v=active;
+    if(!v || !v.isConnected)return false;
+    if(action===0){if(v.paused)v.play().catch(()=>{});else v.pause();}
+    else if(action===1 || action===2){
+      if(!Number.isFinite(v.duration))return false;
+      v.currentTime=Math.min(v.duration,Math.max(0,v.currentTime+(action===1?-10:10)));
+    }else if(action===3)v.muted=!v.muted;
+    else if(action===4)v.loop=!v.loop;
+    else if(action===5)v.playbackRate=rate;
+    else if(action===6 && Number.isFinite(v.duration) && Number.isFinite(rate)){
+      v.currentTime=Math.max(0,Math.min(rate,v.duration));
+    }
+    else return false;
+    return true;
+  };
+  button.addEventListener('click',e=>{
+    if(!e.isTrusted || !active)return;
+    e.stopPropagation();
+    request();
+  });
+  let timer;
+  function monitor(){
+    clearTimeout(timer);
+    if(document.hidden || !active || mode==='off')return;
+    timer=setTimeout(()=>{
+      if(!active.isConnected || active.ended || active.error){
+        host.remove();
+        clearTimeout(idle);
+        active=null;
+        resume();
+        return;
+      }
+      schedule();
+      monitor();
+    },active.paused?850:450);
+  }
+  function resume(){
+    if(document.hidden){clearTimeout(timer);return;}
+    const playing=Array.from(document.querySelectorAll('video')).find(v=>!v.paused&&!v.ended);
+    if(playing) activate(playing);
+    else if(active){schedule();monitor();}
+  }
+  document.addEventListener('visibilitychange',resume);
+  window.addEventListener('pageshow',resume);
+  for(const video of document.querySelectorAll('video')) if(!video.paused&&!video.ended) activate(video);
+})();

@@ -1,0 +1,26 @@
+<resources>
+ <color name="launch_base">#384043</color>
+ <style name="Launch" parent="Nodi">
+  <item name="android:windowBackground">@drawable/launch</item>
+ </style>
+ <style name="Nodi" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:windowBackground">#202226</item>
+  <item name="android:colorBackground">#26282D</item>
+  <item name="android:colorAccent">#9FE2CE</item>
+  <item name="android:colorControlActivated">#9FE2CE</item>
+  <item name="android:colorControlNormal">#C5CAD1</item>
+  <item name="android:fontFamily">sans</item>
+  <item name="android:textColorPrimary">#F5F6F8</item>
+  <item name="android:textColorSecondary">#BFC3CB</item>
+  <item name="android:alertDialogTheme">@style/Prompt</item>
+ </style>
+ <style name="Prompt" parent="android:style/Theme.Material.Dialog.Alert">
+  <item name="android:colorAccent">#A1E3CF</item>
+  <item name="android:colorBackgroundFloating">#303237</item>
+  <item name="android:windowAnimationStyle">@style/Slide</item>
+ </style>
+ <style name="Slide">
+  <item name="android:windowEnterAnimation">@anim/rise</item>
+  <item name="android:windowExitAnimation">@anim/fall</item>
+ </style>
+</resources>

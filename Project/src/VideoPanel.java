@@ -1,0 +1,91 @@
+package io.nodi.browser;
+
+import android.app.Dialog;
+import android.content.res.ColorStateList;
+import android.view.*;
+import android.webkit.WebView;
+import android.widget.*;
+import java.util.Locale;
+import org.json.JSONArray;
+
+/** Controls for the active in-page player. Stop observing when the sheet closes. */
+final class VideoPanel {
+ final Browser b;
+ final WebView owner;
+ final Dialog dialog;
+ final TextView time,mute,loop,speed;
+ final SeekBar seek;
+ final ImageButton play;
+ double duration,rate=1;
+ boolean dragging;
+ final Runnable poll=this::refresh;
+
+ VideoPanel(Browser browser){
+  b=browser;owner=b.web;
+  LinearLayout body=b.box(false);int pad=b.dp(14);body.setPadding(pad,b.dp(10),pad,pad);
+  ScrollView scroll=new ScrollView(b);scroll.addView(body);dialog=b.sheet(scroll);
+  LinearLayout head=b.box(true);b.cell(head,b.label("Video controls",20,b.ink));
+  head.addView(b.glyph("close","Close",dialog::dismiss));body.addView(head);
+  LinearLayout transport=b.box(false);transport.setBackground(b.bg(b.panel,18));
+  transport.setPadding(pad,b.dp(10),pad,pad);body.addView(transport);
+  time=b.label("Play a video on this page first",14,b.muted);time.setGravity(Gravity.CENTER);transport.addView(time);
+  seek=new SeekBar(b);seek.setMax(1000);seek.setEnabled(false);seek.setContentDescription("Video position");
+  seek.setProgressTintList(ColorStateList.valueOf(b.blue));seek.setThumbTintList(ColorStateList.valueOf(b.blue));
+  transport.addView(seek,-1,b.dp(48));
+  seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+   public void onProgressChanged(SeekBar bar,int value,boolean user){
+    if(user)time.setText(stamp(duration*value/1000)+" / "+stamp(duration));
+   }
+   public void onStartTrackingTouch(SeekBar bar){dragging=true;}
+   public void onStopTrackingTouch(SeekBar bar){dragging=false;b.videoControl(6,duration*bar.getProgress()/1000);}
+  });
+  LinearLayout controls=b.box(true);transport.addView(controls);
+  Button back=b.btn("−10 s",()->b.videoControl(1,1));back.setContentDescription("Back 10 seconds");b.cell(controls,back);
+  play=b.glyph("play","Play or pause",()->b.videoControl(0,1));play.setBackground(b.control(0xff394944,16));b.cell(controls,play);
+  Button forward=b.btn("+10 s",()->b.videoControl(2,1));forward.setContentDescription("Forward 10 seconds");b.cell(controls,forward);
+  LinearLayout group=ListUi.section(b,body,"PLAYBACK",SettingsPanel.LAVENDER);
+  mute=option(group,"sound","Mute",()->b.videoControl(3,1));
+  loop=option(group,"loop","Loop",()->b.videoControl(4,1));
+  speed=option(group,"speed","Playback speed",()->ListUi.pick(b,"Playback speed","speed",
+   new String[]{"0.5×","1×","1.5×","2×"},rate>=0.5&&rate<=2&&rate*2==Math.floor(rate*2)?(int)(rate*2)-1:-1,i->b.videoControl(5,(i+1)*0.5)));
+  option(group,"expand","Picture in picture",()->{dialog.dismiss();b.pip();});
+  dialog.setOnDismissListener(d->b.clock.removeCallbacks(poll));
+  refresh();
+ }
+ TextView option(LinearLayout group,String icon,String name,Runnable action){
+  LinearLayout row=ListUi.row(b,group,SettingsPanel.LAVENDER,icon,name,null);
+  TextView value=b.label("",13,b.blue);row.addView(value);ListUi.end(b,row,"next",b.muted);
+  row.setOnClickListener(v->action.run());return value;
+ }
+ static String stamp(double seconds){
+  long n=(long)Math.max(0,seconds);
+  return n>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",n/3600,n/60%60,n%60):String.format(Locale.ROOT,"%02d:%02d",n/60,n%60);
+ }
+ void refresh(){
+  if(!dialog.isShowing()||b.isDestroyed()||b.isFinishing())return;
+  if(owner!=b.web){dialog.dismiss();return;}
+  owner.evaluateJavascript("typeof window.__nodiState==='function' && window.__nodiState()",raw->{
+   if(!dialog.isShowing()||b.isDestroyed())return;
+   if(!dragging)render(raw);
+   b.clock.postDelayed(poll,600);
+  });
+ }
+ void render(String raw){
+  try{
+   if(raw==null||raw.length()>256)throw new IllegalArgumentException();
+   JSONArray state=new JSONArray(raw);
+   double elapsed=state.getDouble(0),length=state.getDouble(1);
+   boolean paused=state.getBoolean(2),silent=state.getBoolean(3),repeat=state.getBoolean(4);
+   rate=state.getDouble(5);duration=length;
+   time.setText(stamp(elapsed)+(duration>0?" / "+stamp(duration):"  ·  Live"));
+   seek.setEnabled(duration>0);seek.setProgress(duration>0?(int)(1000*elapsed/duration):0);
+   play.setImageDrawable(b.icon(paused?"play":"pause",24,b.blue));play.setContentDescription(paused?"Play":"Pause");
+   mute.setText(silent?"On":"Off");loop.setText(repeat?"On":"Off");
+   speed.setText((rate==1?"1":rate==2?"2":Double.toString(rate))+"×");
+  }catch(Exception unavailable){
+   duration=0;seek.setEnabled(false);seek.setProgress(0);time.setText("Play a video on this page first");
+   play.setImageDrawable(b.icon("play",24,b.blue));play.setContentDescription("Play or pause");
+   mute.setText("");loop.setText("");speed.setText("");
+  }
+ }
+}

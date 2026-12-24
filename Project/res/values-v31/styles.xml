@@ -1,0 +1,6 @@
+<resources>
+ <style name="Launch" parent="Nodi">
+  <item name="android:windowSplashScreenBackground">@color/launch_base</item>
+  <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo</item>
+ </style>
+</resources>

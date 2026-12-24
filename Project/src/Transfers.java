@@ -1,0 +1,254 @@
+package io.nodi.browser;
+import android.app.*;
+import android.content.*;
+import android.net.*;
+import android.os.*;
+import android.provider.MediaStore;
+import java.io.*;
+import java.util.*;
+import org.json.*;
+
+public class Transfers extends Service {
+ static final List<Task> tasks=new ArrayList<>();
+ static SharedPreferences prefs;
+ static class Task {
+  String id=UUID.randomUUID().toString(),url,name,type,page;
+  volatile String status="Queued",tag="",uri="";
+  volatile boolean ready,hls,deleting;
+  volatile boolean pause,running,remove,cancel,edited;
+  String agent="";
+  String replaceId="",requestName="";
+  volatile long done,total=-1,speed;
+  long created=System.currentTimeMillis();
+  File part;
+  Task(Context c,String u,String n,String m,String p){
+   url=u;hls=Playlist.matches(u);name=n;type=m;page=p;part=new File(c.getFilesDir(),id);
+  }
+  void save(){
+   if(remove)return;
+   JSONArray a=new JSONArray();
+   for(String s:new String[]{url,name,type,page,tag,uri,status,Long.toString(total),Boolean.toString(edited),replaceId,Long.toString(created),Boolean.toString(ready),Boolean.toString(hls),agent})a.put(s);
+   prefs.edit().putString("job"+id,a.toString()).apply();
+  }
+ }
+ static void init(Context c){
+  if(prefs!=null)return;
+  prefs=c.getSharedPreferences("nodi",0);
+  for(String k:prefs.getAll().keySet())if(k.startsWith("job"))try{
+   JSONArray a=new JSONArray(prefs.getString(k,""));
+   Task t=new Task(c,a.getString(0),a.getString(1),a.getString(2),a.getString(3));
+   t.id=k.substring(3);t.part=new File(c.getFilesDir(),t.id);
+   t.created=a.optLong(10,0);t.edited=a.optBoolean(8,false);t.replaceId=a.optString(9,"");t.tag=a.getString(4);t.uri=a.getString(5);t.total=a.getLong(7);
+   t.done=t.uri.isEmpty()?t.part.length():t.total;
+   t.status=t.uri.isEmpty()?("Restart?".equals(a.getString(6))?"Restart?":"Paused"):"Completed";
+   t.hls=a.optBoolean(12,t.hls);t.agent=a.optString(13,"");
+   t.ready=a.optBoolean(11,false)&&t.uri.isEmpty()&&t.total>0&&t.total==t.part.length();
+   if(t.uri.isEmpty()&&a.getString(6).startsWith("Stopped"))t.status=a.getString(6);
+   if(t.ready)t.status="Paused • Ready to save";
+   tasks.add(t);
+  }catch(Exception ignored){android.util.Log.w("Nodi","Skipped unreadable download metadata");}
+  tasks.sort((a,b)->Long.compare(b.created,a.created));
+ }
+ static void start(Context c,Task t){
+  if(t.running||t.deleting||t.remove)return;
+  if(t.agent.isEmpty())try{t.agent=android.webkit.WebSettings.getDefaultUserAgent(c);}catch(RuntimeException ignored){}
+  t.pause=false;t.status="Queued";t.save();
+  try{c.startForegroundService(new Intent(c,Transfers.class));}
+  catch(IllegalStateException|SecurityException e){
+   t.status="Stopped • Reopen the app and retry the download";t.save();
+  }
+ }
+ Handler main=new Handler(Looper.getMainLooper());
+ int count;
+ final Runnable refreshNotice=new Runnable(){
+  public void run(){
+   if(count==0)return;
+   long speed=0;int waiting=0;
+   for(Task t:tasks)if(t.running){speed+=t.speed;if(t.status.startsWith("Waiting"))waiting++;}
+   String msg=count+" active • "+android.text.format.Formatter.formatFileSize(Transfers.this,speed)+"/s";
+   if(waiting>0)msg+=" • "+waiting+" waiting";
+   getSystemService(NotificationManager.class).notify(10,notice(msg));main.postDelayed(this,2000);
+  }
+ };
+ public void onDestroy(){main.removeCallbacks(refreshNotice);super.onDestroy();}
+
+ Notification notice(String msg){
+  return new Notification.Builder(this,"downloads").setSmallIcon(android.R.drawable.stat_sys_download)
+   .setContentTitle("Nodi • Downloads").setContentText(msg)
+   .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Browser.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("files",true),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT))
+   .setOnlyAlertOnce(true).build();
+ }
+ public IBinder onBind(Intent i){return null;}
+ public int onStartCommand(Intent i,int flags,int id){
+  init(this);
+  getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("downloads","Downloads",NotificationManager.IMPORTANCE_LOW));
+  startForeground(10,notice("Downloading…"));pump();main.removeCallbacks(refreshNotice);main.postDelayed(refreshNotice,1500);return START_NOT_STICKY;
+ }
+ void pump(){
+  for(int index=tasks.size()-1;index>=0;index--){
+   Task t=tasks.get(index);
+   if(count>=prefs.getInt("limit",3))break;
+   if(!t.running&&!t.pause&&t.status.equals("Queued")){
+    count++;t.running=true;new Thread(()->runTask(t)).start();
+   }
+  }
+  if(count==0){stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+ }
+ String waitReason(){
+  if(prefs.getBoolean("charging",false)&&!getSystemService(BatteryManager.class).isCharging())return "charger";
+  ConnectivityManager cm=getSystemService(ConnectivityManager.class);
+  NetworkCapabilities n=cm.getNetworkCapabilities(cm.getActiveNetwork());
+  if(n==null||!n.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))return "network";
+  if(prefs.getBoolean("wifi",false)&&!n.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))return "Wi-Fi";
+  return "";
+ }
+ void waitForNetwork(Task t)throws IOException,InterruptedException{
+  long start=SystemClock.elapsedRealtime();
+  while(!t.pause){
+   String reason=waitReason();
+   if(reason.isEmpty())return;
+   t.speed=0;t.status="Waiting for "+reason;
+   if(SystemClock.elapsedRealtime()-start>=1800000)throw new IOException("Still waiting for "+reason+". Tap to retry.");
+   Thread.sleep(1000);
+  }
+ }
+ void checkNetwork(Task t)throws IOException{
+  if(t.pause)throw new InterruptedIOException();
+  if(prefs.getBoolean("wifi",false)||prefs.getBoolean("charging",false)){
+   String reason=waitReason();
+   if(!reason.isEmpty())throw new IOException("Waiting for "+reason);
+  }
+ }
+ static void space(File f,long needed)throws IOException{
+  if(f.getParentFile().getUsableSpace()-8388608L<needed)throw new Playlist.Unsupported("Low storage • free space and retry");
+ }
+ void runTask(Task t){
+  try{
+   for(int i=0;!t.ready;i++){
+    waitForNetwork(t);if(t.pause)return;
+    t.status="Downloading";
+    try{
+     Transfer.Observer listener=new Transfer.Observer(){
+      public String userAgent(){return t.agent;}
+      long checked;
+      long paceAt=SystemClock.elapsedRealtime(),paceBytes=t.part.length();
+
+      public void headers(String cd,String mime,long size)throws IOException{
+       space(t.part,Math.max(0,size-t.part.length()));
+       if(mime!=null)t.type=mime.split(";")[0].trim().toLowerCase(Locale.ROOT);
+       if(!t.edited&&t.replaceId.isEmpty())t.name=Filespec.name(t.url,cd,t.type,t.name);
+       t.save();
+      }
+      long stamp=SystemClock.elapsedRealtime(),last=t.part.length();
+      public void check()throws IOException{
+       checkNetwork(t);
+       if(t.done>=checked){space(t.part,1048576);checked=t.done+1048576;}
+      }
+      public void update(long d,long n,String tag){
+       t.done=d;t.total=n;
+       if(!tag.equals(t.tag)){t.tag=tag;t.save();}
+       long now=SystemClock.elapsedRealtime();
+       int cap=prefs.getInt("speedKB",0);
+       if(cap>0&&d>=paceBytes){
+        long due=paceAt+(d-paceBytes)*1000L/(cap*1024L);
+        while(now<due&&!t.pause){SystemClock.sleep(Math.min(150,due-now));now=SystemClock.elapsedRealtime();}
+       }
+       if(now-paceAt>=1000||d<paceBytes){paceBytes=d;paceAt=now;}
+
+       if(now-stamp>=900){t.speed=Math.max(0,d-last)*1000/(now-stamp);last=d;stamp=now;}
+      }
+     };
+     if(t.type.equals("application/zip")&&(StreamArchive.dash(t.url)||t.hls)){
+      if(t.part.length()>0)throw new Transfer.Restart();
+      // A failed ZIP can contain a valid directory with missing entries.
+      // Discard only this attempt's scratch file, never a previous partial.
+      try{new StreamArchive(t.url,listener).save(t.part);}
+      catch(IOException error){
+       if(!t.part.exists()||t.part.delete()){t.done=0;t.tag="";t.speed=0;}
+       throw error;
+      }
+     }else if(t.hls){
+      Playlist.fetch(t.url,t.part,t.tag,listener);
+     }else{
+      Transfer.fetch(t.url,t.part,t.tag,listener);
+      t.name=Filespec.verified(t.part,t.name,t.type);
+      String known=Filespec.types.get(Filespec.extension(t.name));
+      if(known!=null)t.type=known;
+     }
+     t.done=t.total=t.part.length();
+     t.ready=true;t.save();
+     break;
+    }catch(Transfer.Restart e){t.status="Restart?";return;}
+    catch(IOException e){
+     if(e instanceof Playlist.Unsupported||e instanceof javax.net.ssl.SSLException)throw e;
+     if(e.getMessage()!=null&&e.getMessage().contains("ENOSPC"))throw new Playlist.Unsupported("Low storage • free space and retry");
+     if(t.pause)return;
+     if(!waitReason().isEmpty()&&prefs.getBoolean("reconnect",true)){i--;continue;}
+     if(i>=3||!prefs.getBoolean("reconnect",true))throw e;
+     t.status="Retrying "+(i+1)+"/3";
+     for(int j=0;j<10*(1<<i)&&!t.pause;j++)Thread.sleep(250);
+     if(t.pause)return;
+    }
+   }
+   if(t.pause)return;
+   if(t.total<=0||t.part.length()!=t.total){t.ready=false;throw new IOException("Local file incomplete. Retry download.");}
+   t.speed=0;t.status="Saving";
+   t.requestName=t.name;space(t.part,t.part.length());publish(this,t);t.status="Completed";t.ready=false;t.total=t.done;t.save();t.part.delete();
+  }catch(Exception e){
+   String message=e.getMessage();
+   if(e instanceof java.net.UnknownHostException)message="Server not reachable. Check the connection.";
+   else if(e instanceof java.net.SocketTimeoutException)message="Connection timed out. Tap to retry.";
+   else if(e instanceof javax.net.ssl.SSLException)message="Secure connection failed";
+   else if(e instanceof java.net.ConnectException)message="Connection failed. Check your network and retry.";
+   else if(e instanceof SecurityException)message="Storage access denied. Check Android permissions.";
+   else if(message!=null&&message.contains("ENOSPC"))message="Low storage • free space and retry";
+   else if(message==null||message.contains("://"))message="Could not fetch the file. Try a fresh link.";
+   t.done=t.part.length();
+   t.status="Stopped • "+message;
+  }
+  finally{main.post(()->{
+   t.running=false;t.speed=0;count--;
+   if(t.pause&&t.uri.isEmpty())t.status="Paused";
+   if(t.cancel&&t.uri.isEmpty()){
+    t.part.delete();tasks.remove(t);t.remove=true;prefs.edit().remove("job"+t.id).apply();
+   }
+   if(!t.uri.isEmpty()&&!t.replaceId.isEmpty()){
+    for(Task old:new ArrayList<>(tasks))if(old.id.equals(t.replaceId)&&old.name.equalsIgnoreCase(t.requestName)&&!old.uri.isEmpty()){
+     try{
+      if(getContentResolver().delete(Uri.parse(old.uri),null,null)>0){
+       tasks.remove(old);prefs.edit().remove("job"+old.id).apply();
+       ContentValues v=new ContentValues();v.put("_display_name",old.name);
+       if(getContentResolver().update(Uri.parse(t.uri),v,null,null)>0)t.name=old.name;
+      }
+     }catch(Exception ignored){t.status="Saved • check both copies";}
+    }
+   }
+   t.save();
+   if(t.status.equals("Completed")&&prefs.getBoolean("notify",true))
+    getSystemService(NotificationManager.class).notify(t.id,11,notice(t.name));
+   pump();
+  });}
+ }
+ static void publish(Context context,Task t)throws Exception{
+  ContentResolver cr=context.getContentResolver();
+  ContentValues values=new ContentValues();
+  values.put("_display_name",t.name);values.put("mime_type",t.type);
+  String folder=prefs.getString("folder","Nodi");
+  values.put("relative_path","Download/"+folder+(t.type.startsWith("video/")?"/video":""));
+  values.put("is_pending",1);
+  Uri uri=cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+  if(uri==null)throw new IOException("Storage unavailable");
+  try{
+   try(InputStream in=new FileInputStream(t.part);OutputStream out=cr.openOutputStream(uri)){
+    byte[] buf=new byte[65536];
+    for(int n;(n=in.read(buf))!=-1;)out.write(buf,0,n);
+   }
+   values.clear();values.put("is_pending",0);
+   if(cr.update(uri,values,null,null)!=1)throw new IOException("Save failed");
+   t.uri=uri.toString();
+  }catch(Exception e){cr.delete(uri,null,null);throw e;}
+  try(android.database.Cursor cur=cr.query(uri,new String[]{"_display_name"},null,null,null)){
+   if(cur!=null&&cur.moveToFirst())t.name=cur.getString(0);
+  }catch(Exception ignored){}
+ }
+}

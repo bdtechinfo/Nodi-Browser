@@ -1,0 +1,201 @@
+package io.nodi.browser;
+import android.animation.*;
+import android.app.*;
+import android.content.res.ColorStateList;
+import android.graphics.*;
+import android.graphics.drawable.*;
+import android.view.*;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.*;
+import java.util.*;
+import static io.nodi.browser.Transfers.prefs;
+
+final class SettingsPanel {
+ final Browser b;
+ String appVersion(){
+  try{
+   String name=b.getPackageManager().getPackageInfo(b.getPackageName(),0).versionName;
+   return name==null?"":name;
+  }catch(android.content.pm.PackageManager.NameNotFoundException ignored){return "";}
+ }
+ final LinearLayout body;
+ final ScrollView sc;
+ final Dialog dialog;
+ final Button[] tabs=new Button[2];
+ final int[] offset=new int[2];
+ LinearLayout group;
+ int tint,index=-1;
+ static final int LAVENDER=0xffcbbefd,SKY=0xffabcfff,AMBER=0xffffcc97;
+ int dp(int n){return b.dp(n);}
+ SettingsPanel(Browser owner,boolean downloads){
+  b=owner;
+  dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
+  LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
+  LinearLayout head=b.box(true);head.setPadding(dp(6),dp(4),dp(12),dp(4));
+  head.addView(b.glyph("back",tr("Back"),dialog::dismiss));
+  TextView title=b.label(tr("Settings"),22,b.ink);title.setTypeface(Typeface.create("sans-serif-medium",0));b.cell(head,title);
+  TextView version=b.label("NODI  "+appVersion(),12,b.muted);version.setLetterSpacing(.08f);if(!b.largeText())head.addView(version);root.addView(head);
+  LinearLayout segment=b.box(true);segment.setBackground(b.bg(0xff17191d,15));segment.setPadding(dp(2),0,dp(2),0);
+  LinearLayout.LayoutParams margin=new LinearLayout.LayoutParams(-1,-2);margin.setMargins(dp(16),dp(2),dp(16),dp(2));
+  root.addView(segment,margin);
+  for(int n=0;n<2;n++){
+   final int k=n;
+   Button tab=b.btn(tr(n==0?"Browser":"Downloads"),()->select(k));
+   tab.setMinHeight(dp(48));tabs[n]=tab;b.cell(segment,tab);
+  }
+  sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);body=b.box(false);
+  body.setPadding(dp(16),0,dp(16),dp(24));sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+  dialog.setContentView(root);
+  Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
+  w.setWindowAnimations(b.motion()?b.getResources().getIdentifier("Slide","style",b.getPackageName()):0);
+  select(downloads?1:0);dialog.show();w.setLayout(-1,-1);
+ }
+ void select(int selected){
+  if(selected==index)return;
+  if(index>=0)offset[index]=sc.getScrollY();
+  index=selected;
+  for(int n=0;n<2;n++){
+   boolean on=n==index;
+   tabs[n].setBackground(b.control(on?0xff394944:Color.TRANSPARENT,12));
+   tabs[n].setTextColor(on?b.blue:b.muted);tabs[n].setSelected(on);
+  }
+  body.removeAllViews();
+  if(index==0)browser();else downloads();
+  sc.post(()->sc.scrollTo(0,offset[index]));
+  body.animate().cancel();if(!b.motion()){body.setAlpha(1);body.setTranslationX(0);return;}
+  body.setAlpha(.75f);body.setTranslationX(dp(selected==0?-10:10));
+  body.animate().alpha(1).translationX(0).setDuration(145).start();
+ }
+ String tr(String s){return UiText.local(b,s);}
+ void section(String title,int color){
+  tint=color;group=ListUi.section(b,body,tr(title),color);
+ }
+ LinearLayout row(String key,String title,String hint){
+  return ListUi.row(b,group,tint,key,tr(title),tr(hint));
+ }
+ void link(String icon,String title,String hint,Runnable action){
+  LinearLayout r=row(icon,title,hint);ImageView end=new ImageView(b);end.setImageDrawable(b.icon("next",17,b.muted));
+  r.addView(end,dp(18),dp(18));r.setOnClickListener(v->action.run());
+ }
+ void choice(String icon,String title,String[] values,int current,Browser.Pick save){
+  LinearLayout r=row(icon,title,null);
+  String[] display=values.clone();
+  for(int i=0;i<display.length;i++)display[i]=tr(display[i]);
+  TextView value=b.label(display[current],12,b.blue);value.setMaxWidth(dp(134));value.setPadding(dp(6),dp(4),0,dp(4));
+  value.setCompoundDrawables(null,null,b.icon("next",14,b.muted),null);value.setCompoundDrawablePadding(dp(4));if(b.largeText())ListUi.text(r).addView(value);else r.addView(value);
+  r.setOnClickListener(v->ListUi.pick(b,tr(title),icon,display,Arrays.asList(display).indexOf(value.getText().toString()),pos->{
+   save.run(pos);value.setText(display[pos]);
+  }));
+ }
+ void toggle(String icon,String label,String hint,String key,boolean fallback){
+  LinearLayout r=row(icon,label,hint);Knob knob=new Knob(prefs.getBoolean(key,fallback));
+  knob.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);r.addView(knob,dp(42),dp(25));
+  r.setTag(key);r.setContentDescription(tr(label)+(hint==null?"":", "+tr(hint)));
+  r.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+   public void onInitializeAccessibilityNodeInfo(View v,AccessibilityNodeInfo info){
+    super.onInitializeAccessibilityNodeInfo(v,info);info.setClassName("android.widget.Switch");info.setCheckable(true);info.setChecked(knob.on);
+   }
+  });
+  r.setOnClickListener(v->{
+   boolean on=!knob.on;prefs.edit().putBoolean(key,on).apply();knob.set(on);
+   if(key.equals("reduce")){
+    if(on)for(int i=0;i<b.frame.getChildCount();i++)if(b.frame.getChildAt(i) instanceof Horizon)((Horizon)b.frame.getChildAt(i)).finish();
+    for(android.webkit.WebView w:b.tabs)if(b.safe(w.getUrl()))w.evaluateJavascript(b.modeScript(),null);
+   }
+   v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+   if(key.equals("fill")){
+    android.view.autofill.AutofillManager manager=b.getSystemService(android.view.autofill.AutofillManager.class);
+    if(!on&&manager!=null)manager.cancel();
+    for(android.webkit.WebView w:b.tabs)w.setImportantForAutofill(on?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+   }
+   if(key.equals("fastBack"))for(android.webkit.WebView w:b.tabs){
+    if(!PageCache.configure(w.getSettings(),on)){b.toast("WebView could not apply this change");break;}
+   }
+   if(key.equals("autobar"))b.toolbar(true);
+   if(key.equals("images"))for(android.webkit.WebView w:b.tabs)w.getSettings().setLoadsImagesAutomatically(on);
+   if(key.equals("block"))for(android.webkit.WebView w:b.tabs)((FilteredClient)w.getWebViewClient()).enabled=on;
+   if(key.equals("notify")&&on&&android.os.Build.VERSION.SDK_INT>=33&&b.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
+    b.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);
+  });
+ }
+ final class Knob extends View {
+  boolean on;float pos;ValueAnimator animator;
+  final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+  Knob(boolean start){super(b);on=start;pos=on?1:0;}
+  void set(boolean checked){
+   on=checked;if(animator!=null)animator.cancel();
+   if(!b.motion()){pos=on?1:0;invalidate();return;}
+   animator=ValueAnimator.ofFloat(pos,on?1:0);animator.setDuration(175);
+   animator.addUpdateListener(a->{pos=(float)a.getAnimatedValue();invalidate();});animator.start();
+  }
+  protected void onDraw(Canvas c){
+   float h=getHeight(),w=getWidth(),mid=h/2,x=mid+pos*(w-h);
+   paint.setStyle(Paint.Style.FILL);paint.setColor((Integer)ArgbEvaluatorHolder.A.evaluate(pos,0xff5c6069,b.blue));
+   c.drawRoundRect(0,0,w,h,mid,mid,paint);
+   paint.setColor((Integer)ArgbEvaluatorHolder.A.evaluate(pos,0xffe6e8ed,0xff183e33));
+   c.drawCircle(x,mid,mid-dp(3),paint);
+   paint.setStrokeWidth(dp(2));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(pos>.5?b.blue:0xff686d75);
+   if(pos>.5){c.drawLine(x-dp(4),mid,x-dp(1),mid+dp(3),paint);c.drawLine(x-dp(1),mid+dp(3),x+dp(4),mid-dp(3),paint);}
+   else c.drawLine(x-dp(3),mid,x+dp(3),mid,paint);
+  }
+ }
+ static final class ArgbEvaluatorHolder {static final ArgbEvaluator A=new ArgbEvaluator();}
+ void browser(){
+  section("BROWSING",b.blue);
+  link("home","Default browser","Choose in Android settings",b::defaultBrowser);
+  if(PageCache.supported())toggle("history","Fast back & forward","Keep eligible pages in memory","fastBack",true);
+  choice("tabs","Tab restore window",TabSession.OPTIONS,TabSession.choice(),TabSession::set);
+  toggle("image","Load page images",null,"images",true);
+  choice("search","Search engine",new String[]{"Google","DuckDuckGo","Bing"},prefs.getInt("engine",0),i->prefs.edit().putInt("engine",i).apply());
+  section("APPEARANCE",LAVENDER);
+  choice("moon","Home theme",new String[]{"Graphite","Smoky lilac","Warm stone","Midnight"},prefs.getInt("theme",0),i->{
+   prefs.edit().putInt("theme",i).apply();if(b.url(b.web).isEmpty())b.select(b.web);
+  });
+  choice("text","Page text size",new String[]{"85%","100%","115%","130%"},(prefs.getInt("zoom",100)-85)/15,i->{
+   prefs.edit().putInt("zoom",85+i*15).apply();for(android.webkit.WebView w:b.tabs)w.getSettings().setTextZoom(85+i*15);
+  });
+  toggle("speed","Reduce motion","Minimize browser animations","reduce",false);
+  toggle("menu","Auto-hide bottom bar",null,"autobar",true);
+  section("PRIVACY & DATA",SKY);
+  toggle("history","Save browsing history","Record new visits and recently closed pages","saveHistory",true);
+  toggle("shield","Ad & tracker filter","Applies to new requests","block",true);
+  toggle("shield","Form autofill","Use the Android provider","fill",true);
+  link("shield","Passwords & autofill","Android service settings",()->{
+   try{b.startActivity(new android.content.Intent("android.settings.AUTOFILL_SETTINGS"));}
+   catch(android.content.ActivityNotFoundException unavailable){b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS));}
+  });
+  link("shield","System VPN settings","Open Android network settings",()->{
+   try{b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_VPN_SETTINGS));}
+   catch(android.content.ActivityNotFoundException e){b.toast("VPN settings unavailable");}
+  });
+  link("book","Bookmark backup","Import or export",b.extras::backups);
+  link("trash","Clear browsing data",null,b::clear);
+  TextView info=b.label("Nodi "+appVersion()+"   •   QR by ZXing (Apache 2.0)",12,b.muted);info.setGravity(Gravity.CENTER);info.setPadding(0,dp(20),0,0);body.addView(info);
+ }
+ void downloads(){
+  section("VIDEO PLAYER",b.blue);
+  choice("play","Download button",new String[]{"Auto-hide · 3s","Always show","Hidden"},prefs.getInt("player_mode",0),i->{
+   prefs.edit().putInt("player_mode",i).apply();for(android.webkit.WebView w:b.tabs)if(b.safe(w.getUrl()))w.evaluateJavascript(b.modeScript(),null);
+  });
+  String[] formats={"Ask every time","Original files (.zip)","Single video (.ts)"};
+  for(int i=0;i<formats.length;i++)formats[i]=tr(formats[i]);
+  LinearLayout formatRow=row("file","HLS format",null);
+  TextView formatValue=b.label(formats[prefs.getInt("hls_choice",0)],12,b.blue);
+  formatValue.setMaxWidth(dp(145));formatValue.setCompoundDrawables(null,null,b.icon("next",14,b.muted),null);
+  formatValue.setCompoundDrawablePadding(dp(4));if(b.largeText())ListUi.text(formatRow).addView(formatValue);else formatRow.addView(formatValue);
+  formatRow.setOnClickListener(v->new HlsPicker(b,prefs.getInt("hls_choice",0),i->{
+   prefs.edit().putInt("hls_choice",i).apply();formatValue.setText(formats[i]);
+  }));
+  section("FILES & QUEUE",SKY);
+  String[] folders={"Nodi","Nodi/Media","Nodi/Work"};
+  choice("folder","Save folder",folders,Math.max(0,Arrays.asList(folders).indexOf(prefs.getString("folder","Nodi"))),i->prefs.edit().putString("folder",folders[i]).apply());
+  choice("download","Parallel downloads",new String[]{"1","2","3","4","5"},prefs.getInt("limit",3)-1,i->prefs.edit().putInt("limit",i+1).apply());
+  int[] rates={0,128,256,512,1024,2048,4096};
+  choice("speed","Speed per file",new String[]{"Unlimited","128 KB/s","256 KB/s","512 KB/s","1 MB/s","2 MB/s","4 MB/s"},Math.max(0,Arrays.binarySearch(rates,prefs.getInt("speedKB",0))),i->prefs.edit().putInt("speedKB",rates[i]).apply());
+  toggle("bell","Completion notification",null,"notify",true);
+  section("NETWORK & POWER",AMBER);
+  toggle("refresh","Auto reconnect","Retry interrupted transfers","reconnect",true);
+  toggle("wifi","Wi-Fi only",null,"wifi",false);
+  toggle("bolt","Only when charging",null,"charging",false);
+ }
+}
