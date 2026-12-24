@@ -26,6 +26,10 @@ final class Playlist {
   if(!url.getProtocol().equals("https")&&!url.getProtocol().equals("http"))throw new Unsupported("Invalid stream address");
   HttpURLConnection c=(HttpURLConnection)url.openConnection();
   if(!o.userAgent().isEmpty())c.setRequestProperty("User-Agent",o.userAgent());
+  if(!o.referer().isEmpty())c.setRequestProperty("Referer",o.referer());
+  String ck=o.cookie(url.toString());
+  if(ck!=null&&!ck.isEmpty())c.setRequestProperty("Cookie",ck);
+  c.setRequestProperty("Accept","*/*");
   c.setConnectTimeout(12000);c.setReadTimeout(15000);
   c.setRequestProperty("Accept-Encoding","identity");
   long end=part.offset+part.length-1;
@@ -63,14 +67,26 @@ final class Playlist {
   if(!text.startsWith("#EXTM3U"))throw new Unsupported("Invalid playlist");
   if(text.contains("#EXT-X-KEY:")||text.contains("#EXT-X-SESSION-KEY:"))
    throw new Unsupported("Encrypted playlist not supported");
-  if(text.contains("#EXT-X-MAP:")||Pattern.compile("(?m)^#EXT-X-MEDIA:.*\\bTYPE=AUDIO\\b.*\\bURI=|^#EXT-X-MEDIA:.*\\bURI=.*\\bTYPE=AUDIO\\b").matcher(text).find())
-   throw new Unsupported("Separate tracks or fragmented streams not supported");
+  if(Pattern.compile("(?m)^#EXT-X-MEDIA:.*\\bTYPE=AUDIO\\b.*\\bURI=|^#EXT-X-MEDIA:.*\\bURI=.*\\bTYPE=AUDIO\\b").matcher(text).find())
+   throw new Unsupported("Separate audio and video tracks not supported");
   List<Part> parts=new ArrayList<>();
   long offset=0,length=0;
   URL best=null;long rate=-1,selected=-1;
   for(String line:text.split("\n")){
    line=line.trim();
-   if(line.startsWith("#EXT-X-BYTERANGE:")){
+   if(line.startsWith("#EXT-X-MAP:")){
+    Matcher um=Pattern.compile("URI=\"([^\"]+)\"").matcher(line);
+    if(um.find()){
+     URL mapUrl=new URL(url,um.group(1));
+     long mapOff=0,mapLen=0;
+     Matcher bm=Pattern.compile("BYTERANGE=\"([0-9]+)(?:@([0-9]+))?\"").matcher(line);
+     if(bm.find()){
+      mapLen=number(bm.group(1));
+      mapOff=bm.group(2)!=null?number(bm.group(2)):0;
+     }
+     parts.add(new Part(mapUrl,mapOff,mapLen));
+    }
+   }else if(line.startsWith("#EXT-X-BYTERANGE:")){
     if(length!=0)throw new Unsupported("Duplicate byte range");
     String[] fields=line.substring(17).trim().split("@",-1);
     length=number(fields[0]);
@@ -101,8 +117,17 @@ final class Playlist {
   if(!text.contains("#EXT-X-ENDLIST")||parts.isEmpty())throw new Unsupported("Live stream not supported");
   return parts;
  }
+ static boolean isFmp4(List<Part> parts){
+  for(Part p:parts){
+   String path=p.url.getPath().toLowerCase(Locale.ROOT);
+   if(path.endsWith(".mp4")||path.endsWith(".m4s")||path.endsWith(".m4v")||path.endsWith(".cmfv"))return true;
+  }
+  return false;
+ }
  static void fetch(String url,File file,String tag,Transfer.Observer o)throws IOException{
   List<Part> parts=read(new URL(url),o,0);
+  boolean fmp4=isFmp4(parts);
+  if(fmp4)o.headers(null,"video/mp4",-1);
   String prefix;
   try{
    MessageDigest hash=MessageDigest.getInstance("SHA-256");
@@ -118,7 +143,7 @@ final class Playlist {
     long length;
     try{start=Integer.parseInt(checkpoint[0]);length=Long.parseLong(checkpoint[1]);}
     catch(NumberFormatException bad){throw new Transfer.Restart();}
-    if(start<0||start>parts.size()||length<0||length%188!=0||(start==0)!=(length==0)||out.length()<length)throw new Transfer.Restart();
+    if(start<0||start>parts.size()||length<0||(!fmp4&&length%188!=0)||(start==0)!=(length==0)||out.length()<length)throw new Transfer.Restart();
     out.setLength(length);out.seek(length);
    }
    byte[] data=new byte[65536];
@@ -133,12 +158,14 @@ final class Playlist {
       long received=out.length()-before;
       if(received==0&&(data[0]=='<'||data[0]=='{'))throw new Unsupported("Login or expired segment");
       if(parts.get(i).length>0&&n>parts.get(i).length-received)throw new IOException("Excess segment bytes");
-      for(int p=(int)((188-received%188)%188);p<n;p+=188)
-       if(data[p]!=0x47)throw new Unsupported(received+p==0?"Expected MPEG-TS video":"Damaged MPEG-TS segment");
+      if(!fmp4){
+       for(int p=(int)((188-received%188)%188);p<n;p+=188)
+        if(data[p]!=0x47)throw new Unsupported(received+p==0?"Expected MPEG-TS video":"Damaged MPEG-TS segment");
+      }
       out.write(data,0,n);o.update(out.length(),-1,mark);
      }
      long size=out.length()-before;
-     if(size==0||parts.get(i).length>0&&size!=parts.get(i).length||size%188!=0||(c.getContentLengthLong()>=0&&size!=c.getContentLengthLong()))
+     if(size==0||parts.get(i).length>0&&size!=parts.get(i).length||(!fmp4&&size%188!=0)||(c.getContentLengthLong()>=0&&size!=c.getContentLengthLong()))
       throw new IOException("Incomplete segment");
     }catch(IOException e){out.setLength(before);throw e;}
     finally{c.disconnect();}
