@@ -29,21 +29,36 @@ class Transfer {
   for(;;){
    long offset=file.length();
   if(offset>0 && (validator.isEmpty()||validator.startsWith("W/")))throw new Restart();
-  HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
-  if(!observer.userAgent().isEmpty())c.setRequestProperty("User-Agent",observer.userAgent());
-  if(!observer.referer().isEmpty())c.setRequestProperty("Referer",observer.referer());
-  String ck=observer.cookie(url);
-  if(ck!=null&&!ck.isEmpty())c.setRequestProperty("Cookie",ck);
-  c.setRequestProperty("Accept","*/*");
-  c.setConnectTimeout(12000);c.setReadTimeout(12000);
-  c.setRequestProperty("Accept-Encoding","identity");
-  if(offset>0){
-   c.setRequestProperty("Range","bytes="+offset+"-");
-   c.setRequestProperty("If-Range",validator);
+  HttpURLConnection c=null;
+  String current=url;
+  int code=0;
+  for(int hop=0;hop<6;hop++){
+   c=(HttpURLConnection)new URL(current).openConnection();
+   c.setInstanceFollowRedirects(false);
+   if(!observer.userAgent().isEmpty())c.setRequestProperty("User-Agent",observer.userAgent());
+   if(!observer.referer().isEmpty())c.setRequestProperty("Referer",observer.referer());
+   String ck=observer.cookie(current);
+   if(ck!=null&&!ck.isEmpty())c.setRequestProperty("Cookie",ck);
+   c.setRequestProperty("Accept","*/*");
+   c.setConnectTimeout(12000);c.setReadTimeout(12000);
+   c.setRequestProperty("Accept-Encoding","identity");
+   if(offset>0){
+    c.setRequestProperty("Range","bytes="+offset+"-");
+    c.setRequestProperty("If-Range",validator);
+   }
+   observer.check();
+   code=c.getResponseCode();
+   if(code==301||code==302||code==303||code==307||code==308){
+    String loc=c.getHeaderField("Location");
+    URL base=c.getURL();
+    c.disconnect();
+    if(loc==null||loc.isEmpty())throw new IOException("HTTP "+code);
+    current=new URL(base,loc).toString();
+    continue;
+   }
+   break;
   }
   try{
-   observer.check();
-   int code=c.getResponseCode();
    if(code==416&&offset>0)throw new Restart();
    Transfer.validateAccess(code);
    String tag=c.getHeaderField("ETag");

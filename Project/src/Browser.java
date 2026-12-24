@@ -326,8 +326,6 @@ public class Browser extends Activity {
    }
   });
   w.setDownloadListener((u,agent,cd,m,len)->{if(w==web)offer(u,cd,m,len,null);});
-  w.setOnLongClickListener(v->{String u=w.getHitTestResult().getExtra();if(!safe(u))return false;
-   choose("Link",new String[]{"Open in new tab","Download"},i->{if(i==0){select(newTab());go(u);}else offer(u,null,null,-1,null);});return true;});
   return w;
  }
  void showMedia(WebView owner,ArrayList<String> links){
