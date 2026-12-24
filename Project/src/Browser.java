@@ -25,7 +25,9 @@ public class Browser extends Activity {
   startActivity(new Intent(this,PrivateWindow.class).putExtra("filter",prefs.getBoolean("block",true)));
  }
  protected void onActivityResult(int code,int result,Intent data){
-  super.onActivityResult(code,result,data);extras.result(code,result,data);
+  super.onActivityResult(code,result,data);
+  if(code==180&&getPackageManager().canRequestPackageInstalls())UpdateJob.install(this);
+  extras.result(code,result,data);
  }
  void blocking(){
   FilteredClient client=(FilteredClient)web.getWebViewClient();
@@ -212,15 +214,18 @@ public class Browser extends Activity {
    addContentView(intro,new ViewGroup.LayoutParams(-1,-1));
    intro.start(()->{intro=null;session.ready();});
   }else session.ready();
+  UpdateJob.schedule(this);
  }
  protected void onNewIntent(Intent i){super.onNewIntent(i);session.incoming(i);}
  void handleIntent(Intent i){
+  if("io.nodi.browser.UPDATE".equals(i.getAction()))UpdateJob.check(this);
   if(i.getBooleanExtra("files",false))downloads();
   if(i.getBooleanExtra("quickSearch",false)){
    exitVideo();if(!url(web).isEmpty())select(newTab());
    EditText field=homeSearch;field.requestFocus();field.post(()->getSystemService(InputMethodManager.class).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
   }
   if(Intent.ACTION_VIEW.equals(i.getAction())&&safe(i.getDataString())){
+   if(CloudAccount.isGoogleCallback(i.getDataString())){CloudAccount.completeGoogleSignIn(this,i.getDataString());return;}
    exitVideo();if(!url(web).isEmpty())select(newTab());go(i.getDataString());
   }
  }
@@ -257,7 +262,11 @@ public class Browser extends Activity {
   });
   MediaLinks media=new MediaLinks();
   w.setWebViewClient(new FilteredClient(prefs.getBoolean("block",true)){
-   public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !safe(r.getUrl().toString());}
+   public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
+    String next=r.getUrl().toString();
+    if(CloudAccount.isGoogleCallback(next)){CloudAccount.completeGoogleSignIn(Browser.this,next);return true;}
+    return !safe(next);
+   }
    public void onLoadResource(WebView v,String u){media.add(v.getUrl(),u);}
    public void onPageStarted(WebView v,String u,Bitmap icon){
     media.reset(u);travel[0]=0;

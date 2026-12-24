@@ -116,6 +116,7 @@ final class SettingsPanel {
    if(key.equals("block"))for(android.webkit.WebView w:b.tabs)((FilteredClient)w.getWebViewClient()).enabled=on;
    if(key.equals("notify")&&on&&android.os.Build.VERSION.SDK_INT>=33&&b.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
     b.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);
+   if(key.equals("updates")){UpdateJob.schedule(b);if(on)UpdateJob.permission(b,true);}
   });
  }
  final class Knob extends View {
@@ -170,6 +171,16 @@ final class SettingsPanel {
   });
   link("book","Bookmark backup","Import or export",b.extras::backups);
   link("trash","Clear browsing data",null,b::clear);
+  section("ACCOUNT & CLOUD",LAVENDER);
+  link("shield",CloudAccount.signedIn(b)?CloudAccount.email(b):"Sign in or create account",
+   CloudAccount.signedIn(b)?CloudAccount.lastBackupText(b):"Back up bookmarks, history & settings",
+   ()->CloudAccount.open(b,()->{int cur=index;index=-1;select(cur);}));
+  section("UPDATES",AMBER);
+  toggle("bell","Automatic update checks","Check GitHub releases in background","updates",true);
+  link("download","Check for updates","GitHub releases · v"+appVersion(),()->UpdateJob.check(b));
+  String ready=UpdateJob.state(b).getString("ready","");
+  if(!ready.isEmpty()&&UpdateFile.apk(b).exists())
+   link("tick","Install downloaded update","Nodi Browser "+ready,()->UpdateJob.install(b));
   TextView info=b.label("Nodi "+appVersion()+"   •   QR by ZXing (Apache 2.0)",12,b.muted);info.setGravity(Gravity.CENTER);info.setPadding(0,dp(20),0,0);body.addView(info);
  }
  void downloads(){

@@ -67,6 +67,20 @@ final class UiText {
    case "Always ask":return "সবসময় জিজ্ঞেস করুন";
    case "Never restore":return "কখনো ফেরাবেন না";
    case "Cancel":return "বাতিল";
+   case "ACCOUNT & CLOUD":return "অ্যাকাউন্ট ও ক্লাউড";
+   case "Account & Cloud":return "অ্যাকাউন্ট ও ক্লাউড";
+   case "ACCOUNT":return "অ্যাকাউন্ট";
+   case "CLOUD BACKUP":return "ক্লাউড ব্যাকআপ";
+   case "SESSION":return "সেশন";
+   case "Sign in or create account":return "সাইন ইন বা নতুন অ্যাকাউন্ট";
+   case "Continue with Google":return "Google দিয়ে লগইন করুন";
+   case "Sign up with Google":return "Google দিয়ে অ্যাকাউন্ট তৈরি করুন";
+   case "Back up bookmarks, history & settings":return "বুকমার্ক, ইতিহাস ও সেটিংস ব্যাকআপ রাখুন";
+   case "UPDATES":return "আপডেট";
+   case "Automatic update checks":return "স্বয়ংক্রিয় আপডেট যাচাই";
+   case "Check GitHub releases in background":return "ব্যাকগ্রাউন্ডে GitHub রিলিজ যাচাই করুন";
+   case "Check for updates":return "আপডেট যাচাই করুন";
+   case "Install downloaded update":return "ডাউনলোড করা আপডেট ইনস্টল করুন";
    default:return text;
   }
  }

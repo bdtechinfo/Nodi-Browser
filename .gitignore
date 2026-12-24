@@ -30,3 +30,6 @@ keystore.properties
 /Project/replica/recon.md
 /Project/replica/manifest.csv
 /Project/replica/features.csv
+
+google-services*.json
+/Project/res/values/firebase_local.xml
