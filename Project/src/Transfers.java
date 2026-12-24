@@ -130,6 +130,13 @@ public class Transfers extends Service {
     try{
      Transfer.Observer listener=new Transfer.Observer(){
       public String userAgent(){return t.agent;}
+      public String referer(){return t.page==null?"":t.page;}
+      public String cookie(String u){
+       try{
+        String ck=android.webkit.CookieManager.getInstance().getCookie(u);
+        return ck==null?"":ck;
+       }catch(Throwable ignored){return "";}
+      }
       long checked;
       long paceAt=SystemClock.elapsedRealtime(),paceBytes=t.part.length();
 

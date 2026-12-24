@@ -7,6 +7,8 @@ class Transfer {
  interface Observer {
   void check() throws IOException;
   default String userAgent(){return "";}
+  default String referer(){return "";}
+  default String cookie(String url){return "";}
   default void headers(String cd,String mime,long size)throws IOException{}
   void update(long done,long size,String validator);
  }
@@ -29,6 +31,10 @@ class Transfer {
   if(offset>0 && (validator.isEmpty()||validator.startsWith("W/")))throw new Restart();
   HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
   if(!observer.userAgent().isEmpty())c.setRequestProperty("User-Agent",observer.userAgent());
+  if(!observer.referer().isEmpty())c.setRequestProperty("Referer",observer.referer());
+  String ck=observer.cookie(url);
+  if(ck!=null&&!ck.isEmpty())c.setRequestProperty("Cookie",ck);
+  c.setRequestProperty("Accept","*/*");
   c.setConnectTimeout(12000);c.setReadTimeout(12000);
   c.setRequestProperty("Accept-Encoding","identity");
   if(offset>0){
