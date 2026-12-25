@@ -1,4 +1,4 @@
-# Nodi Browser · ০.৩০ প্রকল্পের মানচিত্র
+# Nodi Browser · ০.৩১ প্রকল্পের মানচিত্র
 
 প্রথমে [এজেন্ট নির্দেশিকা](AGENTS.md) দেখে main ব্রাঞ্চ সিঙ্ক করুন। সবার আগে [README](README.md) ও [বাকি কাজ](BACKLOG.csv) দেখুন। নতুন কাজের আগে git status দেখে বিদ্যমান পরিবর্তন সংরক্ষণ করুন।
 
@@ -16,12 +16,12 @@
 | Project/res, Project/lib, Project/assets | রিসোর্স, লাইব্রেরি ও লাইসেন্স |
 | Project/tests, Project/tools, Project/handoff | টেস্ট কোড ও পোর্টেবল কপি তৈরির উপকরণ |
 | Project/out | স্থানীয় বিল্ড, বর্তমান লগ ও টেস্টে ব্যবহৃত টুল |
-| Releases/0.30 | যাচাই করা APK, প্রকাশকালীন সোর্স, পরীক্ষার রিপোর্ট ও SHA256SUMS.txt |
+| Releases/0.31 | যাচাই করা APK, প্রকাশকালীন সোর্স, পরীক্ষার রিপোর্ট ও SHA256SUMS.txt |
 
 টেবিলের Java ফাইলগুলো Project/src-এ। [Project/README](Project/README.md) অ্যাপের সীমা ব্যাখ্যা করে। [Project/replica](Project/replica/) পুরোনো পর্যবেক্ষণ ও রেফারেন্স। বর্তমান পারমিশন দেখুন AndroidManifest.xml-এ।
 
 ## রিলিজ ও পুরোনো কাজ
 
-- [পুরোনো পরীক্ষার রিপোর্ট](docs/history/) এবং [০.৩০ রিপোর্ট](TESTS-0.30.md) দেখুন।
+- [পুরোনো পরীক্ষার রিপোর্ট](docs/history/) এবং [০.৩১ রিপোর্ট](TESTS-0.31.md) দেখুন।
 - [GitHub Releases](https://github.com/bdtechinfo/Nodi-Browser/releases) থেকে APK ও চেকসাম পাওয়া যাবে। স্থানীয় Releases ও History Git দিয়ে সিঙ্ক হয় না।
 - মূল কী ও পাসওয়ার্ড আলাদাভাবে নিরাপদে রাখুন। কেবল অনুমোদিত রিলিজের জন্য মূল কী ব্যবহার করুন।

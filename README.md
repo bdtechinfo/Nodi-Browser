@@ -6,12 +6,12 @@
 
 **Android ব্রাউজার · Windows ডাউনলোড ম্যানেজার · Firefox এক্সটেনশন**
 
-[![Release](https://img.shields.io/badge/Release-v0.30-448A7A?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/tag/v0.30)
-[![Android](https://img.shields.io/badge/Android-10%2B-35645D?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/Nodi-Browser-0.30.apk)
-[![Windows](https://img.shields.io/badge/Windows-NodiDM-435E80?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/NodiDM-Windows-0.30.zip)
-[![Firefox](https://img.shields.io/badge/Firefox-142%2B-735889?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/NodiDM-Firefox-0.30.zip)
+[![Release](https://img.shields.io/badge/Release-v0.31-448A7A?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/tag/v0.31)
+[![Android](https://img.shields.io/badge/Android-10%2B-35645D?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/Nodi-Browser-0.31.apk)
+[![Windows](https://img.shields.io/badge/Windows-NodiDM-435E80?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/NodiDM-Windows-0.31.zip)
+[![Firefox](https://img.shields.io/badge/Firefox-142%2B-735889?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/NodiDM-Firefox-0.31.zip)
 
-[সর্বশেষ রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases/latest) · [পরীক্ষার ফল](TESTS-0.30.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)
+[সর্বশেষ রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases/latest) · [পরীক্ষার ফল](TESTS-0.31.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)
 
 </div>
 
@@ -19,9 +19,9 @@
 
 | পণ্য | কাজ | ডাউনলোড |
 |:--|:--|:--|
-| **Nodi Browser** | মোবাইলে ব্রাউজিং, ভিডিও, ফাইল ও ক্লাউড ব্যাকআপ | [APK](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/Nodi-Browser-0.30.apk) |
-| **NodiDM Windows** | ডেস্কটপে ফাইলের কিউ, বিরতি, গতি ও পুনরুদ্ধার | [Windows ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/NodiDM-Windows-0.30.zip) |
-| **NodiDM Firefox** | পৃষ্ঠার ভিডিও থেকে ফোন বা পিসিতে ডাউনলোড পাঠান | [Firefox ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/NodiDM-Firefox-0.30.zip) |
+| **Nodi Browser** | মোবাইলে ব্রাউজিং, ভিডিও, ফাইল ও ক্লাউড ব্যাকআপ | [APK](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/Nodi-Browser-0.31.apk) |
+| **NodiDM Windows** | ডেস্কটপে ফাইলের কিউ, বিরতি, গতি ও পুনরুদ্ধার | [Windows ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/NodiDM-Windows-0.31.zip) |
+| **NodiDM Firefox** | পৃষ্ঠার ভিডিও থেকে ফোন বা পিসিতে ডাউনলোড পাঠান | [Firefox ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/NodiDM-Firefox-0.31.zip) |
 
 ## Android · Nodi Browser
 
@@ -44,7 +44,7 @@
 
 Windows ZIP খুলে `build/NodiDM.exe` চালান। .NET Framework 4.8 প্রয়োজন। সরাসরি HTTPS ভিডিও URL দিয়ে **Download** চাপুন। ফাইল পাওয়া যাবে `Downloads/NodiDM` ফোল্ডারে।
 
-- তিনটি কাজ একসঙ্গে চলে। বাকি কাজ কিউতে অপেক্ষা করে। সার্চ দিয়ে ফাইল খুঁজুন।
+- **Updates** থেকে GitHub-এর নতুন সংস্করণ দেখুন। চালুর সময় ও প্রতি দুই ঘণ্টায় স্বয়ংক্রিয়ভাবে পরীক্ষা হয়। অনুমোদন দিলে EXE ও Firefox হোস্ট একসঙ্গে আপডেট হয়।\n- তিনটি কাজ একসঙ্গে চলে। বাকি কাজ কিউতে অপেক্ষা করে। সার্চ দিয়ে ফাইল খুঁজুন।
 - Pause, Resume, Cancel, Open ও Folder ব্যবহার করুন। Resume-এর জন্য সার্ভারের শক্তিশালী ETag ও সঠিক Range উত্তর প্রয়োজন।
 - নতুন কাজের জন্য গতি সীমা বেছে নিন। কিউ Windows ব্যবহারকারীর সুরক্ষায় সংরক্ষিত থাকে। আবার চালু করলে অসমাপ্ত কাজ Pause অবস্থায় পাওয়া যায়।
 - Firefox সংযোগের জন্য [Windows নির্দেশনা](DexTop-File/README.md) অনুসরণ করুন। প্রথম বিল্ডে সরাসরি ভিডিও ফাইল সমর্থিত। Windows EXE-তে Authenticode সাইনিং বাকি।
@@ -63,4 +63,4 @@ Windows ZIP খুলে `build/NodiDM.exe` চালান। .NET Framework 4.
 
 শুধু অনুমোদিত মিডিয়া ব্যবহার করুন। DRM, এনক্রিপ্টেড বা লাইভ স্ট্রিম এবং লগইননির্ভর উৎসে সীমাবদ্ধতা আছে। Windows-এ HLS/DASH ও রিডাইরেক্টের কাজ বাকি। আন্তঃডিভাইস সংযোগ ও Pro সাবস্ক্রিপশন পরিকল্পনায় আছে।
 
-ছবিগুলো Android সিমুলেশন, Windows ফর্ম ও পরীক্ষামূলক Firefox পপআপ থেকে নেওয়া। [পারফরম্যান্স ও পরীক্ষা](TESTS-0.30.md) · [পরিকল্পনা](Firefox_Extensions/PLAN.md) · [বিল্ড](DEVELOPMENT.md) · [পরিবর্তন](CHANGELOG.md) · [লাইসেন্স](LICENSE)
+ছবিগুলো Android সিমুলেশন, Windows ফর্ম ও পরীক্ষামূলক Firefox পপআপ থেকে নেওয়া। [পারফরম্যান্স ও পরীক্ষা](TESTS-0.31.md) · [পরিকল্পনা](Firefox_Extensions/PLAN.md) · [বিল্ড](DEVELOPMENT.md) · [পরিবর্তন](CHANGELOG.md) · [লাইসেন্স](LICENSE)

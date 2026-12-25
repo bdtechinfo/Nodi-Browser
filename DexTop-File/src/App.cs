@@ -193,6 +193,7 @@ class Nodi : Form {
   limit.Width=120;
   limit.Margin=new Padding(4,12,4,0);
   bottom.Controls.Add(limit);
+  bottom.Controls.Add(ActionButton("Updates",()=>CheckUpdates(true)));
   list.Dock=DockStyle.Fill;
   list.BorderStyle=BorderStyle.None;
   list.HeaderStyle=ColumnHeaderStyle.Nonclickable;
@@ -238,8 +239,15 @@ class Nodi : Form {
   watcher.Created+=(s,e)=>RefreshQueue();
   watcher.Renamed+=(s,e)=>RefreshQueue();
   watcher.Error+=(s,e)=>timer.Start();
-  Shown+=(s,e)=>{watcher.EnableRaisingEvents=true;RefreshQueue();};
-  FormClosed+=(s,e)=>{watcher.Dispose();timer.Dispose();};
+  var updateTimer=new System.Windows.Forms.Timer{Interval=7200000};
+  updateTimer.Tick+=(s,e)=>CheckUpdates(false);
+  Shown+=(s,e)=>{
+   updateTimer.Start();
+   watcher.EnableRaisingEvents=true;
+   RefreshQueue();
+   CheckUpdates(false);
+  };
+  FormClosed+=(s,e)=>{watcher.Dispose();timer.Dispose();updateTimer.Dispose();};
   FormClosing+=(s,e)=>{
    if(downloads.Exists(d=>d.Running)){
     foreach(var d in downloads)d.Paused=true;
@@ -339,6 +347,39 @@ class Nodi : Form {
   }
   if(!downloads.Exists(d=>d.Running))timer.Stop();
  }
+ bool checking;
+ async void CheckUpdates(bool manual){
+  if(checking)return;
+  checking=true;
+  try{
+   var update=await Task.Run(()=>Updater.Latest());
+   if(IsDisposed||closing)return;
+   if(update==null){
+    if(manual)MessageBox.Show("NodiDM is up to date.","NodiDM");
+    return;
+   }
+   if(downloads.Exists(d=>d.Running)){
+    Text="NodiDM · "+update.Version+" available after downloads finish";
+    return;
+   }
+   if(MessageBox.Show("NodiDM "+update.Version+" is available. Download and restart now?","NodiDM update",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+   Text="NodiDM · Verifying update";
+   string dir=await Task.Run(()=>Updater.Stage(update));
+   if(IsDisposed||closing)return;
+   if(downloads.Exists(d=>d.Running)){
+    Text="NodiDM · Finish downloads before updating";
+    return;
+   }
+   Updater.Launch(dir,update.Version);
+   closing=true;
+   Close();
+  }catch(Exception error){
+   if(manual&&!IsDisposed)MessageBox.Show("Update unavailable. "+error.Message,"NodiDM");
+  }finally{
+   checking=false;
+   if(!IsDisposed&&!closing&&Text=="NodiDM · Verifying update")Text="NodiDM · "+Shared.Version;
+  }
+ }
  void About(){
   var dialog=new Form{Text="About NodiDM",Size=new Size(370,350),BackColor=BackColor,ForeColor=ForeColor,StartPosition=FormStartPosition.CenterParent};
   var body=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,Padding=new Padding(16)};
@@ -354,7 +395,11 @@ class Nodi : Form {
   dialog.ShowDialog(this);
   dialog.Dispose();
  }
- [STAThread] static void Main(){
+ [STAThread] static void Main(string[] args){
+  if(args.Length==4&&args[0]=="--apply"){
+   Updater.Apply(args);
+   return;
+  }
   bool first;
   using(var mutex=new Mutex(true,@"Local\NodiDM-Desktop",out first)){
    if(!first)return;

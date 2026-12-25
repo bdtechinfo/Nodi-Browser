@@ -7,13 +7,13 @@ const assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({viewport:{width:340,height:330}});
   await page.addInitScript(()=>{
-   window.browser={runtime:{getManifest:()=>({version:'0.30'}),sendMessage:async m=>m.kind==='platform'?'android':[]},tabs:{query:async()=>[{id:1}],sendMessage:async()=>({urls:['https://example.org/river.mp4','https://example.org/video.m3u8']})}};
+   window.browser={runtime:{getManifest:()=>({version:'0.31'}),sendMessage:async m=>m.kind==='platform'?'android':[]},tabs:{query:async()=>[{id:1}],sendMessage:async()=>({urls:['https://example.org/river.mp4','https://example.org/video.m3u8']})}};
   });
   await page.goto('file:///'+path.resolve(__dirname,'src/popup.html').replaceAll('\\','/'));
   await page.waitForSelector('#list a');
   await page.screenshot({path:'docs/screens/firefox.png'});
   await page.locator('#about').click();
-  assert.equal(await page.locator('#version').textContent(),'0.30');
+  assert.equal(await page.locator('#version').textContent(),'0.31');
   await page.screenshot({path:'docs/screens/firefox-about.png'});
   for(const file of ['Project/out/bench/old.js','Firefox_Extensions/src/content.js'].filter(file=>fs.existsSync(file))){
    const test=await browser.newPage();

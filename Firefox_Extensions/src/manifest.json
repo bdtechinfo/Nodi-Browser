@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NodiDM Video Downloader",
-  "version": "0.30",
+  "version": "0.31",
   "description": "Send supported video links to Nodi Browser on Android or a NodiDM native host on Windows.",
   "browser_specific_settings": {
     "gecko": {

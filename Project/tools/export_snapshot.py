@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory() as tmp:
  names={f'Nodi-Browser-{v}.apk',f'Nodi-source-{v}.zip',f'TESTS-{v}.md'}
  if (shared/f'NodiDM-Windows-{v}.zip').exists():
   names.update([f'NodiDM-Windows-{v}.zip',f'NodiDM-Firefox-{v}.zip',f'NodiDM-{v}.exe'])
+ if (shared/f'NodiDM-Windows-{v}.zip.sig').exists():names.add(f'NodiDM-Windows-{v}.zip.sig')
  if set(expected)!=names:raise ValueError('Check release file list before exporting')
  for filename in sorted(names):
   file=shared/filename

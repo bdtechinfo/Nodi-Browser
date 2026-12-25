@@ -1,9 +1,9 @@
-# Nodi Browser 0.30 • Android 10+
+# Nodi Browser 0.31 • Android 10+
 Experimental independent browser. Install the debug APK for testing only. Not affiliated with UC. Normal-mode local preferences store history, download URLs (which may contain sensitive tokens), tabs and bookmarks. Use public test files. Firebase account backup and restore are available in Settings.
 
 ## Current behavior
 
-See the [workspace guide](../README.md) and [release history](../CHANGELOG.md). The Android test build uses versionCode 30. The Windows build uses JDK 17 and SDK 35. The Linux instructions below are separate.
+See the [workspace guide](../README.md) and [release history](../CHANGELOG.md). The Android test build uses versionCode 31. The Windows build uses JDK 17 and SDK 35. The Linux instructions below are separate.
 
 Finite MPEG-TS HLS supports explicit and chained byte ranges when the server supplies matching 206 responses. Nested variant playlists can be archived without a filename extension. Damaged packets and mismatched ranges are rejected. An expired link needs a fresh authorized source. Partial data stays separate. A failed ZIP attempt starts over. Signed links with recognized token parameters are excluded from automatic browser history and persisted tab lists. Download records and explicit bookmarks can still contain sensitive URLs.
 
@@ -20,7 +20,7 @@ Top-level ordinary HTML videos with direct public HTTPS media links. Finite unen
 Run bash tests/hls.sh /path/to/sample.mp4 with ffmpeg and ffprobe to test segment recovery. Player detection can present page-level file and playlist candidates even with multiple video elements. Verify the source before confirming. The Android UI, storage and device-specific media formats still need on-device testing.
 
 ## Media coverage
-Run bash tests/media.sh /path/to/sample.mp4 for byte comparison on 16 synthetic video containers and HLS/DASH archives. See [0.30 verification](../TESTS-0.30.md). Direct filenames use response metadata and a bounded header inspection. Unknown containers may be saved as .bin. No transcoder ships in the app. The test fixture generator uses ffmpeg only on the development computer.
+Run bash tests/media.sh /path/to/sample.mp4 for byte comparison on 16 synthetic video containers and HLS/DASH archives. See [0.31 verification](../TESTS-0.31.md). Direct filenames use response metadata and a bounded header inspection. Unknown containers may be saved as .bin. No transcoder ships in the app. The test fixture generator uses ffmpeg only on the development computer.
 Static DASH SegmentList or SegmentTemplate with a finite SegmentTimeline and finite HLS are supported as ZIP archives, not offline players. Only relative, simple same-host folder layouts are supported. ZIP contains original manifests (may include signed URLs) and all referenced renditions; size may be large. Partial ZIP jobs require restart. No protected, live, remote BaseURL or unlimited timeline support. Joined TS is an optional, separate HLS mode. HTTP test fixtures run on loopback; app downloads require HTTPS.
 Duplicate choices apply to names in Nodi's records. Overwrite requests remove the selected prior copy only after a new file is saved. External name collisions are left to MediaStore. Recovered tasks open paused. Test with non-sensitive data. Release builds, proprietary UC services and physical device verification are not included.
 
