@@ -3,11 +3,11 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Reflection;
-[assembly: AssemblyVersion("0.32.0.0")]
-[assembly: AssemblyFileVersion("0.32.0.0")]
-[assembly: AssemblyInformationalVersion("0.32")]
+[assembly: AssemblyVersion("0.33.0.0")]
+[assembly: AssemblyFileVersion("0.33.0.0")]
+[assembly: AssemblyInformationalVersion("0.33")]
 static class Shared {
- public const string Version="0.32";
+ public const string Version="0.33";
  public static readonly string Inbox=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NodiDM","Inbox");
  public static void CheckAddress(Uri uri){
   foreach(IPAddress address in Dns.GetHostAddresses(uri.Host)){
@@ -20,13 +20,15 @@ static class Shared {
       (bytes[0]==169&&bytes[1]==254))))throw new IOException("Local addresses are blocked.");
   }
  }
+ public static bool IsDirectFile(Uri uri){
+  return Regex.IsMatch(uri.AbsolutePath,@"\.(mp4|webm|mkv|m4v|mov|avi|3gp|flv|mpeg|mpg|ts|mp3|m4a|wav|flac|zip|rar|7z|pdf|apk|exe|msi|iso|png|jpg|jpeg|webp)$",RegexOptions.IgnoreCase);
+ }
  public static Uri Parse(string text){
   Uri uri;
-  if(text==null||text.Length>8192||!Uri.TryCreate(text,UriKind.Absolute,out uri)
+  if(text==null||text.Length>8192||!Uri.TryCreate(text.Trim(),UriKind.Absolute,out uri)
     ||uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo.Length!=0||uri.HostNameType!=UriHostNameType.Dns
-    ||!uri.Host.Contains(".")||uri.Host.EndsWith(".local")||uri.Host.EndsWith(".localhost")
-    ||!Regex.IsMatch(uri.AbsolutePath,@"\.(mp4|webm|mkv|m4v|mov|avi|3gp|flv|mpeg|mpg|ts)$",RegexOptions.IgnoreCase))
-   throw new ArgumentException("Use a public HTTPS video file link.");
+    ||!uri.Host.Contains(".")||uri.Host.EndsWith(".local")||uri.Host.EndsWith(".localhost"))
+   throw new ArgumentException("Use a valid public HTTPS link.");
   return uri;
  }
 }

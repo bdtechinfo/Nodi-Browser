@@ -39,16 +39,82 @@ class Download {
  }
  public ListViewItem Row;
  public string Partial {get{return FileName+".part";}}
+ public int Percent=-1;
+ public Process ActiveProc;
+ static string FindTool(string name){
+  string local=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"bin",name);
+  if(File.Exists(local))return local;
+  string side=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name);
+  if(File.Exists(side))return side;
+  return null;
+ }
  public void Run(){
-  Uri current=Url;
-  for(int hop=0;hop<6;hop++){
-   Shared.CheckAddress(current);
-   var req=(HttpWebRequest)WebRequest.Create(current);
-   Uri next=Receive(req);
-   if(next==null)return;
-   current=next;
+  string ytdlp=FindTool("yt-dlp.exe");
+  if(!Shared.IsDirectFile(Url)){
+   if(ytdlp==null)throw new IOException("yt-dlp.exe not found in bin/ folder.");
+   RunYtDlp(ytdlp);
+   return;
   }
-  throw new IOException("Too many redirects.");
+  try{
+   Uri current=Url;
+   for(int hop=0;hop<6;hop++){
+    Shared.CheckAddress(current);
+    var req=(HttpWebRequest)WebRequest.Create(current);
+    Uri next=Receive(req);
+    if(next==null)return;
+    current=next;
+   }
+   throw new IOException("Too many redirects.");
+  }catch(Exception){
+   if(Paused||Cancelled||ytdlp==null)throw;
+   // Smart Fallback to yt-dlp + ffmpeg when direct HTTP fails
+   RunYtDlp(ytdlp);
+  }
+ }
+ void RunYtDlp(string ytdlp){
+  Shared.CheckAddress(Url);
+  string dir=Path.GetDirectoryName(FileName);
+  string ffmpeg=FindTool("ffmpeg.exe");
+  var args=new StringBuilder("--newline --no-playlist --merge-output-format mp4 ");
+  if(ffmpeg!=null)args.Append("--ffmpeg-location \"").Append(Path.GetDirectoryName(ffmpeg)).Append("\" ");
+  if(SpeedLimit>0)args.Append("--limit-rate ").Append(SpeedLimit).Append(" ");
+  args.Append("-o \"").Append(Path.Combine(dir,"%(title).90s-%(id)s.%(ext)s")).Append("\" ");
+  args.Append("\"").Append(Url.AbsoluteUri).Append("\"");
+  var psi=new ProcessStartInfo(ytdlp,args.ToString()){
+   UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,
+   StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8
+  };
+  var pctRe=new System.Text.RegularExpressions.Regex(@"\[download\]\s+(\d+(?:\.\d+)?)%");
+  var destRe=new System.Text.RegularExpressions.Regex(@"(?:Destination:|Merging formats into\s+"")([^""\r\n]+)");
+  string lastErr="";
+  using(var proc=Process.Start(psi)){
+   ActiveProc=proc;
+   proc.ErrorDataReceived+=(s,e)=>{if(!String.IsNullOrEmpty(e.Data))lastErr=e.Data;};
+   proc.BeginErrorReadLine();
+   string line;
+   while((line=proc.StandardOutput.ReadLine())!=null){
+    if(Paused||Cancelled){try{proc.Kill();}catch{}break;}
+    var pm=pctRe.Match(line);
+    if(pm.Success){
+     double pct;
+     if(double.TryParse(pm.Groups[1].Value,System.Globalization.NumberStyles.Any,System.Globalization.CultureInfo.InvariantCulture,out pct)){
+      Percent=(int)Math.Max(0,Math.Min(100,Math.Round(pct)));
+      Total=100;Done=Percent;
+     }
+    }
+    var dm=destRe.Match(line);
+    if(dm.Success){
+     string path=dm.Groups[1].Value.Trim().Trim('"');
+     if(path.Length>3)FileName=path;
+    }
+   }
+   proc.WaitForExit();
+   ActiveProc=null;
+   if(Paused||Cancelled)return;
+   if(proc.ExitCode!=0)throw new IOException(String.IsNullOrEmpty(lastErr)?"yt-dlp failed ("+proc.ExitCode+")":lastErr);
+   Percent=100;
+   if(File.Exists(FileName)){Total=Done=new FileInfo(FileName).Length;}
+  }
  }
  internal Uri Receive(HttpWebRequest request){
   request.AllowAutoRedirect=false;
@@ -290,7 +356,7 @@ class Nodi : Form {
   tips.SetToolTip(limit,"Speed limit for new downloads");
 
   var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=54,Padding=new Padding(0,8,0,0),BackColor=Color.Transparent,WrapContents=false};
-  pauseBtn=new PillButton("Pause",false,()=>{var d=Selected();if(d!=null&&d.Running)d.Paused=true;});
+  pauseBtn=new PillButton("Pause",false,()=>{var d=Selected();if(d!=null&&d.Running){d.Paused=true;try{if(d.ActiveProc!=null&&!d.ActiveProc.HasExited)d.ActiveProc.Kill();}catch{}}});
   resumeBtn=new PillButton("Resume",false,()=>{var d=Selected();if(d!=null&&!d.Running&&d.Status!="Completed")Start(d);});
   openBtn=new PillButton("Open",false,()=>{var d=Selected();if(d!=null&&d.Status=="Completed"&&File.Exists(d.FileName))Process.Start(d.FileName);});
   var folderBtn=new PillButton("Folder",false,()=>Process.Start(folder));
@@ -299,6 +365,7 @@ class Nodi : Form {
    if(item==null||item.Status=="Completed")return;
    if(!AskDark("NodiDM","Cancel and remove this partial download?",true))return;
    item.Cancelled=true;item.Paused=true;
+   try{if(item.ActiveProc!=null&&!item.ActiveProc.HasExited)item.ActiveProc.Kill();}catch{}
    if(!item.Running)Remove(item);
   });
   var updatesBtn=new PillButton("Updates",false,()=>CheckUpdates(true));
@@ -430,6 +497,7 @@ class Nodi : Form {
    Uri url=Shared.Parse(text);
    if(downloads.Exists(d=>d.Url==url&&d.Running))return true;
    string name=Path.GetFileName(Uri.UnescapeDataString(url.AbsolutePath));
+   if(String.IsNullOrEmpty(name)||!name.Contains("."))name=url.Host+"-media.mp4";
    foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');
    if(name.Length>120)name=Guid.NewGuid().ToString("N")+Path.GetExtension(name);
    string file=Path.Combine(folder,name);
@@ -476,9 +544,11 @@ class Nodi : Form {
    }catch(IOException){}catch(CryptographicException){Text="NodiDM · Invalid request";}
   }
   foreach(var d in downloads){
+   string dispName=Path.GetFileName(d.FileName);
+   if(!String.IsNullOrEmpty(dispName)&&d.Row.Text!=dispName)d.Row.Text=dispName;
    if(d.Row.SubItems[1].Text!=d.Status)d.Row.SubItems[1].Text=d.Status;
    d.Row.SubItems[3].Text=d.Rate>0?(d.Rate/1024.0).ToString("0")+" KB/s":"";
-   d.Row.SubItems[2].Text=(d.Done/1048576.0).ToString("0.00")+" MB"+(d.Total>0?" · "+(100*d.Done/d.Total)+"%":"");
+   d.Row.SubItems[2].Text=d.Percent>=0&&d.Total==100?(d.Percent+"%"):((d.Done/1048576.0).ToString("0.00")+" MB"+(d.Total>0?" · "+(100*d.Done/d.Total)+"%":""));
   }
   list.Invalidate();
   SyncButtons();
