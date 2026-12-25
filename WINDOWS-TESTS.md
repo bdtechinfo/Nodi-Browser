@@ -1,4 +1,4 @@
-# Windows যাচাই · ০.৩১
+# Windows যাচাই · ০.৪০
 
 PowerShell 7-এ প্রকল্পের মূল ফোল্ডার থেকে চালান। JDK 17, Android SDK 35, build-tools 35.0.0 ও Node.js প্রয়োজন। test-ui.ps1 ডিফল্ট Android SDK ফোল্ডার ব্যবহার করে।
 
@@ -21,7 +21,7 @@ try { python ../../tests/android-deps.py } finally { Pop-Location }
 ## প্রকাশিত কপি যাচাই
 
 ~~~powershell
-Push-Location Releases/0.31
+Push-Location Releases/0.40
 try {
   foreach ($entry in Get-Content SHA256SUMS.txt) {
     $expected, $name = $entry -split '  ', 2
@@ -30,4 +30,4 @@ try {
 } finally { Pop-Location }
 ~~~
 
-০.৩১ পরীক্ষায় ৪১টি Android সিমুলেশন, ৩৬০০টি ফাইলনাম কেস, ১৬টি ভিডিও ফরম্যাট এবং প্লেয়ার পরীক্ষা পাস করেছে। [পূর্ণ ফলাফল](TESTS-0.31.md)। পরীক্ষার ভিডিও নীরব। ফোনে ইনস্টল, শব্দসহ প্লেব্যাক, নেটওয়ার্ক বদল, Autofill এবং Back/Forward পরীক্ষা বাকি।
+০.৪০ পরীক্ষায় ৪৯টি Android সিমুলেশন, ৩৬০০টি ফাইলনাম কেস, ১৬টি ভিডিও ফরম্যাট, প্লেয়ার এবং ৭টি Windows ৮-সেগমেন্ট ইঞ্জিন পরীক্ষা পাস করেছে। [পূর্ণ ফলাফল](TESTS-0.40.md)। পরীক্ষার ভিডিও নীরব। ফোনে ইনস্টল, শব্দসহ প্লেব্যাক, নেটওয়ার্ক বদল, Autofill এবং Back/Forward পরীক্ষা বাকি।

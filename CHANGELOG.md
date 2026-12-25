@@ -6,24 +6,19 @@
 
 # 0.38 · পৃথক রিলিজ
 
-- Android ও Windows নিজস্ব রিলিজ শনাক্ত করে। পুরোনো যৌথ ট্যাগও পড়তে পারে।
+- Android ও Windows নিজস্ব রিলিজ শনাক্ত করে। পুরোনো যৌথ ট্যাগও পড়তে পারে। [পরীক্ষা](docs/history/TESTS-0.38.md)।
 - FastDM-এর ভিডিও পপআপ থেকে Firefox, Chrome ও Edge প্যাকেজ তৈরি। Windows-এ স্থানীয় সংযোগ, Android-এ Nodi Browser লিংক।
 - Android-এ অতিরিক্ত অডিও ও ভিডিও ফরম্যাটের লিংক। Windows-এ নেটিভ হোস্ট নিবন্ধন ছাড়াই সংযোগ।
 
-# 0.37 - Windows and Android combined release
+- 0.37 — Windows ও Android যৌথ রিলিজ; স্বাক্ষরিত ZIP ও APK ডাইজেস্ট যাচাই। [পরীক্ষা](docs/history/TESTS-0.37.md)।
 
-- Platform-aware stable release selection; Windows ZIP includes both build/ executables and a verified RSA signature. Android checks package, certificate, version and digest. See [tests](TESTS-0.37.md).
+# সংস্করণের ইতিহাস
 
-# সংস্করণের ইতিহাস\n\n- 0.31 — Windows-এ স্বাক্ষর যাচাইসহ সরাসরি আপডেট, EXE ও Firefox হোস্ট একসঙ্গে বদলানো। [পরীক্ষা](TESTS-0.31.md)।
-
-- 0.30 — Android, Firefox ও Windows একসঙ্গে। ডাউনলোড কিউ, সংযোগের বার্তা, কম ব্যাকগ্রাউন্ড কাজ ও একই আইকন। [পরীক্ষা](TESTS-0.30.md)।
+- 0.31 — Windows-এ স্বাক্ষর যাচাইসহ সরাসরি আপডেট, EXE ও Firefox হোস্ট একসঙ্গে বদলানো। [পরীক্ষা](docs/history/TESTS-0.31.md)।
+- 0.30 — Android, Firefox ও Windows একসঙ্গে। ডাউনলোড কিউ, সংযোগের বার্তা, কম ব্যাকগ্রাউন্ড কাজ ও একই আইকন। [পরীক্ষা](docs/history/TESTS-0.30.md)।
 - 0.29 — স্থানীয় পরীক্ষায় Firefox থেকে Android ডাউনলোড এবং Windows Native Messaging।
-
-- 0.28 — দুই কলামে ট্যাব প্রিভিউ, নতুন ট্যাবের অ্যানিমেশন, ডাউনলোডের অবশিষ্ট সময় ও ক্লাউড রিস্টোরের সংশোধন। [পরীক্ষা](TESTS-0.28.md)।
-
-বর্তমান রিলিজ ০.৩১। ০.১৭ থেকে GitHub রিলিজ শুরু। তার আগের রিলিজের পথগুলো ঐতিহাসিক। [প্রকল্পের মানচিত্র](START-HERE.md) দেখুন।
-
-- 0.17 — HLS বাইট রেঞ্জ, ZIP, ডাউনলোড পুনরুদ্ধার, মিডিয়া তথ্য ও URL গোপনীয়তা। [পরীক্ষা](TESTS-0.17.md)।
+- 0.28 — দুই কলামে ট্যাব প্রিভিউ, নতুন ট্যাবের অ্যানিমেশন, ডাউনলোডের অবশিষ্ট সময় ও ক্লাউড রিস্টোরের সংশোধন। [পরীক্ষা](docs/history/TESTS-0.28.md)।
+- 0.17 — HLS বাইট রেঞ্জ, ZIP, ডাউনলোড পুনরুদ্ধার, মিডিয়া তথ্য ও URL গোপনীয়তা। [পরীক্ষা](docs/history/TESTS-0.17.md)।
 - 0.16 — UI অডিটের ১৬টি বিষয়ে পরিবর্তন। [ফলাফল](docs/history/TESTS-0.16.md)।
 - 0.15 — একসঙ্গে ডাউনলোড বাছাই ও মুছা, মিডিয়া তালিকা ও ফাইল সেভের পপআপ, একবার ধীর ঢেউ। [পরীক্ষা ও নির্দেশনা](docs/history/TESTS-0.15.md)।
 - 0.14 — পূর্ণ ব্যাকগ্রাউন্ডে মিন্ট ঢেউ, অ্যানিমেটেড স্প্ল্যাশ, অনুমতি নিয়ে ট্যাব ফিরিয়ে আনা ও মেয়াদ নির্বাচন। [পরীক্ষা ও নির্দেশনা](docs/history/TESTS-0.14.md)।
