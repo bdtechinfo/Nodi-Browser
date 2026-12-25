@@ -1,4 +1,4 @@
-# NodiDM Windows 0.31
+# NodiDM Windows 0.37
 
 Windows .NET Framework 4.8 · PowerShell 7
 
@@ -14,3 +14,6 @@ Windows .NET Framework 4.8 · PowerShell 7
 চালুর সময় ও অ্যাপ খোলা থাকলে প্রতি দুই ঘণ্টায় GitHub-এর সর্বশেষ স্থিতিশীল রিলিজ দেখা হয়। Updates চাপলে সঙ্গে সঙ্গে পরীক্ষা হয়। ডাউনলোড শেষ হলে অনুমোদন দিয়ে অ্যাপ ও Firefox হোস্ট একসঙ্গে আপডেট করুন। ZIP ও স্বাক্ষরের SHA-256, প্রকাশনার স্বাক্ষর এবং দুটি EXE-এর সংস্করণ যাচাই হয়। লেখার অনুমতি আছে এমন ফোল্ডারে রাখুন।
 
 রিলিজ তৈরির সময় মালিকের পিসিতে Sign-Update.ps1 দিয়ে Windows ZIP-এর স্বাক্ষর তৈরি করুন। ব্যক্তিগত কী বর্তমান Windows অ্যাকাউন্টের DPAPI সুরক্ষায় History/NodiDM-Signing-এ থাকে। অন্য পিসিতে প্রকাশের আগে সুরক্ষিতভাবে একই কী স্থানান্তর করতে হবে। স্বাক্ষর ফাইলটি ZIP-এর পাশে GitHub-এ দিন।
+
+
+Release 0.37: Windows and Android use platform-specific release selection. The paired stable tag provides a signed Windows ZIP and signed APK for legacy clients. Run Package-Release.ps1 with -OutputZip pointing to a new NodiDM-Windows-0.37.zip after building; it enforces build/ executable paths and verifies the signature. See ../TESTS-0.37.md.

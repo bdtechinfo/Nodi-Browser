@@ -15,6 +15,6 @@ try {
  $sources=(Get-ChildItem src/*.java,tests/android/*.java).FullName
  javac -encoding UTF-8 -proc:none -cp "$android;$cp" -d "$r/classes" @sources
  if($LASTEXITCODE){throw 'Compilation failed'}
- java -Xmx1800m "-Djava.io.tmpdir=$r" "-Drobolectric.dependency.dir=$r/sdk" "-Drobolectric.offline=true" -cp "$cp;$r/sdk/*" org.junit.runner.JUnitCore io.nodi.browser.BrowserTest io.nodi.browser.VisualTest io.nodi.browser.PublishTest
+ java -Xmx1800m "-Djava.io.tmpdir=$r" "-Drobolectric.dependency.dir=$r/sdk" "-Drobolectric.offline=true" -cp "$cp;$r/sdk/*" org.junit.runner.JUnitCore io.nodi.browser.BrowserTest io.nodi.browser.VisualTest io.nodi.browser.PublishTest io.nodi.browser.UpdateSelectionTest
  if($LASTEXITCODE){throw 'Android simulation failed'}
 } finally { Pop-Location }

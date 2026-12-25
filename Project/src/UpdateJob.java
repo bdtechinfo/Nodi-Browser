@@ -104,16 +104,45 @@ public final class UpdateJob extends JobService {
   c.setRequestProperty("User-Agent","NodiBrowser-Android");c.setRequestProperty("Accept-Encoding","identity");
   return c;
  }
- static Release latest(Context ctx)throws Exception{
-  HttpURLConnection c=open("https://api.github.com/repos/"+REPO+"/releases/latest");
-  try{
-   if(c.getResponseCode()!=200)throw new IOException();
-   String version=ctx.getPackageManager().getPackageInfo(ctx.getPackageName(),0).versionName;
-   Release r=parse(new JSONObject(read(c,512000)),version);
-   state(ctx).edit().putLong("checked",System.currentTimeMillis()).apply();
-   return r;
-  }finally{c.disconnect();}
+ static JSONObject select(JSONArray releases,String installed,JSONObject best)throws Exception{
+  for(int i=0;i<releases.length();i++){
+   JSONObject data=releases.getJSONObject(i);
+   String tag=data.optString("tag_name","");
+   if(data.optBoolean("draft")||data.optBoolean("prerelease")||!tag.startsWith("v")||!newer(tag.substring(1),installed))continue;
+   JSONArray assets=data.optJSONArray("assets");
+   if(assets==null)continue;
+   String name="Nodi-Browser-"+tag.substring(1)+".apk";
+   boolean found=false;
+   for(int j=0;j<assets.length();j++){JSONObject a=assets.optJSONObject(j);if(a!=null&&name.equals(a.optString("name")))found=true;}
+   if(!found)continue;
+   if(best==null||newer(tag.substring(1),best.getString("tag_name").substring(1)))best=data;
+
+  }
+  return best;
  }
+ interface PageReader{String read(String url,int cap)throws IOException;}
+ static Release latest(Context ctx)throws Exception{
+  String version=ctx.getPackageManager().getPackageInfo(ctx.getPackageName(),0).versionName;
+  Release r=latest(version,(url,cap)->{
+   HttpURLConnection c=open(url);
+   try{
+    if(c.getResponseCode()!=200)throw new IOException();
+    return read(c,cap);
+   }finally{c.disconnect();}
+  });
+  state(ctx).edit().putLong("checked",System.currentTimeMillis()).apply();
+  return r;
+ }
+ static Release latest(String version,PageReader reader)throws Exception{
+  JSONObject best=null;
+  for(int page=1;page<=5;page++){
+   JSONArray releases=new JSONArray(reader.read("https://api.github.com/repos/"+REPO+"/releases?per_page=100&page="+page,4*1024*1024));
+   best=select(releases,version,best);
+   if(releases.length()<100)return best==null?null:parse(best,version);
+  }
+  throw new IOException("Too many releases");
+ }
+
  static String read(HttpURLConnection c,int cap)throws IOException{
   try(InputStream in=c.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
    byte[] buf=new byte[8192];for(int n;(n=in.read(buf))!=-1;){
@@ -165,21 +194,24 @@ public final class UpdateJob extends JobService {
      url=next.toString();continue;
     }
     if(code!=200)throw new IOException();
-    MessageDigest md=MessageDigest.getInstance("SHA-256");
-    try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(file)){
-     byte[] buf=new byte[32768];long size=0;
-     for(int n;(n=in.read(buf))!=-1;){
-      size+=n;if(size>r.size)throw new IOException();md.update(buf,0,n);out.write(buf,0,n);
-     }
-     if(size!=r.size)throw new IOException();
-    }
-    StringBuilder hash=new StringBuilder("sha256:");
-    for(byte v:md.digest())hash.append(String.format(Locale.ROOT,"%02x",v&255));
-    if(!r.sha.contentEquals(hash))throw new IOException();
+    try(InputStream in=c.getInputStream()){fetchStream(r,in,file);}
     return;
    }finally{c.disconnect();}
   }
   throw new IOException();
+ }
+ static void fetchStream(Release r,InputStream in,File file)throws Exception{
+  MessageDigest md=MessageDigest.getInstance("SHA-256");
+  try(FileOutputStream out=new FileOutputStream(file)){
+   byte[] buf=new byte[32768];long size=0;
+   for(int n;(n=in.read(buf))!=-1;){
+    size+=n;if(size>r.size)throw new IOException();md.update(buf,0,n);out.write(buf,0,n);
+   }
+   if(size!=r.size)throw new IOException();
+  }
+  StringBuilder hash=new StringBuilder("sha256:");
+  for(byte v:md.digest())hash.append(String.format(Locale.ROOT,"%02x",v&255));
+  if(!r.sha.contentEquals(hash))throw new IOException();
  }
  static void verify(Context b,File file,String version)throws Exception{
   PackageManager pm=b.getPackageManager();

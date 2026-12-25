@@ -3,11 +3,11 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Reflection;
-[assembly: AssemblyVersion("0.35.0.0")]
-[assembly: AssemblyFileVersion("0.35.0.0")]
-[assembly: AssemblyInformationalVersion("0.35")]
+[assembly: AssemblyVersion("0.37.0.0")]
+[assembly: AssemblyFileVersion("0.37.0.0")]
+[assembly: AssemblyInformationalVersion("0.37")]
 static class Shared {
- public const string Version="0.35";
+ public const string Version="0.37";
  public static readonly string Inbox=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NodiDM","Inbox");
  public static void CheckAddress(Uri uri){
   foreach(IPAddress address in Dns.GetHostAddresses(uri.Host)){

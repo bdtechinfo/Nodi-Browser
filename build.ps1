@@ -1,4 +1,4 @@
-param([string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk", [switch]$Unsigned)
+param([string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk", [string]$Keystore = "debug.jks", [switch]$Unsigned)
 $ErrorActionPreference = 'Stop'
 function Invoke-Checked($exe) {
     & $exe @args
@@ -9,7 +9,7 @@ try {
     $bt = "$Sdk/build-tools/35.0.0"
     $android = "$Sdk/platforms/android-35/android.jar"
     $libs = "lib/zxing-core.jar;lib/webkit-1.14.0.jar"
-    if (!$Unsigned -and !(Test-Path debug.jks)) { throw "Restore the original private debug.jks before building." }
+    if (!$Unsigned -and !(Test-Path $Keystore)) { throw "Restore the original private debug.jks (or pass -Keystore) before building." }
     $version = ([xml](Get-Content AndroidManifest.xml -Raw)).manifest.versionName
     if ($version -notmatch '^\d+(\.\d+)+$') { throw 'Expected numeric versionName' }
     $work = (New-Item -ItemType Directory -Path "out/$([guid]::NewGuid())" -Force).FullName
@@ -36,7 +36,7 @@ try {
     $signOptions = @()
     if ($env:NODI_STORE_PASSWORD) { $signOptions += @('--ks-pass','env:NODI_STORE_PASSWORD') }
     if ($env:NODI_KEY_PASSWORD) { $signOptions += @('--key-pass','env:NODI_KEY_PASSWORD') }
-    Invoke-Checked "$bt/apksigner.bat" sign --ks debug.jks @signOptions --out "$work/signed.apk" "$work/aligned.apk"
+    Invoke-Checked "$bt/apksigner.bat" sign --ks $Keystore @signOptions --out "$work/signed.apk" "$work/aligned.apk"
     $cert = Invoke-Checked "$bt/apksigner.bat" verify --print-certs "$work/signed.apk"
     if ($cert -notcontains 'Signer #1 certificate SHA-256 digest: 0d530fd1b95500d38eec171012c6c30096bd6a8b266d875165a2fa85ccbfa69c') { throw 'Unexpected signing certificate' }
     $apk = "out/Nodi-Browser-$version.apk"

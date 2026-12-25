@@ -6,12 +6,12 @@
 
 **Android ব্রাউজার · Windows ডাউনলোড ম্যানেজার · Firefox এক্সটেনশন**
 
-[![Release](https://img.shields.io/badge/Release-v0.31-448A7A?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/tag/v0.31)
-[![Android](https://img.shields.io/badge/Android-10%2B-35645D?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/Nodi-Browser-0.31.apk)
-[![Windows](https://img.shields.io/badge/Windows-NodiDM-435E80?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/NodiDM-Windows-0.31.zip)
+[![Release](https://img.shields.io/badge/Release-v0.37-448A7A?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/tag/v0.37)
+[![Android](https://img.shields.io/badge/Android-10%2B-35645D?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.37/Nodi-Browser-0.37.apk)
+[![Windows](https://img.shields.io/badge/Windows-NodiDM-435E80?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.37/NodiDM-Windows-0.37.zip)
 [![Firefox](https://img.shields.io/badge/Firefox-142%2B-735889?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/NodiDM-Firefox-0.31.zip)
 
-[সর্বশেষ রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases/latest) · [পরীক্ষার ফল](TESTS-0.31.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)
+[সর্বশেষ রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases/latest) · [পরীক্ষার ফল](TESTS-0.37.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)
 
 </div>
 
@@ -19,8 +19,8 @@
 
 | পণ্য | কাজ | ডাউনলোড |
 |:--|:--|:--|
-| **Nodi Browser** | মোবাইলে ব্রাউজিং, ভিডিও, ফাইল ও ক্লাউড ব্যাকআপ | [APK](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/Nodi-Browser-0.31.apk) |
-| **NodiDM Windows** | ডেস্কটপে ফাইলের কিউ, বিরতি, গতি ও পুনরুদ্ধার | [Windows ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/NodiDM-Windows-0.31.zip) |
+| **Nodi Browser** | মোবাইলে ব্রাউজিং, ভিডিও, ফাইল ও ক্লাউড ব্যাকআপ | [APK](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.37/Nodi-Browser-0.37.apk) |
+| **NodiDM Windows** | ডেস্কটপে ফাইলের কিউ, বিরতি, গতি ও পুনরুদ্ধার | [Windows ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.37/NodiDM-Windows-0.37.zip) |
 | **NodiDM Firefox** | পৃষ্ঠার ভিডিও থেকে ফোন বা পিসিতে ডাউনলোড পাঠান | [Firefox ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.31/NodiDM-Firefox-0.31.zip) |
 
 ## Android · Nodi Browser
@@ -63,4 +63,4 @@ Windows ZIP খুলে `build/NodiDM.exe` চালান। .NET Framework 4.
 
 শুধু অনুমোদিত মিডিয়া ব্যবহার করুন। DRM, এনক্রিপ্টেড বা লাইভ স্ট্রিম এবং লগইননির্ভর উৎসে সীমাবদ্ধতা আছে। Windows-এ HLS/DASH ও রিডাইরেক্টের কাজ বাকি। আন্তঃডিভাইস সংযোগ ও Pro সাবস্ক্রিপশন পরিকল্পনায় আছে।
 
-ছবিগুলো Android সিমুলেশন, Windows ফর্ম ও পরীক্ষামূলক Firefox পপআপ থেকে নেওয়া। [পারফরম্যান্স ও পরীক্ষা](TESTS-0.31.md) · [পরিকল্পনা](Firefox_Extensions/PLAN.md) · [বিল্ড](DEVELOPMENT.md) · [পরিবর্তন](CHANGELOG.md) · [লাইসেন্স](LICENSE)
+ছবিগুলো Android সিমুলেশন, Windows ফর্ম ও পরীক্ষামূলক Firefox পপআপ থেকে নেওয়া। [পারফরম্যান্স ও পরীক্ষা](TESTS-0.37.md) · [পরিকল্পনা](Firefox_Extensions/PLAN.md) · [বিল্ড](DEVELOPMENT.md) · [পরিবর্তন](CHANGELOG.md) · [লাইসেন্স](LICENSE)

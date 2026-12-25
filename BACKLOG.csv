@@ -15,3 +15,4 @@ ID,Priority,Status,Task,Acceptance
 14,P1,Partial,Firefox Android,মোজিলা সাইনিং ও ফোনে হ্যান্ডঅফ পরীক্ষা
 15,P2,Planned,Nodi Connect ও Pro,ডিভাইস সংযোগ এবং মাসিক ও বার্ষিক সাবস্ক্রিপশন
 16,P1,Partial,Windows আপডেট,পরবর্তী GitHub রিলিজে বাস্তব ইনস্টল পরীক্ষা
+17,P0,Device test,Combined Windows and Android 0.37 release,Windows legacy upgrade and rollback verified; Android physical device in-place upgrade pending.

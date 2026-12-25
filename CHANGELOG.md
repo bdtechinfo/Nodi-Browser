@@ -1,3 +1,7 @@
+# 0.37 - Windows and Android combined release
+
+- Platform-aware stable release selection; Windows ZIP includes both build/ executables and a verified RSA signature. Android checks package, certificate, version and digest. See [tests](TESTS-0.37.md).
+
 # সংস্করণের ইতিহাস\n\n- 0.31 — Windows-এ স্বাক্ষর যাচাইসহ সরাসরি আপডেট, EXE ও Firefox হোস্ট একসঙ্গে বদলানো। [পরীক্ষা](TESTS-0.31.md)।
 
 - 0.30 — Android, Firefox ও Windows একসঙ্গে। ডাউনলোড কিউ, সংযোগের বার্তা, কম ব্যাকগ্রাউন্ড কাজ ও একই আইকন। [পরীক্ষা](TESTS-0.30.md)।

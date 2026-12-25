@@ -37,3 +37,5 @@ google-services*.json
 /DexTop-File/build/
 /Firefox_Extensions/build/
 *.exe
+
+*.xpi

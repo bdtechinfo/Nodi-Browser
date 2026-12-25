@@ -12,7 +12,7 @@ using System.Reflection;
 
 static class Updater {
  const string Repo="bdtechinfo/Nodi-Browser";
- const string Api="https://api.github.com/repos/"+Repo+"/releases/latest";
+ const string Api="https://api.github.com/repos/"+Repo+"/releases?per_page=100&page=";
  static readonly string[] Names={"NodiDM.exe","NodiDM-Host.exe"};
  public class Asset {
   public string name {get;set;}
@@ -30,6 +30,7 @@ static class Updater {
   public string Version;
   public Asset Zip,Signature;
  }
+ internal static Func<string,int,byte[]> Reader=Read;
  static byte[] Read(string address,int limit){
   for(int hop=0;hop<5;hop++){
    var uri=new Uri(address);
@@ -69,7 +70,8 @@ static class Updater {
   var update=new Update{Version=version};
   string filename="NodiDM-Windows-"+version+".zip";
   string prefix="https://github.com/"+Repo+"/releases/download/"+release.tag_name+"/";
-  foreach(var asset in release.assets){
+  if(release.assets!=null)foreach(var asset in release.assets){
+   if(asset==null)continue;
    if(asset.browser_download_url!=prefix+asset.name||asset.size<1||asset.size>32*1024*1024||
     !Regex.IsMatch(asset.digest??"",@"^sha256:[a-f0-9]{64}$"))continue;
    if(asset.name==filename)update.Zip=asset;
@@ -78,11 +80,30 @@ static class Updater {
   if(update.Zip==null||update.Signature==null)throw new IOException("Signed Windows package unavailable.");
   return update;
  }
- public static Update Latest(){
-  return Parse(System.Text.Encoding.UTF8.GetString(Read(Api,1024*1024)));
+ public static Release Select(Release[] releases,Release best){
+  foreach(var release in releases){
+   if(release==null||release.draft||release.prerelease||!Regex.IsMatch(release.tag_name??"",@"^v[0-9]{1,6}\.[0-9]{1,6}$"))continue;
+   string version=release.tag_name.Substring(1);
+   if(new Version(version)<=new Version(Shared.Version))continue;
+   if(release.assets==null||!Array.Exists(release.assets,a=>a!=null&&a.name=="NodiDM-Windows-"+version+".zip"))continue;
+   if(best==null||new Version(version)>new Version(best.tag_name.Substring(1)))best=release;
+  }
+  return best;
  }
- static byte[] Fetch(Asset asset){
-  var bytes=Read(asset.browser_download_url,asset.size);
+ public static Update Latest(){
+  var parser=new JavaScriptSerializer{MaxJsonLength=4*1024*1024};
+  Release best=null;
+  for(int page=1;page<=5;page++){
+   var releases=parser.Deserialize<Release[]>(System.Text.Encoding.UTF8.GetString(Reader(Api+page,4*1024*1024)));
+   if(releases==null)throw new IOException("Invalid releases.");
+   best=Select(releases,best);
+   if(releases.Length<100)return best==null?null:Parse(parser.Serialize(best));
+  }
+  throw new IOException("Too many releases.");
+ }
+
+ internal static byte[] Fetch(Asset asset){
+  var bytes=Reader(asset.browser_download_url,asset.size);
   using(var hash=SHA256.Create()){
    string digest="sha256:"+BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-","").ToLowerInvariant();
    if(bytes.Length!=asset.size||digest!=asset.digest)throw new IOException("Update checksum mismatch.");

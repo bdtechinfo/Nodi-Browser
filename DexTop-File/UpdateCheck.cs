@@ -30,14 +30,14 @@ class UpdateCheck {
   if(Updater.Parse(json.Serialize(new {tag_name="v"+Shared.Version}))!=null)throw new Exception("Same version");
   if(Updater.Parse(json.Serialize(new {tag_name="v0.99",prerelease=true}))!=null)throw new Exception("Prerelease");
   if(Updater.Parse(json.Serialize(new {tag_name="v0.10"}))!=null)throw new Exception("Downgrade");
-  string prefix="https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.32/";
-  string name="NodiDM-Windows-0.32.zip";
+  string prefix="https://github.com/bdtechinfo/Nodi-Browser/releases/download/v9.99/";
+  string name="NodiDM-Windows-9.99.zip";
   string hash="sha256:"+new string('a',64);
-  var update=Updater.Parse(json.Serialize(new {tag_name="v0.32",assets=new[]{
+  var update=Updater.Parse(json.Serialize(new {tag_name="v9.99",assets=new[]{
    new {name=name,size=100,digest=hash,browser_download_url=prefix+name},
    new {name=name+".sig",size=384,digest=hash,browser_download_url=prefix+name+".sig"}
   }}));
-  if(update.Version!="0.32")throw new Exception("New release");
+  if(update.Version!="9.99")throw new Exception("New release");
   Console.WriteLine("Verified signature, tamper rejection, both EXEs and version checks.");
  }
 }
