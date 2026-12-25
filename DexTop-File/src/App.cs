@@ -13,8 +13,9 @@ using System.Drawing.Drawing2D;
 
 class Download {
  public Uri Url;
- public string FileName,Status="Queued",Validator;
+ public string FileName,Status="Queued",Validator,Category="Other";
  public long Done,Total;
+ public long[] SegDone;
  public volatile bool Paused;
  public bool Running;
  public bool Cancelled;
@@ -23,7 +24,8 @@ class Download {
  public string Record;
  public void Save(){
   if(Record==null)return;
-  var data=Encoding.UTF8.GetBytes(String.Join("\n",new[]{Url.AbsoluteUri,FileName,Validator??"",Total.ToString(),Status}));
+  string segs=SegDone==null?"":String.Join(",",Array.ConvertAll(SegDone,x=>x.ToString()));
+  var data=Encoding.UTF8.GetBytes(String.Join("\n",new[]{Url.AbsoluteUri,FileName,Validator??"",Total.ToString(),Status,Category??"Other",segs}));
   var encrypted=ProtectedData.Protect(data,null,DataProtectionScope.CurrentUser);
   File.WriteAllBytes(Record+".tmp",encrypted);
   if(File.Exists(Record))File.Replace(Record+".tmp",Record,null);
@@ -33,8 +35,16 @@ class Download {
   var data=ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser);
   var fields=Encoding.UTF8.GetString(data).Split('\n');
   var item=new Download{Url=Shared.Parse(fields[0]),FileName=fields[1],Validator=fields[2],Total=long.Parse(fields[3]),Record=path};
+  item.Category=fields.Length>5&&!String.IsNullOrEmpty(fields[5])?fields[5]:Categories.ForFile(item.FileName);
+  if(fields.Length>6&&!String.IsNullOrEmpty(fields[6])){
+   var parts=fields[6].Split(',');
+   item.SegDone=new long[parts.Length];
+   for(int i=0;i<parts.Length;i++)long.TryParse(parts[i],out item.SegDone[i]);
+  }
   item.Status=File.Exists(item.FileName)?"Completed":"Paused";
-  item.Done=File.Exists(item.FileName)?new FileInfo(item.FileName).Length:File.Exists(item.Partial)?new FileInfo(item.Partial).Length:0;
+  if(File.Exists(item.FileName))item.Done=new FileInfo(item.FileName).Length;
+  else if(item.SegDone!=null){long s=0;foreach(long x in item.SegDone)s+=x;item.Done=s;}
+  else item.Done=File.Exists(item.Partial)?new FileInfo(item.Partial).Length:0;
   return item;
  }
  public ListViewItem Row;
@@ -80,15 +90,7 @@ class Download {
    return;
   }
   try{
-   Uri current=Url;
-   for(int hop=0;hop<6;hop++){
-    Shared.CheckAddress(current);
-    var req=(HttpWebRequest)WebRequest.Create(current);
-    Uri next=Receive(req);
-    if(next==null)return;
-    current=next;
-   }
-   throw new IOException("Too many redirects.");
+   SegmentEngine.Execute(this);
   }catch(Exception){
    if(Paused||Cancelled)throw;
    // Smart Fallback: auto-install yt-dlp if needed and download
@@ -383,12 +385,16 @@ class Nodi : Form {
 
   var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=54,Padding=new Padding(0,8,0,0),BackColor=Color.Transparent,WrapContents=false};
   pauseBtn=new PillButton("Pause",false,()=>{var d=Selected();if(d!=null&&d.Running){d.Paused=true;try{if(d.ActiveProc!=null&&!d.ActiveProc.HasExited)d.ActiveProc.Kill();}catch{}}});
-  resumeBtn=new PillButton("Resume",false,()=>{var d=Selected();if(d!=null&&!d.Running&&d.Status!="Completed")Start(d);});
+  resumeBtn=new PillButton("Resume / Retry",false,()=>{var d=Selected();if(d!=null&&!d.Running&&d.Status!="Completed")Start(d);}){Width=124};
   openBtn=new PillButton("Open",false,()=>{var d=Selected();if(d!=null&&d.Status=="Completed"&&File.Exists(d.FileName))Process.Start(d.FileName);});
   var folderBtn=new PillButton("Folder",false,()=>Process.Start(folder));
-  cancelBtn=new PillButton("Cancel",false,()=>{
+  cancelBtn=new PillButton("Remove",false,()=>{
    var item=Selected();
-   if(item==null||item.Status=="Completed")return;
+   if(item==null)return;
+   if(item.Status=="Completed"){
+    if(!AskDark("Remove from list","Remove this entry from the list? (The downloaded file on disk will be kept.)",true))return;
+    Remove(item);return;
+   }
    if(!AskDark("NodiDM","Cancel and remove this partial download?",true))return;
    item.Cancelled=true;item.Paused=true;
    try{if(item.ActiveProc!=null&&!item.ActiveProc.HasExited)item.ActiveProc.Kill();}catch{}
@@ -445,11 +451,12 @@ class Nodi : Form {
   list.SmallImageList=new ImageList{ImageSize=new Size(1,40)};
   list.View=View.Details;list.MultiSelect=false;list.FullRowSelect=true;
   list.BackColor=panel;list.ForeColor=ForeColor;
-  list.Columns.Add("File",300);
-  list.Columns.Add("Status",210);
-  list.Columns.Add("Progress",190);
-  list.Columns.Add("Speed",130);
-  list.Resize+=(s,e)=>list.Columns[0].Width=Math.Max(180,list.ClientSize.Width-535);
+  list.Columns.Add("File",270);
+  list.Columns.Add("Status",190);
+  list.Columns.Add("Progress",180);
+  list.Columns.Add("Speed · ETA",165);
+  list.Columns.Add("Category",95);
+  list.Resize+=(s,e)=>list.Columns[0].Width=Math.Max(160,list.ClientSize.Width-635);
   list.SelectedIndexChanged+=(s,e)=>SyncButtons();
   list.DoubleClick+=(s,e)=>{
    var item=Selected();
@@ -493,7 +500,7 @@ class Nodi : Form {
   pauseBtn.Enabled=d!=null&&d.Running;
   resumeBtn.Enabled=d!=null&&!d.Running&&d.Status!="Completed";
   openBtn.Enabled=d!=null&&d.Status=="Completed"&&File.Exists(d.FileName);
-  cancelBtn.Enabled=d!=null&&d.Status!="Completed";
+  cancelBtn.Enabled=d!=null;
   emptyHint.Visible=list.Items.Count==0;
  }
  void Filter(){
@@ -505,7 +512,7 @@ class Nodi : Form {
   SyncButtons();
  }
  void Attach(Download item){
-  item.Row=new ListViewItem(new[]{Path.GetFileName(item.FileName),item.Status,"",""}){Tag=item};
+  item.Row=new ListViewItem(new[]{Path.GetFileName(item.FileName),item.Status,"","",item.Category??"Other"}){Tag=item};
   downloads.Add(item);
   Filter();
  }
@@ -526,10 +533,13 @@ class Nodi : Form {
    if(String.IsNullOrEmpty(name)||!name.Contains("."))name=url.Host+"-media.mp4";
    foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');
    if(name.Length>120)name=Guid.NewGuid().ToString("N")+Path.GetExtension(name);
-   string file=Path.Combine(folder,name);
+   string cat=Categories.ForFile(name);
+   string catDir=Path.Combine(folder,cat);
+   Directory.CreateDirectory(catDir);
+   string file=Path.Combine(catDir,name);
    if(File.Exists(file)||File.Exists(file+".part")||downloads.Exists(d=>d.FileName==file))
-    file=Path.Combine(folder,Guid.NewGuid().ToString("N").Substring(0,8)+"-"+name);
-   var item=new Download{Url=url,FileName=file,Record=Path.Combine(records,Guid.NewGuid().ToString("N")+".dat")};
+    file=Path.Combine(catDir,Guid.NewGuid().ToString("N").Substring(0,8)+"-"+name);
+   var item=new Download{Url=url,FileName=file,Category=cat,Record=Path.Combine(records,Guid.NewGuid().ToString("N")+".dat")};
    item.Save();Attach(item);Start(item);
    return true;
   }catch(Exception ex){AskDark("NodiDM",ex.Message,false);return false;}
@@ -573,7 +583,15 @@ class Nodi : Form {
    string dispName=Path.GetFileName(d.FileName);
    if(!String.IsNullOrEmpty(dispName)&&d.Row.Text!=dispName)d.Row.Text=dispName;
    if(d.Row.SubItems[1].Text!=d.Status)d.Row.SubItems[1].Text=d.Status;
-   d.Row.SubItems[3].Text=d.Rate>0?(d.Rate/1024.0).ToString("0")+" KB/s":"";
+   string spd="";
+   if(d.Rate>0){
+    spd=(d.Rate/1024.0).ToString("0")+" KB/s";
+    if(d.Total>d.Done&&d.Total>100){
+     long secs=(d.Total-d.Done)/d.Rate;
+     spd+=" · "+TimeSpan.FromSeconds(Math.Min(secs,86399)).ToString(secs>=3600?@"h\:mm\:ss":@"m\:ss");
+    }
+   }
+   d.Row.SubItems[3].Text=spd;
    d.Row.SubItems[2].Text=d.Percent>=0&&d.Total==100?(d.Percent+"%"):((d.Done/1048576.0).ToString("0.00")+" MB"+(d.Total>0?" · "+(100*d.Done/d.Total)+"%":""));
   }
   list.Invalidate();
