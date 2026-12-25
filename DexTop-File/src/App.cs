@@ -41,17 +41,41 @@ class Download {
  public string Partial {get{return FileName+".part";}}
  public int Percent=-1;
  public Process ActiveProc;
+ static string LocalBin{get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NodiDM","bin");}}
  static string FindTool(string name){
-  string local=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"bin",name);
-  if(File.Exists(local))return local;
-  string side=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name);
-  if(File.Exists(side))return side;
+  string[] places={
+   Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"bin",name),
+   Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name),
+   Path.Combine(LocalBin,name)
+  };
+  foreach(string p in places)if(File.Exists(p))return p;
   return null;
  }
+ static readonly object toolLock=new object();
+ static string EnsureYtDlp(Download item){
+  string existing=FindTool("yt-dlp.exe");
+  if(existing!=null)return existing;
+  lock(toolLock){
+   existing=FindTool("yt-dlp.exe");
+   if(existing!=null)return existing;
+   item.Status="Installing media engine…";
+   Directory.CreateDirectory(LocalBin);
+   string dest=Path.Combine(LocalBin,"yt-dlp.exe");
+   string tmp=dest+".part";
+   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+   using(var wc=new WebClient()){
+    wc.Headers["User-Agent"]="NodiDM/"+Shared.Version;
+    wc.DownloadFile("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe",tmp);
+   }
+   if(File.Exists(dest))File.Delete(dest);
+   File.Move(tmp,dest);
+   return dest;
+  }
+ }
  public void Run(){
-  string ytdlp=FindTool("yt-dlp.exe");
   if(!Shared.IsDirectFile(Url)){
-   if(ytdlp==null)throw new IOException("yt-dlp.exe not found in bin/ folder.");
+   string ytdlp=EnsureYtDlp(this);
+   Status="Downloading";
    RunYtDlp(ytdlp);
    return;
   }
@@ -66,8 +90,10 @@ class Download {
    }
    throw new IOException("Too many redirects.");
   }catch(Exception){
-   if(Paused||Cancelled||ytdlp==null)throw;
-   // Smart Fallback to yt-dlp + ffmpeg when direct HTTP fails
+   if(Paused||Cancelled)throw;
+   // Smart Fallback: auto-install yt-dlp if needed and download
+   string ytdlp=EnsureYtDlp(this);
+   Status="Downloading";
    RunYtDlp(ytdlp);
   }
  }
