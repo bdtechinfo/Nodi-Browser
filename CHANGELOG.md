@@ -1,3 +1,9 @@
+# 0.38 · পৃথক রিলিজ
+
+- Android ও Windows নিজস্ব রিলিজ শনাক্ত করে। পুরোনো যৌথ ট্যাগও পড়তে পারে।
+- FastDM-এর ভিডিও পপআপ থেকে Firefox, Chrome ও Edge প্যাকেজ তৈরি। Windows-এ স্থানীয় সংযোগ, Android-এ Nodi Browser লিংক।
+- Android-এ অতিরিক্ত অডিও ও ভিডিও ফরম্যাটের লিংক। Windows-এ নেটিভ হোস্ট নিবন্ধন ছাড়াই সংযোগ।
+
 # 0.37 - Windows and Android combined release
 
 - Platform-aware stable release selection; Windows ZIP includes both build/ executables and a verified RSA signature. Android checks package, certificate, version and digest. See [tests](TESTS-0.37.md).

@@ -16,3 +16,7 @@ ID,Priority,Status,Task,Acceptance
 15,P2,Planned,Nodi Connect ও Pro,ডিভাইস সংযোগ এবং মাসিক ও বার্ষিক সাবস্ক্রিপশন
 16,P1,Partial,Windows আপডেট,পরবর্তী GitHub রিলিজে বাস্তব ইনস্টল পরীক্ষা
 17,P0,Device test,Combined Windows and Android 0.37 release,Windows legacy upgrade and rollback verified; Android physical device in-place upgrade pending.
+18,P0,Device test,Android 0.38,Install over 0.37 and verify data and Firefox handoff on a physical device
+19,P1,Partial,Windows browser bridge,Chromium and Edge engine verified. Check installed EXE and Firefox end to end
+20,P1,Pending,Firefox distribution,Obtain Mozilla signature for Android and permanent Firefox installation
+21,P1,Pending,Windows streams,Support authorized HLS and DASH from extensions

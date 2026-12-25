@@ -10,7 +10,6 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using System.Drawing.Drawing2D;
-using Microsoft.Win32;
 
 class Download {
  public Uri Url;
@@ -69,42 +68,14 @@ class Download {
   foreach(string p in places)if(File.Exists(p))return p;
   return null;
  }
- static readonly object toolLock=new object();
- static string EnsureYtDlp(Download item){
-  string existing=FindTool("yt-dlp.exe");
-  if(existing!=null)return existing;
-  lock(toolLock){
-   existing=FindTool("yt-dlp.exe");
-   if(existing!=null)return existing;
-   item.Status="Installing media engine…";
-   Directory.CreateDirectory(LocalBin);
-   string dest=Path.Combine(LocalBin,"yt-dlp.exe");
-   string tmp=dest+".part";
-   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-   using(var wc=new WebClient()){
-    wc.Headers["User-Agent"]="NodiDM/"+Shared.Version;
-    wc.DownloadFile("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe",tmp);
-   }
-   if(File.Exists(dest))File.Delete(dest);
-   File.Move(tmp,dest);
-   return dest;
-  }
- }
  public void Run(){
-  if(!Shared.IsDirectFile(Url)){
-   string ytdlp=EnsureYtDlp(this);
-   Status="Downloading";
-   RunYtDlp(ytdlp);
+  if(Shared.IsDirectFile(Url)){
+   SegmentEngine.Execute(this);
    return;
   }
-  try{
-   SegmentEngine.Execute(this);
-  }catch(Exception){
-   if(Paused||Cancelled)throw;
-   string ytdlp=EnsureYtDlp(this);
-   Status="Downloading";
-   RunYtDlp(ytdlp);
-  }
+  string engine=FindTool("yt-dlp.exe");
+  if(engine==null)throw new IOException("Media engine unavailable. Use a direct file URL.");
+  RunYtDlp(engine);
  }
  void RunYtDlp(string ytdlp){
   Shared.CheckAddress(Url);
@@ -114,7 +85,7 @@ class Download {
   if(ffmpeg!=null)args.Append("--ffmpeg-location \"").Append(Path.GetDirectoryName(ffmpeg)).Append("\" ");
   if(SpeedLimit>0)args.Append("--limit-rate ").Append(SpeedLimit).Append(" ");
   args.Append("-o \"").Append(Path.Combine(dir,"%(title).90s-%(id)s.%(ext)s")).Append("\" ");
-  args.Append("\"").Append(Url.AbsoluteUri).Append("\"");
+  args.Append("-- \"").Append(Url.AbsoluteUri).Append("\"");
   var psi=new ProcessStartInfo(ytdlp,args.ToString()){
    UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,
    StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8
@@ -595,6 +566,20 @@ class Nodi : Form {
  readonly Label statusLeft=new Label();
  readonly PictureBox logoBox=new PictureBox();
  readonly BridgeBadge bridgeBadge=new BridgeBadge();
+ BrowserBridge localBridge;
+ bool bridgeReady;
+ void StartBridge(){
+  if(bridgeReady)return;
+  try{
+   localBridge=new BrowserBridge(url=>{
+    if(IsDisposed||closing||!IsHandleCreated)return false;
+    return (bool)Invoke(new Func<bool>(()=>{bool ok=Add(url);if(ok)RestoreFromTray();return ok;}));
+   });
+   localBridge.Start();
+   bridgeReady=true;
+  }catch(System.Net.Sockets.SocketException){bridgeReady=false;}
+  UpdateBridgeBadge();
+ }
  readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
  readonly System.Windows.Forms.Timer waveTimer=new System.Windows.Forms.Timer();
  readonly System.Windows.Forms.Timer fadeTimer=new System.Windows.Forms.Timer();
@@ -693,18 +678,16 @@ class Nodi : Form {
    var updChk=new CheckBox{Text="Automatically check for updates",Checked=settings.AutoCheckUpdates,Location=new Point(16,174),AutoSize=true,ForeColor=textPrimary};
 
    var bLbl=new Label{Text="Browser Extension Bridge",ForeColor=mintAccent,Location=new Point(16,214),AutoSize=true,Font=statusFont};
-   var bInfo=new Label{Text="Inbox ready: "+Shared.Inbox,ForeColor=textSecondary,Location=new Point(16,236),Size=new Size(458,20),AutoEllipsis=true,Font=statusBarFont};
-   var regChrome=new SoftButton("Register Chromium",SoftBtnStyle.Secondary,()=>{
+   var bInfo=new Label{Text="Local connection · 127.0.0.1:17891",ForeColor=textSecondary,Location=new Point(16,236),Size=new Size(458,20),AutoEllipsis=true,Font=statusBarFont};
+   var regChrome=new SoftButton("Check Chrome / Edge",SoftBtnStyle.Secondary,()=>{
     try{
-     string m=RegisterChromiumBridge();
-     AskSoft("Browser Bridge","Chromium (Chrome & Edge) bridge registered!\n"+m+"\n\nReopen or click Reconnect in the extension.",false);
+     StartBridge();
+     AskSoft("Browser Bridge",bridgeReady?"NodiDM is ready on 127.0.0.1:17891.":"The local port is busy. Close the other instance and retry.",false);
     }catch(Exception ex){AskSoft("Browser Bridge",ex.Message,false);}
    }){Location=new Point(16,262),Width=152,Height=32};
-   var regFx=new SoftButton("Register Firefox",SoftBtnStyle.Secondary,()=>{
-    try{
-     string m=RegisterFirefoxBridge();
-     AskSoft("Browser Bridge","Firefox bridge registered!\n"+m+"\n\nReopen or click Reconnect in the extension.",false);
-    }catch(Exception ex){AskSoft("Browser Bridge",ex.Message,false);}
+   var regFx=new SoftButton("Check Firefox",SoftBtnStyle.Secondary,()=>{
+    StartBridge();
+    AskSoft("Browser Bridge",bridgeReady?"Firefox can connect to NodiDM.":"The local port is busy.",false);
    }){Location=new Point(176,262),Width=142,Height=32};
 
    var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=40,FlowDirection=FlowDirection.RightToLeft,WrapContents=false};
@@ -840,39 +823,6 @@ class Nodi : Form {
    dlg.ShowDialog(this);
   }
  }
- static string FindHostExe(){
-  string local=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"NodiDM-Host.exe");
-  if(File.Exists(local))return local;
-  string appData=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NodiDM","NodiDM-Host.exe");
-  if(File.Exists(appData))return appData;
-  throw new FileNotFoundException("NodiDM-Host.exe was not found next to NodiDM.exe.");
- }
- static string JsonEscape(string s){
-  return (s??"").Replace("\\","\\\\").Replace("\"","\\\"");
- }
- static string RegisterFirefoxBridge(){
-  string hostPath=FindHostExe();
-  string manifest=Path.Combine(Path.GetDirectoryName(hostPath),"io.nodi.dm.json");
-  string json="{\r\n  \"name\": \"io.nodi.dm\",\r\n  \"description\": \"NodiDM native messaging host\",\r\n  \"path\": \""+JsonEscape(hostPath)+"\",\r\n  \"type\": \"stdio\",\r\n  \"allowed_extensions\": [\"nodidm@bdtechinfo.github.io\"]\r\n}\r\n";
-  File.WriteAllText(manifest,json,new UTF8Encoding(false));
-  using(var key=Registry.CurrentUser.CreateSubKey(@"Software\Mozilla\NativeMessagingHosts\io.nodi.dm")){
-   if(key==null)throw new IOException("Could not open Firefox native messaging registry key.");
-   key.SetValue("",manifest,RegistryValueKind.String);
-  }
-  return manifest;
- }
- static string RegisterChromiumBridge(){
-  string hostPath=FindHostExe();
-  string manifest=Path.Combine(Path.GetDirectoryName(hostPath),"io.nodi.dm.chromium.json");
-  string json="{\r\n  \"name\": \"io.nodi.dm\",\r\n  \"description\": \"NodiDM native messaging host\",\r\n  \"path\": \""+JsonEscape(hostPath)+"\",\r\n  \"type\": \"stdio\",\r\n  \"allowed_origins\": [\"chrome-extension://nodidm@bdtechinfo.github.io/\"]\r\n}\r\n";
-  File.WriteAllText(manifest,json,new UTF8Encoding(false));
-  foreach(string sub in new[]{@"Software\Google\Chrome\NativeMessagingHosts\io.nodi.dm",@"Software\Microsoft\Edge\NativeMessagingHosts\io.nodi.dm"}){
-   using(var key=Registry.CurrentUser.CreateSubKey(sub)){
-    if(key!=null)key.SetValue("",manifest,RegistryValueKind.String);
-   }
-  }
-  return manifest;
- }
  Panel MakeSep(){
   return new Panel{Size=new Size(1,34),BackColor=borderCol,Margin=new Padding(6,9,6,0)};
  }
@@ -881,8 +831,8 @@ class Nodi : Form {
    bridgeBadge.StatusText=account.Email;
    bridgeBadge.Connected=true;
   }else{
-   bridgeBadge.StatusText="Bridge: Ready";
-   bridgeBadge.Connected=true;
+   bridgeBadge.StatusText=bridgeReady?"Bridge: Ready":"Bridge: Offline";
+   bridgeBadge.Connected=bridgeReady;
   }
   bridgeBadge.Invalidate();
  }
@@ -1203,8 +1153,9 @@ class Nodi : Form {
   watcher.Error+=(s,e)=>timer.Start();
   var updateTimer=new System.Windows.Forms.Timer{Interval=7200000};
   updateTimer.Tick+=(s,e)=>{if(settings.AutoCheckUpdates)CheckUpdates(false);};
-  Shown+=(s,e)=>{try{RegisterFirefoxBridge();}catch{}fadeTimer.Start();waveTimer.Start();updateTimer.Start();watcher.EnableRaisingEvents=true;RefreshQueue();if(settings.AutoCheckUpdates)CheckUpdates(false);};
+  Shown+=(s,e)=>{StartBridge();fadeTimer.Start();waveTimer.Start();updateTimer.Start();watcher.EnableRaisingEvents=true;RefreshQueue();if(settings.AutoCheckUpdates)CheckUpdates(false);};
   FormClosed+=(s,e)=>{
+   if(localBridge!=null)localBridge.Dispose();
    watcher.Dispose();timer.Dispose();updateTimer.Dispose();waveTimer.Dispose();fadeTimer.Dispose();
    trayIcon.Visible=false;trayIcon.Dispose();trayMenu.Dispose();rowMenu.Dispose();
    headerFont.Dispose();badgeFont.Dispose();statusFont.Dispose();pctFont.Dispose();statusBarFont.Dispose();
@@ -1318,7 +1269,7 @@ class Nodi : Form {
  bool Add(string text,string forcedCategory=null){
   try{
    Uri url=Shared.Parse(text);
-   if(downloads.Exists(d=>d.Url==url&&d.Running))return true;
+   if(downloads.Exists(d=>d.Url==url&&(d.Running||d.Status=="Queued")))return true;
    string name=Path.GetFileName(Uri.UnescapeDataString(url.AbsolutePath));
    if(String.IsNullOrEmpty(name)||!name.Contains("."))name=url.Host+"-media.mp4";
    foreach(char c in Path.GetInvalidFileNameChars())name=name.Replace(c,'_');
@@ -1365,8 +1316,7 @@ class Nodi : Form {
   foreach(string file in pending){
    try{
     string url=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(file),null,DataProtectionScope.CurrentUser));
-    File.Delete(file);
-    Add(url);
+    if(Add(url))File.Delete(file);
     RestoreFromTray();
    }catch(IOException){}catch(CryptographicException){Text="NodiDM · Invalid request";}
   }
@@ -1419,7 +1369,7 @@ class Nodi : Form {
   }
  }
  void About(){
-  using(var dialog=new Form{Text="About NodiDM",Size=new Size(360,350),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=dialogBg,ForeColor=textPrimary,StartPosition=FormStartPosition.CenterParent,Font=Font,Icon=waveIcons.GetTaskbarFrame(0,false),KeyPreview=true}){
+  using(var dialog=new Form{Text="About NodiDM",Size=new Size(360,430),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=dialogBg,ForeColor=textPrimary,StartPosition=FormStartPosition.CenterParent,Font=Font,Icon=waveIcons.GetTaskbarFrame(0,false),KeyPreview=true}){
    dialog.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)dialog.Close();};
    var body=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,Padding=new Padding(20),WrapContents=false};
    var header=new FlowLayoutPanel{AutoSize=true,FlowDirection=FlowDirection.LeftToRight,WrapContents=false,Margin=new Padding(0,0,0,14)};
@@ -1428,11 +1378,12 @@ class Nodi : Form {
    header.Controls.Add(pic);
    header.Controls.Add(new Label{Text="NodiDM  ·  "+Shared.Version,AutoSize=true,ForeColor=mintAccent,Font=titleFont,Margin=new Padding(0,7,0,0)});
    body.Controls.Add(header);
-   foreach(var item in new[]{"Android APK","Firefox extension","Windows EXE","Source code"}){
+   foreach(var item in new[]{"Android APK","Windows EXE","Firefox extension","Chrome extension","Edge extension","Source code"}){
     string link="https://github.com/bdtechinfo/Nodi-Browser";
-    if(item=="Android APK")link+="/releases/latest";
-    if(item=="Firefox extension")link+="/tree/main/Firefox_Extensions";
-    if(item=="Windows EXE")link+="/releases";
+    if(item!="Source code"){
+     string platform=item=="Android APK"?"android":item=="Windows EXE"?"windows":item.Split(' ')[0].ToLowerInvariant();
+     link+="/releases?q="+platform+"-v";
+    }
     body.Controls.Add(new SoftButton(item,false,()=>Process.Start(link)){Width=302,Height=36,Margin=new Padding(0,0,0,8)});
    }
    dialog.FormClosed+=(s,e)=>{if(pic.Image!=null)pic.Image.Dispose();titleFont.Dispose();};

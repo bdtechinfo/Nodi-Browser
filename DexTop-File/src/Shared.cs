@@ -3,11 +3,11 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Reflection;
-[assembly: AssemblyVersion("0.37.0.0")]
-[assembly: AssemblyFileVersion("0.37.0.0")]
-[assembly: AssemblyInformationalVersion("0.37")]
+[assembly: AssemblyVersion("0.38.0.0")]
+[assembly: AssemblyFileVersion("0.38.0.0")]
+[assembly: AssemblyInformationalVersion("0.38")]
 static class Shared {
- public const string Version="0.37";
+ public const string Version="0.38";
  public static readonly string Inbox=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NodiDM","Inbox");
  public static void CheckAddress(Uri uri){
   foreach(IPAddress address in Dns.GetHostAddresses(uri.Host)){
@@ -21,7 +21,7 @@ static class Shared {
   }
  }
  public static bool IsDirectFile(Uri uri){
-  return Regex.IsMatch(uri.AbsolutePath,@"\.(mp4|webm|mkv|m4v|mov|avi|3gp|flv|mpeg|mpg|ts|mp3|m4a|wav|flac|zip|rar|7z|pdf|apk|exe|msi|iso|png|jpg|jpeg|webp)$",RegexOptions.IgnoreCase);
+  return Regex.IsMatch(uri.AbsolutePath,@"\.(mp4|webm|mkv|m4v|mov|avi|3gp|flv|mpeg|mpg|ts|ogv|ogg|mp3|m4a|wav|flac|zip|rar|7z|pdf|apk|exe|msi|iso|png|jpg|jpeg|webp)$",RegexOptions.IgnoreCase);
  }
  public static Uri Parse(string text){
   Uri uri;

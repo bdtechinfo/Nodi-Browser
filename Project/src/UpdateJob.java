@@ -83,10 +83,15 @@ public final class UpdateJob extends JobService {
   }
   return false;
  }
+ static String apkVersion(String tag){
+  if(tag.startsWith("android-v"))return tag.substring(9);
+  return tag.startsWith("v")?tag.substring(1):"";
+ }
  static Release parse(JSONObject data,String installed)throws Exception{
   String tag=data.getString("tag_name");
-  if(data.optBoolean("draft")||data.optBoolean("prerelease")||!tag.startsWith("v")||!newer(tag.substring(1),installed))return null;
-  Release r=new Release();r.version=tag.substring(1);
+  String version=apkVersion(tag);
+  if(data.optBoolean("draft")||data.optBoolean("prerelease")||!newer(version,installed))return null;
+  Release r=new Release();r.version=version;
   String name="Nodi-Browser-"+r.version+".apk";
   r.url="https://github.com/"+REPO+"/releases/download/"+tag+"/"+name;
   JSONArray assets=data.getJSONArray("assets");
@@ -108,14 +113,15 @@ public final class UpdateJob extends JobService {
   for(int i=0;i<releases.length();i++){
    JSONObject data=releases.getJSONObject(i);
    String tag=data.optString("tag_name","");
-   if(data.optBoolean("draft")||data.optBoolean("prerelease")||!tag.startsWith("v")||!newer(tag.substring(1),installed))continue;
+   String version=apkVersion(tag);
+   if(data.optBoolean("draft")||data.optBoolean("prerelease")||!newer(version,installed))continue;
    JSONArray assets=data.optJSONArray("assets");
    if(assets==null)continue;
-   String name="Nodi-Browser-"+tag.substring(1)+".apk";
+   String name="Nodi-Browser-"+version+".apk";
    boolean found=false;
    for(int j=0;j<assets.length();j++){JSONObject a=assets.optJSONObject(j);if(a!=null&&name.equals(a.optString("name")))found=true;}
    if(!found)continue;
-   if(best==null||newer(tag.substring(1),best.getString("tag_name").substring(1)))best=data;
+   if(best==null||newer(version,apkVersion(best.getString("tag_name"))))best=data;
 
   }
   return best;

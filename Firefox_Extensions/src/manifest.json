@@ -1,27 +1,70 @@
 {
   "manifest_version": 3,
   "name": "NodiDM Video Downloader",
-  "version": "0.31",
-  "description": "Send supported video links to Nodi Browser on Android or a NodiDM native host on Windows.",
+  "version": "0.38",
+  "icons": {
+    "48": "icon48.png",
+    "96": "icon96.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "NodiDM \u2022 Download",
+    "default_popup": "popup.html",
+    "default_icon": "icon48.png"
+  },
+  "description": "Video quality and size selector for NodiDM Windows and Nodi Browser Android.",
   "browser_specific_settings": {
     "gecko": {
       "id": "nodidm@bdtechinfo.github.io",
       "strict_min_version": "142.0",
-      "data_collection_permissions": {"required": ["none"]}
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
     },
-    "gecko_android": {"strict_min_version": "142.0"}
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
   },
-  "permissions": ["webRequest"],
-  "optional_permissions": ["nativeMessaging"],
-  "host_permissions": ["https://*/*", "http://*/*"],
-  "background": {"scripts": ["media.js", "background.js"]},
-  "content_scripts": [{
-    "matches": ["https://*/*", "http://*/*"],
-    "all_frames": true,
-    "js": ["media.js", "content.js"],
-    "run_at": "document_idle"
-  }],
-  "action": {"default_popup": "popup.html", "default_title": "NodiDM"},
-  "icons": {"192": "icon.png"},
-  "incognito": "not_allowed"
+  "incognito": "not_allowed",
+  "permissions": [
+    "webRequest",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://*/*",
+    "http://*/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "js": [
+        "content.js"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icon48.png"
+      ],
+      "matches": [
+        "https://*/*",
+        "http://*/*"
+      ]
+    }
+  ]
 }

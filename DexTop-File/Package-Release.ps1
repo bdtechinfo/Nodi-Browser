@@ -16,7 +16,7 @@ try {
  foreach($name in 'NodiDM.exe','NodiDM-Host.exe'){
   $null=[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,(Join-Path $PSScriptRoot "build\$name"),"build/$name")
  }
- foreach($name in 'Install-NodiDM.ps1','Register-Firefox.ps1','Register-Chromium.ps1','README.md'){
+ foreach($name in 'Install-NodiDM.ps1','README.md'){
   $null=[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,(Join-Path $PSScriptRoot $name),$name)
  }
 }finally{$archive.Dispose()}

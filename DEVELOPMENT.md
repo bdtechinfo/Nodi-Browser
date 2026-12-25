@@ -43,6 +43,6 @@ Linux build.sh writes Project/out/Nodi.apk. The Linux commands are retained for 
 
 Keep source tests, libraries, licenses, test dependencies and the signing key. After tests finish, temporary classes, native extractions, frames and test screenshots can be regenerated. Do not clean the entire Project/out directory when retaining the local offline tools.
 
-Windows NodiDM uses DexTop-File/build.ps1. Firefox uses web-ext lint and build with Firefox_Extensions/src. Check the same version in AndroidManifest.xml, Shared.cs and manifest.json. See TESTS-0.31.md for current scope.
+Build Windows with DexTop-File/build.ps1. Run python Firefox_Extensions/package.py to regenerate Chrome and Edge from Firefox source. Lint Firefox_Extensions/src with web-ext. Each product has its own version and tag. Preserve protocol 1 for compatible updates. See TESTS-0.38.md.
 
 For Windows releases, sign the final NodiDM-Windows-<version>.zip with DexTop-File/Sign-Update.ps1 and include its .sig asset in the release and checksums. Keep the private key outside Git.

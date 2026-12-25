@@ -26,7 +26,7 @@ public final class FirefoxDownload extends Activity {
   if(!host.contains(".")||host.endsWith(".local")||host.endsWith(".localhost")||host.matches("[0-9.]+")
     ||parsed.getPort()!=-1&&parsed.getPort()!=443)return null;
   String path=parsed.getPath().toLowerCase(Locale.ROOT);
-  if(!path.matches(".*\\.(mp4|webm|mkv|m4v|mov|avi|3gp|flv|mpeg|mpg|ts|m3u8|mpd)"))return null;
+  if(!path.matches(".*\\.(mp4|webm|mkv|m4v|mov|avi|3gp|flv|mpeg|mpg|ogv|ogg|mp3|m4a|ts|m3u8|mpd)"))return null;
   return url;
  }
  static Task create(Activity owner,String url){

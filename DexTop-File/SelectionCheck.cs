@@ -14,6 +14,10 @@ new Updater.Asset { name=name+".sig", browser_download_url=url+name+".sig", size
 static void Main() {
 var android=new Updater.Release {tag_name="v9.3", assets=new[] {new Updater.Asset {name="Nodi-Browser-9.3.apk"}}};
 var preview=Win("9.4"); preview.prerelease=true;
+var independent=Win("9.7");
+independent.tag_name="windows-v9.7";
+foreach(var item in independent.assets)item.browser_download_url=item.browser_download_url.Replace("/v9.7/","/windows-v9.7/");
+if(Updater.Select(new[]{independent},null)!=independent||Updater.Parse(new JavaScriptSerializer().Serialize(independent)).Version!="9.7")throw new Exception("Independent Windows tag");
 var first=Updater.Select(new[] {Win("9.1"),android,preview},null);
 var best=Updater.Select(new[] {Win("9.2")},first);
 if(best==null||best.tag_name!="v9.2")throw new Exception("Platform selection");

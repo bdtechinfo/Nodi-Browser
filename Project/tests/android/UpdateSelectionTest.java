@@ -12,13 +12,19 @@ public class UpdateSelectionTest {
   JSONObject r=new JSONObject().put("tag_name",tag).put("draft",false).put("prerelease",false);
   JSONArray a=new JSONArray();
   if(apk){
-   String n="Nodi-Browser-"+tag.substring(1)+".apk";
+   String n="Nodi-Browser-"+UpdateJob.apkVersion(tag)+".apk";
    JSONObject item=new JSONObject().put("name",n).put("size",123);
    item.put("browser_download_url","https://github.com/bdtechinfo/Nodi-Browser/releases/download/"+tag+"/"+n);
    item.put("digest","sha256:"+String.format("%064d",0));
    a.put(item);
   }
   return r.put("assets",a);
+ }
+ @Test public void independentTags()throws Exception{
+  JSONObject apk=release("android-v0.38",true);
+  JSONObject candidate=UpdateJob.select(new JSONArray().put(apk).put(release("windows-v0.44",true)).put(release("firefox-v0.55",true)),"0.37",null);
+  assertEquals("0.38",UpdateJob.parse(candidate,"0.37").version);
+  assertTrue(UpdateJob.parse(candidate,"0.37").url.contains("/android-v0.38/"));
  }
  @Test public void choosesApkAcrossPages() throws Exception {
   JSONArray first=new JSONArray().put(release("v0.35",false)).put(release("v0.34",true)).put(release("v0.30",true));

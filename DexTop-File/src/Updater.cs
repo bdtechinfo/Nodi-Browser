@@ -64,8 +64,8 @@ static class Updater {
  }
  public static Update Parse(string json){
   var release=new JavaScriptSerializer().Deserialize<Release>(json);
-  if(release==null||release.draft||release.prerelease||!Regex.IsMatch(release.tag_name??"",@"^v[0-9]{1,6}\.[0-9]{1,6}$"))return null;
-  string version=release.tag_name.Substring(1);
+  if(release==null||release.draft||release.prerelease||!Regex.IsMatch(release.tag_name??"",@"^(?:windows-)?v[0-9]{1,6}\.[0-9]{1,6}$"))return null;
+  string version=release.tag_name.Substring(release.tag_name.IndexOf('v')+1);
   if(new Version(version)<=new Version(Shared.Version))return null;
   var update=new Update{Version=version};
   string filename="NodiDM-Windows-"+version+".zip";
@@ -82,11 +82,11 @@ static class Updater {
  }
  public static Release Select(Release[] releases,Release best){
   foreach(var release in releases){
-   if(release==null||release.draft||release.prerelease||!Regex.IsMatch(release.tag_name??"",@"^v[0-9]{1,6}\.[0-9]{1,6}$"))continue;
-   string version=release.tag_name.Substring(1);
+   if(release==null||release.draft||release.prerelease||!Regex.IsMatch(release.tag_name??"",@"^(?:windows-)?v[0-9]{1,6}\.[0-9]{1,6}$"))continue;
+   string version=release.tag_name.Substring(release.tag_name.IndexOf('v')+1);
    if(new Version(version)<=new Version(Shared.Version))continue;
    if(release.assets==null||!Array.Exists(release.assets,a=>a!=null&&a.name=="NodiDM-Windows-"+version+".zip"))continue;
-   if(best==null||new Version(version)>new Version(best.tag_name.Substring(1)))best=release;
+   if(best==null||new Version(version)>new Version(best.tag_name.Substring(best.tag_name.IndexOf('v')+1)))best=release;
   }
   return best;
  }

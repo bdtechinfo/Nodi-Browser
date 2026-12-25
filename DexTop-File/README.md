@@ -1,13 +1,10 @@
-# NodiDM Windows 0.37
+# NodiDM Windows 0.38
 
 Windows .NET Framework 4.8 · PowerShell 7
 
 - build/NodiDM.exe চালিয়ে HTTPS ভিডিও ফাইলের লিংক দিন। ফাইল Downloads/NodiDM-এ সেভ হয়।
-- Firefox সংযোগের জন্য একই ফোল্ডারে দুইটি EXE রাখুন। স্থায়ী জায়গায় ফোল্ডারটি রেখে PowerShell 7 থেকে ./Register-Firefox.ps1 চালান। এটি বর্তমান ব্যবহারকারীর Firefox Native Messaging নিবন্ধন করে।
-- Firefox-এর about:debugging → This Firefox → Load Temporary Add-on থেকে Firefox_Extensions/src/manifest.json নির্বাচন করুন। পপআপে Connect Windows NodiDM চাপুন ও অনুমতি দিন। ভিডিও আইকনে চাপলে হোস্ট কিউতে লিংক পাঠাবে।
-- পুনরায় বিল্ড করতে ./build.ps1 চালান। সংস্করণ Shared.cs-এ সেট করা আছে। বার্তার protocol version 1 আলাদা।
-- বর্তমান বিল্ডে সরাসরি HTTPS ভিডিও, কিউ পুনরুদ্ধার, বিরতি ও শক্তিশালী ETag থাকলে Resume, ফাইল ও ফোল্ডার খোলা, সার্চ, গতি সীমা, তিনটি সমান্তরাল কাজ এবং About আছে। HLS/DASH, রিডাইরেক্ট, অ্যাকাউন্ট, আন্তঃডিভাইস সংযোগ ও সাবস্ক্রিপশন পরবর্তী কাজ। Windows EXE-তে Authenticode সাইনিং করা হয়নি।
-- Firefox Android-এর সাধারণ ইনস্টলের জন্য Mozilla অনুমোদিত প্যাকেজ প্রয়োজন। এই বিল্ডের ZIP পরীক্ষার জন্য।
+- NodiDM চালু রাখুন। Firefox, Chrome ও Edge স্থানীয় 127.0.0.1:17891 ঠিকানায় সংযোগ করে। আলাদা নিবন্ধন লাগে না। [ইনস্টল নির্দেশনা](../Firefox_Extensions/README.md)
+- সরাসরি HTTPS ফাইল, কিউ, বিরতি, শক্তিশালী ETag থাকলে Resume, গতি সীমা, সার্চ, অ্যাকাউন্ট ও About আছে। অন্য উৎসের জন্য আলাদাভাবে যাচাই করা yt-dlp প্রয়োজন হতে পারে। Windows EXE-তে Authenticode সাইনিং বাকি।
 
 ## আপডেট
 
@@ -16,4 +13,4 @@ Windows .NET Framework 4.8 · PowerShell 7
 রিলিজ তৈরির সময় মালিকের পিসিতে Sign-Update.ps1 দিয়ে Windows ZIP-এর স্বাক্ষর তৈরি করুন। ব্যক্তিগত কী বর্তমান Windows অ্যাকাউন্টের DPAPI সুরক্ষায় History/NodiDM-Signing-এ থাকে। অন্য পিসিতে প্রকাশের আগে সুরক্ষিতভাবে একই কী স্থানান্তর করতে হবে। স্বাক্ষর ফাইলটি ZIP-এর পাশে GitHub-এ দিন।
 
 
-Release 0.37: Windows and Android use platform-specific release selection. The paired stable tag provides a signed Windows ZIP and signed APK for legacy clients. Run Package-Release.ps1 with -OutputZip pointing to a new NodiDM-Windows-0.37.zip after building; it enforces build/ executable paths and verifies the signature. See ../TESTS-0.37.md.
+Run build.ps1 and Package-Release.ps1 with a new NodiDM-Windows-0.38.zip path. Publish the verified ZIP and signature under windows-v0.38. [Tests](../TESTS-0.38.md)
