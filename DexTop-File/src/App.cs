@@ -40,21 +40,56 @@ class Download {
  public ListViewItem Row;
  public string Partial {get{return FileName+".part";}}
  public void Run(){
-  Shared.CheckAddress(Url);
-  Receive((HttpWebRequest)WebRequest.Create(Url));
+  Uri current=Url;
+  for(int hop=0;hop<6;hop++){
+   Shared.CheckAddress(current);
+   var req=(HttpWebRequest)WebRequest.Create(current);
+   Uri next=Receive(req);
+   if(next==null)return;
+   current=next;
+  }
+  throw new IOException("Too many redirects.");
  }
- internal void Receive(HttpWebRequest request){
+ internal Uri Receive(HttpWebRequest request){
   request.AllowAutoRedirect=false;
   request.Timeout=15000;
   request.ReadWriteTimeout=20000;
   request.UserAgent="NodiDM/"+Shared.Version;
+  request.Accept="*/*";
   long offset=File.Exists(Partial)?new FileInfo(Partial).Length:0;
   if(offset>0&&(Total<=0||String.IsNullOrEmpty(Validator)))throw new IOException("Resume unavailable. Start a new copy.");
   if(offset>0){
    request.AddRange(offset);
    request.Headers["If-Range"]=Validator;
   }
-  using(var response=(HttpWebResponse)request.GetResponse()){
+  HttpWebResponse response=null;
+  try{
+   response=(HttpWebResponse)request.GetResponse();
+  }catch(WebException ex){
+   var err=ex.Response as HttpWebResponse;
+   if(err!=null){
+    int sc=(int)err.StatusCode;
+    if(sc==301||sc==302||sc==303||sc==307||sc==308){
+     string loc=err.Headers["Location"];
+     err.Dispose();
+     if(String.IsNullOrEmpty(loc))throw new IOException("Invalid redirect.");
+     Uri next;
+     if(!Uri.TryCreate(request.RequestUri,loc,out next)||next.Scheme!="https")throw new IOException("Unsafe redirect.");
+     return next;
+    }
+    err.Dispose();
+   }
+   throw;
+  }
+  using(response){
+   int code=(int)response.StatusCode;
+   if(code==301||code==302||code==303||code==307||code==308){
+    string loc=response.Headers["Location"];
+    if(String.IsNullOrEmpty(loc))throw new IOException("Invalid redirect.");
+    Uri next;
+    if(!Uri.TryCreate(request.RequestUri,loc,out next)||next.Scheme!="https")throw new IOException("Unsafe redirect.");
+    return next;
+   }
    string tag=response.Headers["ETag"];
    if(offset>0){
     if(response.StatusCode!=HttpStatusCode.PartialContent||tag!=Validator||
@@ -65,7 +100,8 @@ class Download {
     Total=response.ContentLength;
     Validator=tag!=null&&!tag.StartsWith("W/")?tag:null;
    }
-   if(response.ContentType.StartsWith("text/",StringComparison.OrdinalIgnoreCase)||response.ContentType.StartsWith("application/json",StringComparison.OrdinalIgnoreCase))throw new IOException("Video unavailable.");
+   if(response.ContentType!=null&&(response.ContentType.StartsWith("text/",StringComparison.OrdinalIgnoreCase)||response.ContentType.StartsWith("application/json",StringComparison.OrdinalIgnoreCase)))
+    throw new IOException("Video unavailable.");
    Done=offset;
    Save();
    var watch=Stopwatch.StartNew();
@@ -93,37 +129,86 @@ class Download {
      }
     }
    }
-   if(Paused)return;
+   if(Paused)return null;
    if(Done==0||Total>=0&&Done!=Total)throw new IOException("Incomplete download.");
    File.Move(Partial,FileName);
+   return null;
   }
  }
 }
 
+sealed class BufferedListView : ListView {
+ public int HoverIndex=-1;
+ public BufferedListView(){
+  DoubleBuffered=true;
+  SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint,true);
+ }
+ protected override void OnMouseMove(MouseEventArgs e){
+  base.OnMouseMove(e);
+  var hit=HitTest(e.Location);
+  int next=hit.Item!=null?hit.Item.Index:-1;
+  if(next!=HoverIndex){HoverIndex=next;Invalidate();}
+ }
+ protected override void OnMouseLeave(EventArgs e){
+  base.OnMouseLeave(e);
+  if(HoverIndex!=-1){HoverIndex=-1;Invalidate();}
+ }
+}
+
+sealed class PillButton : Control {
+ bool hovered,pressed;
+ readonly bool primary;
+ static readonly Color BaseBg=Color.FromArgb(32,34,38);
+ static readonly Color PanelBg=Color.FromArgb(43,46,51);
+ static readonly Color TileBg=Color.FromArgb(55,58,64);
+ static readonly Color HoverBg=Color.FromArgb(55,71,65);
+ static readonly Color Mint=Color.FromArgb(161,227,207);
+ static readonly Color MintHover=Color.FromArgb(182,237,220);
+ static readonly Color Muted=Color.FromArgb(130,136,146);
+
+ public PillButton(string text,bool isPrimary,Action onClick){
+  Text=text;primary=isPrimary;
+  Size=new Size(104,38);
+  Cursor=Cursors.Hand;
+  SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
+  Click+=(s,e)=>{if(Enabled)onClick();};
+ }
+ protected override void OnMouseEnter(EventArgs e){hovered=true;Invalidate();base.OnMouseEnter(e);}
+ protected override void OnMouseLeave(EventArgs e){hovered=false;pressed=false;Invalidate();base.OnMouseLeave(e);}
+ protected override void OnMouseDown(MouseEventArgs e){if(e.Button==MouseButtons.Left){pressed=true;Invalidate();}base.OnMouseDown(e);}
+ protected override void OnMouseUp(MouseEventArgs e){pressed=false;Invalidate();base.OnMouseUp(e);}
+ protected override void OnEnabledChanged(EventArgs e){Cursor=Enabled?Cursors.Hand:Cursors.Default;Invalidate();base.OnEnabledChanged(e);}
+ protected override void OnPaint(PaintEventArgs e){
+  e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
+  Color bg=!Enabled?Color.FromArgb(38,40,45):primary?(pressed?Mint:(hovered?MintHover:Mint)):(pressed?TileBg:(hovered?HoverBg:PanelBg));
+  Color fg=!Enabled?Muted:(primary?BaseBg:Mint);
+  var rect=new Rectangle(0,0,Width-1,Height-1);
+  using(var path=Nodi.Rounded(rect.Width,rect.Height,12))
+  using(var brush=new SolidBrush(bg))
+   e.Graphics.FillPath(brush,path);
+  TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,fg,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+ }
+}
+
 class Nodi : Form {
- readonly ListView list=new ListView();
+ readonly BufferedListView list=new BufferedListView();
  readonly TextBox input=new TextBox();
  readonly List<Download> downloads=new List<Download>();
  readonly string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads","NodiDM");
+ readonly Color baseBg=Color.FromArgb(32,34,38);
  readonly Color mint=Color.FromArgb(161,227,207);
  readonly Color panel=Color.FromArgb(43,46,51);
  readonly Color tile=Color.FromArgb(55,58,64);
+ readonly Color muted=Color.FromArgb(186,192,202);
  readonly string records=Path.Combine(Shared.Inbox,"..","Queue");
  readonly FileSystemWatcher watcher=new FileSystemWatcher();
  readonly ComboBox limit=new ComboBox();
  readonly TextBox search=new TextBox();
+ readonly Label emptyHint=new Label();
  readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
- Button ActionButton(string text,Action action){
-  var button=new Button{Text=text,Width=112,Height=44,FlatStyle=FlatStyle.Flat,BackColor=panel,ForeColor=mint};
-  button.FlatAppearance.BorderSize=0;
-  button.Region=new Region(Rounded(button.Width,button.Height,14));
-  button.Cursor=Cursors.Hand;
-  button.FlatAppearance.MouseOverBackColor=Color.FromArgb(55,71,65);
-  button.FlatAppearance.MouseDownBackColor=tile;
-  button.Click+=(s,e)=>action();
-  return button;
- }
- static GraphicsPath Rounded(int w,int h,int r){
+ PillButton pauseBtn,resumeBtn,openBtn,cancelBtn;
+
+ public static GraphicsPath Rounded(int w,int h,int r){
   var shape=new GraphicsPath();
   shape.AddArc(0,0,r,r,180,90);
   shape.AddArc(w-r,0,r,r,270,90);
@@ -134,136 +219,197 @@ class Nodi : Form {
  }
  protected override void OnPaintBackground(PaintEventArgs e){
   if(ClientSize.Width==0||ClientSize.Height==0)return;
-  using(var brush=new LinearGradientBrush(ClientRectangle,Color.FromArgb(32,34,38),Color.FromArgb(38,58,57),90f))
+  using(var brush=new LinearGradientBrush(ClientRectangle,baseBg,Color.FromArgb(38,54,53),90f))
    e.Graphics.FillRectangle(brush,ClientRectangle);
  }
+ bool AskDark(string title,string message,bool confirm){
+  using(var dlg=new Form{Text=title,Size=new Size(420,195),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=baseBg,ForeColor=ForeColor,StartPosition=FormStartPosition.CenterParent,Font=Font}){
+   var root=new Panel{Dock=DockStyle.Fill,Padding=new Padding(18)};
+   var lbl=new Label{Text=message,Dock=DockStyle.Fill,ForeColor=ForeColor,Font=new Font("Segoe UI",10)};
+   var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=46,FlowDirection=FlowDirection.RightToLeft,WrapContents=false};
+   bool yes=false;
+   var ok=new PillButton(confirm?"Confirm":"OK",true,()=>{yes=true;dlg.Close();});
+   bar.Controls.Add(ok);
+   if(confirm){
+    var no=new PillButton("Cancel",false,()=>dlg.Close());
+    bar.Controls.Add(no);
+   }
+   dlg.KeyPreview=true;
+   dlg.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)dlg.Close();if(e.KeyCode==Keys.Enter){yes=true;dlg.Close();}};
+   root.Controls.Add(lbl);root.Controls.Add(bar);dlg.Controls.Add(root);
+   dlg.ShowDialog(this);
+   return yes;
+  }
+ }
  Nodi(){
+  DoubleBuffered=true;
+  AutoScaleMode=AutoScaleMode.Dpi;
   Text="NodiDM  ·  "+Shared.Version;
-  BackColor=Color.FromArgb(32,34,38);
+  BackColor=baseBg;
   ForeColor=Color.FromArgb(242,244,246);
   Font=new Font("Segoe UI",10);
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-  Size=new Size(940,570);
-  MinimumSize=new Size(860,410);
+  Size=new Size(980,590);
+  MinimumSize=new Size(820,420);
   StartPosition=FormStartPosition.CenterScreen;
   Padding=new Padding(16);
   Directory.CreateDirectory(folder);
   Directory.CreateDirectory(Shared.Inbox);
   Directory.CreateDirectory(records);
-  var top=new FlowLayoutPanel{Dock=DockStyle.Top,Height=60,WrapContents=false};
-  top.Controls.Add(new PictureBox{Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom,Size=new Size(40,40)});
-  top.Controls.Add(new Label{Text="NodiDM",ForeColor=mint,Font=new Font("Segoe UI",16),Width=114,Height=48,TextAlign=ContentAlignment.MiddleLeft});
-  input.Width=195;
-  input.BackColor=tile;
-  input.ForeColor=ForeColor;
-  input.Margin=new Padding(4,12,4,0);
-  top.Controls.Add(new Label{Text="URL",Width=36,Height=42,TextAlign=ContentAlignment.MiddleCenter});
-  top.Controls.Add(input);
-  top.Controls.Add(ActionButton("Download",()=>{if(Add(input.Text))input.Clear();}));
-  top.Controls.Add(ActionButton("About",About));
-  search.Width=112;
-  search.AccessibleName="Search downloads";
-  input.AccessibleName="Video URL";
-  search.BackColor=tile;
-  search.ForeColor=ForeColor;
-  search.Margin=new Padding(4,12,4,0);
+
+  var top=new TableLayoutPanel{Dock=DockStyle.Top,Height=54,ColumnCount=7,BackColor=Color.Transparent};
+  top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,44));
+  top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,106));
+  top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+  top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,114));
+  top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,150));
+  top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,96));
+  top.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,0));
+
+  var logo=new PictureBox{Image=Icon.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom,Dock=DockStyle.Fill,Margin=new Padding(0,6,6,6)};
+  var brand=new Label{Text="NodiDM",ForeColor=mint,Font=new Font("Segoe UI Semibold",15),Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft};
+  input.Dock=DockStyle.Fill;input.BackColor=tile;input.ForeColor=ForeColor;input.BorderStyle=BorderStyle.FixedSingle;
+  input.Margin=new Padding(4,12,8,8);input.AccessibleName="Video URL";
+  input.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;if(Add(input.Text))input.Clear();}};
+  var dlBtn=new PillButton("Download",true,()=>{if(Add(input.Text))input.Clear();}){Dock=DockStyle.Fill,Margin=new Padding(0,7,8,7)};
+  search.Dock=DockStyle.Fill;search.BackColor=tile;search.ForeColor=ForeColor;search.BorderStyle=BorderStyle.FixedSingle;
+  search.Margin=new Padding(0,12,8,8);search.AccessibleName="Search downloads";
   search.TextChanged+=(s,e)=>Filter();
-  top.Controls.Add(new Label{Text="Search",Width=56,Height=42,TextAlign=ContentAlignment.MiddleCenter});
-  top.Controls.Add(search);
+  var aboutBtn=new PillButton("About",false,About){Dock=DockStyle.Fill,Margin=new Padding(0,7,0,7)};
+
+  top.Controls.Add(logo,0,0);
+  top.Controls.Add(brand,1,0);
+  top.Controls.Add(input,2,0);
+  top.Controls.Add(dlBtn,3,0);
+  top.Controls.Add(search,4,0);
+  top.Controls.Add(aboutBtn,5,0);
+
   var tips=new ToolTip();
-  tips.SetToolTip(input,"Paste a video URL");
-  tips.SetToolTip(search,"Search downloads");
+  tips.SetToolTip(input,"Paste a video URL and press Enter");
+  tips.SetToolTip(search,"Filter downloads by name");
   tips.SetToolTip(limit,"Speed limit for new downloads");
-  var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=58,Padding=new Padding(0,6,0,0)};
-  bottom.Controls.Add(ActionButton("Pause",()=>{var d=Selected();if(d!=null&&d.Running)d.Paused=true;}));
-  bottom.Controls.Add(ActionButton("Resume",()=>{var d=Selected();if(d!=null&&!d.Running&&d.Status!="Completed")Start(d);}));
-  bottom.Controls.Add(ActionButton("Open",()=>{var d=Selected();if(d!=null&&d.Status=="Completed"&&File.Exists(d.FileName))Process.Start(d.FileName);}));
-  bottom.Controls.Add(ActionButton("Folder",()=>Process.Start(folder)));
-  bottom.Controls.Add(ActionButton("Cancel",()=>{
+
+  var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=54,Padding=new Padding(0,8,0,0),BackColor=Color.Transparent,WrapContents=false};
+  pauseBtn=new PillButton("Pause",false,()=>{var d=Selected();if(d!=null&&d.Running)d.Paused=true;});
+  resumeBtn=new PillButton("Resume",false,()=>{var d=Selected();if(d!=null&&!d.Running&&d.Status!="Completed")Start(d);});
+  openBtn=new PillButton("Open",false,()=>{var d=Selected();if(d!=null&&d.Status=="Completed"&&File.Exists(d.FileName))Process.Start(d.FileName);});
+  var folderBtn=new PillButton("Folder",false,()=>Process.Start(folder));
+  cancelBtn=new PillButton("Cancel",false,()=>{
    var item=Selected();
    if(item==null||item.Status=="Completed")return;
-   if(MessageBox.Show("Cancel and remove this partial download?","NodiDM",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
-   item.Cancelled=true;
-   item.Paused=true;
+   if(!AskDark("NodiDM","Cancel and remove this partial download?",true))return;
+   item.Cancelled=true;item.Paused=true;
    if(!item.Running)Remove(item);
-  }));
+  });
+  var updatesBtn=new PillButton("Updates",false,()=>CheckUpdates(true));
+
   limit.DropDownStyle=ComboBoxStyle.DropDownList;
+  limit.DrawMode=DrawMode.OwnerDrawFixed;
+  limit.FlatStyle=FlatStyle.Flat;
+  limit.BackColor=tile;limit.ForeColor=ForeColor;
   limit.Items.AddRange(new object[]{"Unlimited","256 KB/s","1 MB/s","4 MB/s"});
-  limit.SelectedIndex=0;
-  limit.Width=120;
-  limit.Margin=new Padding(4,12,4,0);
-  bottom.Controls.Add(limit);
-  bottom.Controls.Add(ActionButton("Updates",()=>CheckUpdates(true)));
+  limit.SelectedIndex=0;limit.Width=118;limit.ItemHeight=28;
+  limit.Margin=new Padding(6,6,6,0);
+  limit.DrawItem+=(s,e)=>{
+   if(e.Index<0)return;
+   bool sel=(e.State&DrawItemState.Selected)!=0;
+   using(var b=new SolidBrush(sel?Color.FromArgb(55,71,65):tile))e.Graphics.FillRectangle(b,e.Bounds);
+   TextRenderer.DrawText(e.Graphics,limit.Items[e.Index].ToString(),Font,Rectangle.Inflate(e.Bounds,-6,0),sel?mint:ForeColor,TextFormatFlags.VerticalCenter);
+  };
+
+  foreach(Control c in new Control[]{pauseBtn,resumeBtn,openBtn,folderBtn,cancelBtn,limit,updatesBtn}){
+   if(c is PillButton)c.Margin=new Padding(0,0,8,0);
+   bottom.Controls.Add(c);
+  }
+
+  var center=new Panel{Dock=DockStyle.Fill,Padding=new Padding(0,8,0,4),BackColor=Color.Transparent};
   list.Dock=DockStyle.Fill;
   list.BorderStyle=BorderStyle.None;
   list.HeaderStyle=ColumnHeaderStyle.Nonclickable;
   list.OwnerDraw=true;
   list.DrawColumnHeader+=(sender,e)=>{
    using(var brush=new SolidBrush(tile))e.Graphics.FillRectangle(brush,e.Bounds);
-   TextRenderer.DrawText(e.Graphics,e.Header.Text,Font,Rectangle.Inflate(e.Bounds,-8,0),mint,TextFormatFlags.VerticalCenter);
+   TextRenderer.DrawText(e.Graphics,e.Header.Text,new Font("Segoe UI Semibold",9.5f),Rectangle.Inflate(e.Bounds,-10,0),mint,TextFormatFlags.VerticalCenter);
   };
   list.DrawItem+=(sender,e)=>{if(list.View!=View.Details)e.DrawDefault=true;};
   list.DrawSubItem+=(sender,e)=>{
    bool selected=e.Item.Selected;
-   using(var brush=new SolidBrush(selected?Color.FromArgb(55,71,65):panel))e.Graphics.FillRectangle(brush,e.Bounds);
-   var color=e.ColumnIndex==1&&e.SubItem.Text=="Completed"?mint:ForeColor;
-   TextRenderer.DrawText(e.Graphics,e.SubItem.Text,Font,Rectangle.Inflate(e.Bounds,-8,0),color,
+   bool hovered=!selected&&e.ItemIndex==list.HoverIndex;
+   Color bg=selected?Color.FromArgb(55,71,65):(hovered?Color.FromArgb(50,54,60):panel);
+   using(var brush=new SolidBrush(bg))e.Graphics.FillRectangle(brush,e.Bounds);
+   var d=e.Item.Tag as Download;
+   if(e.ColumnIndex==2&&d!=null&&d.Total>0){
+    var barRect=new Rectangle(e.Bounds.X+8,e.Bounds.Y+e.Bounds.Height-8,Math.Max(10,e.Bounds.Width-16),4);
+    using(var track=new SolidBrush(tile))e.Graphics.FillRectangle(track,barRect);
+    int fillW=(int)Math.Min(barRect.Width,barRect.Width*d.Done/Math.Max(1,d.Total));
+    using(var fill=new SolidBrush(mint))e.Graphics.FillRectangle(fill,barRect.X,barRect.Y,fillW,barRect.Height);
+   }
+   var color=e.ColumnIndex==1&&e.SubItem.Text=="Completed"?mint:(e.ColumnIndex==3?muted:ForeColor);
+   var textRect=e.ColumnIndex==2&&d!=null&&d.Total>0?new Rectangle(e.Bounds.X+8,e.Bounds.Y+2,e.Bounds.Width-16,e.Bounds.Height-10):Rectangle.Inflate(e.Bounds,-8,0);
+   TextRenderer.DrawText(e.Graphics,e.SubItem.Text,Font,textRect,color,
     TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
   };
-  list.SmallImageList=new ImageList{ImageSize=new Size(1,36)};
-  list.View=View.Details;
-  list.MultiSelect=false;
-  list.FullRowSelect=true;
-  list.BackColor=panel;
-  list.ForeColor=ForeColor;
+  list.SmallImageList=new ImageList{ImageSize=new Size(1,40)};
+  list.View=View.Details;list.MultiSelect=false;list.FullRowSelect=true;
+  list.BackColor=panel;list.ForeColor=ForeColor;
   list.Columns.Add("File",300);
-  list.Columns.Add("Status",220);
-  list.Columns.Add("Progress",180);
-  list.Columns.Add("Speed",140);
-  list.Resize+=(s,e)=>list.Columns[0].Width=Math.Max(180,list.ClientSize.Width-540);
+  list.Columns.Add("Status",210);
+  list.Columns.Add("Progress",190);
+  list.Columns.Add("Speed",130);
+  list.Resize+=(s,e)=>list.Columns[0].Width=Math.Max(180,list.ClientSize.Width-535);
+  list.SelectedIndexChanged+=(s,e)=>SyncButtons();
   list.DoubleClick+=(s,e)=>{
    var item=Selected();
    if(item!=null&&item.Status=="Completed"&&File.Exists(item.FileName))Process.Start(item.FileName);
   };
-  Controls.Add(list);
+
+  emptyHint.Text="No downloads yet\nPaste a video URL above or send one from Chrome, Edge, or Firefox.";
+  emptyHint.ForeColor=muted;emptyHint.BackColor=panel;emptyHint.TextAlign=ContentAlignment.MiddleCenter;
+  emptyHint.Dock=DockStyle.Fill;emptyHint.Font=new Font("Segoe UI",10.5f);
+
+  center.Controls.Add(list);
+  center.Controls.Add(emptyHint);
+  Controls.Add(center);
   Controls.Add(bottom);
   Controls.Add(top);
+
   foreach(string file in Directory.GetFiles(records,"*.dat")){
    try{Attach(Download.Load(file));}catch(Exception){Text="NodiDM · Some records could not be read";}
   }
+  SyncButtons();
   timer.Interval=750;
   timer.Tick+=(s,e)=>RefreshQueue();
-  watcher.Path=Shared.Inbox;
-  watcher.Filter="*.job";
-  watcher.SynchronizingObject=this;
+  watcher.Path=Shared.Inbox;watcher.Filter="*.job";watcher.SynchronizingObject=this;
   watcher.Created+=(s,e)=>RefreshQueue();
   watcher.Renamed+=(s,e)=>RefreshQueue();
   watcher.Error+=(s,e)=>timer.Start();
   var updateTimer=new System.Windows.Forms.Timer{Interval=7200000};
   updateTimer.Tick+=(s,e)=>CheckUpdates(false);
-  Shown+=(s,e)=>{
-   updateTimer.Start();
-   watcher.EnableRaisingEvents=true;
-   RefreshQueue();
-   CheckUpdates(false);
-  };
+  Shown+=(s,e)=>{updateTimer.Start();watcher.EnableRaisingEvents=true;RefreshQueue();CheckUpdates(false);};
   FormClosed+=(s,e)=>{watcher.Dispose();timer.Dispose();updateTimer.Dispose();};
   FormClosing+=(s,e)=>{
    if(downloads.Exists(d=>d.Running)){
     foreach(var d in downloads)d.Paused=true;
-    e.Cancel=true;
-    Text="NodiDM · Pausing downloads";
-    closing=true;
+    e.Cancel=true;Text="NodiDM · Pausing downloads";closing=true;
    }
   };
  }
  bool closing;
+ void SyncButtons(){
+  var d=Selected();
+  pauseBtn.Enabled=d!=null&&d.Running;
+  resumeBtn.Enabled=d!=null&&!d.Running&&d.Status!="Completed";
+  openBtn.Enabled=d!=null&&d.Status=="Completed"&&File.Exists(d.FileName);
+  cancelBtn.Enabled=d!=null&&d.Status!="Completed";
+  emptyHint.Visible=list.Items.Count==0;
+ }
  void Filter(){
   list.BeginUpdate();
   list.Items.Clear();
   foreach(var item in downloads)
    if(item.Row.Text.IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0)list.Items.Insert(0,item.Row);
   list.EndUpdate();
+  SyncButtons();
  }
  void Attach(Download item){
   item.Row=new ListViewItem(new[]{Path.GetFileName(item.FileName),item.Status,"",""}){Tag=item};
@@ -290,30 +436,21 @@ class Nodi : Form {
    if(File.Exists(file)||File.Exists(file+".part")||downloads.Exists(d=>d.FileName==file))
     file=Path.Combine(folder,Guid.NewGuid().ToString("N").Substring(0,8)+"-"+name);
    var item=new Download{Url=url,FileName=file,Record=Path.Combine(records,Guid.NewGuid().ToString("N")+".dat")};
-   item.Save();
-   Attach(item);
-   Start(item);
+   item.Save();Attach(item);Start(item);
    return true;
-  }catch(Exception ex){MessageBox.Show(ex.Message,"NodiDM");return false;}
+  }catch(Exception ex){AskDark("NodiDM",ex.Message,false);return false;}
  }
  async void Start(Download item){
   if(item.Running||item.Cancelled||closing)return;
-  if(downloads.FindAll(d=>d.Running).Count>=3){
-   item.Status="Queued";
-   return;
-  }
+  if(downloads.FindAll(d=>d.Running).Count>=3){item.Status="Queued";return;}
   item.SpeedLimit=new[]{0,262144,1048576,4194304}[limit.SelectedIndex];
-  item.Running=true;
-  timer.Start();
-  item.Paused=false;
-  item.Status="Downloading";
+  item.Running=true;timer.Start();item.Paused=false;item.Status="Downloading";SyncButtons();
   try{
    await Task.Run(()=>item.Run());
    item.Status=item.Paused?"Paused":"Completed";
   }catch(Exception ex){item.Status=item.Paused?"Paused":ex.Message;}
   finally{
-   item.Running=false;
-   item.Rate=0;
+   item.Running=false;item.Rate=0;
    if(item.Cancelled)Remove(item);
    else try{item.Save();}catch(Exception){item.Status="Queue save failed";}
    RefreshQueue();
@@ -341,10 +478,10 @@ class Nodi : Form {
   foreach(var d in downloads){
    if(d.Row.SubItems[1].Text!=d.Status)d.Row.SubItems[1].Text=d.Status;
    d.Row.SubItems[3].Text=d.Rate>0?(d.Rate/1024.0).ToString("0")+" KB/s":"";
-   d.Row.SubItems[1].ForeColor=d.Status=="Completed"?mint:ForeColor;
-   d.Row.UseItemStyleForSubItems=false;
    d.Row.SubItems[2].Text=(d.Done/1048576.0).ToString("0.00")+" MB"+(d.Total>0?" · "+(100*d.Done/d.Total)+"%":"");
   }
+  list.Invalidate();
+  SyncButtons();
   if(!downloads.Exists(d=>d.Running))timer.Stop();
  }
  bool checking;
@@ -355,55 +492,47 @@ class Nodi : Form {
    var update=await Task.Run(()=>Updater.Latest());
    if(IsDisposed||closing)return;
    if(update==null){
-    if(manual)MessageBox.Show("NodiDM is up to date.","NodiDM");
+    if(manual)AskDark("NodiDM","NodiDM is up to date.",false);
     return;
    }
-   if(downloads.Exists(d=>d.Running)){
-    Text="NodiDM · "+update.Version+" available after downloads finish";
-    return;
-   }
-   if(MessageBox.Show("NodiDM "+update.Version+" is available. Download and restart now?","NodiDM update",MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+   if(downloads.Exists(d=>d.Running)){Text="NodiDM · "+update.Version+" available after downloads finish";return;}
+   if(!AskDark("NodiDM update","NodiDM "+update.Version+" is available. Download and restart now?",true))return;
    Text="NodiDM · Verifying update";
    string dir=await Task.Run(()=>Updater.Stage(update));
    if(IsDisposed||closing)return;
-   if(downloads.Exists(d=>d.Running)){
-    Text="NodiDM · Finish downloads before updating";
-    return;
-   }
+   if(downloads.Exists(d=>d.Running)){Text="NodiDM · Finish downloads before updating";return;}
    Updater.Launch(dir,update.Version);
-   closing=true;
-   Close();
+   closing=true;Close();
   }catch(Exception error){
-   if(manual&&!IsDisposed)MessageBox.Show("Update unavailable. "+error.Message,"NodiDM");
+   if(manual&&!IsDisposed)AskDark("NodiDM","Update unavailable. "+error.Message,false);
   }finally{
    checking=false;
    if(!IsDisposed&&!closing&&Text=="NodiDM · Verifying update")Text="NodiDM · "+Shared.Version;
   }
  }
  void About(){
-  var dialog=new Form{Text="About NodiDM",Size=new Size(370,350),BackColor=BackColor,ForeColor=ForeColor,StartPosition=FormStartPosition.CenterParent};
-  var body=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,Padding=new Padding(16)};
-  body.Controls.Add(new Label{Text="NodiDM  "+Shared.Version,AutoSize=true,Font=new Font("Segoe UI",16)});
-  foreach(var item in new[]{"Android APK","Firefox extension","Windows EXE","Source code"}){
-   string link="https://github.com/bdtechinfo/Nodi-Browser";
-   if(item=="Android APK")link+="/releases/latest";
-   if(item=="Firefox extension")link+="/tree/main/Firefox_Extensions";
-   if(item=="Windows EXE")link+="/releases";
-   body.Controls.Add(ActionButton(item,()=>Process.Start(link)));
+  using(var dialog=new Form{Text="About NodiDM",Size=new Size(360,340),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=baseBg,ForeColor=ForeColor,StartPosition=FormStartPosition.CenterParent,Font=Font,KeyPreview=true}){
+   dialog.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)dialog.Close();};
+   var body=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,Padding=new Padding(18),WrapContents=false};
+   body.Controls.Add(new Label{Text="NodiDM  ·  "+Shared.Version,AutoSize=true,ForeColor=mint,Font=new Font("Segoe UI Semibold",15),Margin=new Padding(0,0,0,12)});
+   foreach(var item in new[]{"Android APK","Firefox extension","Windows EXE","Source code"}){
+    string link="https://github.com/bdtechinfo/Nodi-Browser";
+    if(item=="Android APK")link+="/releases/latest";
+    if(item=="Firefox extension")link+="/tree/main/Firefox_Extensions";
+    if(item=="Windows EXE")link+="/releases";
+    body.Controls.Add(new PillButton(item,false,()=>Process.Start(link)){Width=306,Height=40,Margin=new Padding(0,0,0,8)});
+   }
+   dialog.Controls.Add(body);
+   dialog.ShowDialog(this);
   }
-  dialog.Controls.Add(body);
-  dialog.ShowDialog(this);
-  dialog.Dispose();
  }
  [STAThread] static void Main(string[] args){
-  if(args.Length==4&&args[0]=="--apply"){
-   Updater.Apply(args);
-   return;
-  }
+  if(args.Length==4&&args[0]=="--apply"){Updater.Apply(args);return;}
   bool first;
   using(var mutex=new Mutex(true,@"Local\NodiDM-Desktop",out first)){
    if(!first)return;
    Application.EnableVisualStyles();
+   Application.SetCompatibleTextRenderingDefault(false);
    Application.Run(new Nodi());
   }
  }
