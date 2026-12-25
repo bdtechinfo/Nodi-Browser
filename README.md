@@ -1,6 +1,6 @@
 # Nodi Browser
 
-**Android 10+ · v0.17 · পরীক্ষামূলক সংস্করণ**
+**Android 10+ · v0.28 · পরীক্ষামূলক সংস্করণ**
 
 একই জায়গায় ওয়েব ব্রাউজ করুন, ভিডিওর গতি বদলান আর অনুমোদিত মিডিয়া অফলাইনে রাখুন। অ্যাপটি Android System WebView ব্যবহার করে।
 
@@ -10,13 +10,17 @@
 
 ## ডাউনলোড ও আপডেট
 
-**[০.১৭ APK ডাউনলোড](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.17/Nodi-Browser-0.17.apk)** · [সর্বশেষ রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases/latest) · [সকল সংস্করণ](https://github.com/bdtechinfo/Nodi-Browser/releases)
+**[০.২৮ APK ডাউনলোড](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.28/Nodi-Browser-0.28.apk)** · [সর্বশেষ রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases/latest) · [সকল সংস্করণ](https://github.com/bdtechinfo/Nodi-Browser/releases)
 
 প্রকাশিত সংস্করণ পেতে এই রিপোজিটরির **Releases** খুলুন। সর্বশেষ সংস্করণের জন্য **Latest** অথবা আগের কোনো সংস্করণের ট্যাগ বেছে নিন। **Assets** থেকে `Nodi-Browser-<version>.apk` ডাউনলোড করুন। চাইলে একই রিলিজের `SHA256SUMS.txt` দিয়ে ফাইলটি মিলিয়ে নিন।
 
 আপডেট করতে আগের অ্যাপ রেখে নতুন APK খুলুন। একই প্যাকেজ ও সাইনিং সনদের নতুন সংস্করণ প্রয়োজন। অ্যাপের ভেতরে স্বয়ংক্রিয় আপডেট নেই।
 
 ## কীভাবে কাজ করে
+
+- **ট্যাব দেখুন।** দুই কলামে পৃষ্ঠার প্রিভিউ, শিরোনাম ও ঠিকানা দেখুন। নতুন ট্যাবের অ্যানিমেশন Reduce motion দিয়ে নিয়ন্ত্রণ করুন।
+- **ক্লাউড ব্যাকআপ।** Settings থেকে অ্যাকাউন্টে ঢুকে বুকমার্ক, ইতিহাস, Watch later, নোট ও সেটিংস ব্যাকআপ বা রিস্টোর করুন।
+- **অ্যাপ আপডেট।** Settings থেকে GitHub রিলিজ চেক করুন। Android-এর অনুমতি ও নিশ্চিতকরণ প্রয়োজন।
 
 - **ট্যাব ফিরিয়ে আনুন।** নির্ধারিত সময়ের মধ্যে আবার খুললে আগের ট্যাব ফেরাবেন কি না বেছে নিন। সময় পেরিয়ে গেলে নতুন সেশন শুরু হয়।
 - **ভিডিও নিয়ন্ত্রণ করুন।** ১০ সেকেন্ড এগিয়ে বা পিছিয়ে যান, গতি বদলান, লুপ চালু করুন অথবা সমর্থিত ডিভাইসে Picture-in-Picture ব্যবহার করুন।
@@ -37,6 +41,6 @@ _ছবিগুলো ০.১৬-এর Android সিমুলেশন থে
 
 **মিডিয়ার সীমা** — সমর্থিত HLS ভিডিও একক TS ফাইল বা মূল অংশসহ ZIP হিসেবে রাখা যায়। লাইভ বা এনক্রিপ্টেড HLS ও DRM-সুরক্ষিত ভিডিও সমর্থিত নয়। শুধু অনুমোদিত মিডিয়া ডাউনলোড করুন।
 
-[বিল্ড নির্দেশিকা](DEVELOPMENT.md) · [পরীক্ষার ফল](TESTS-0.17.md) · [পরিবর্তনের তালিকা](CHANGELOG.md)
+[বিল্ড নির্দেশিকা](DEVELOPMENT.md) · [পরীক্ষার ফল](TESTS-0.28.md) · [পরিবর্তনের তালিকা](CHANGELOG.md)
 
 [Apache License 2.0](LICENSE) · [দুই পিসিতে কাজের নিয়ম](AGENTS.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)

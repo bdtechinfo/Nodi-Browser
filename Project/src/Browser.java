@@ -250,6 +250,7 @@ public class Browser extends Activity {
    intro.start(()->{intro=null;session.ready();});
   }else session.ready();
   UpdateJob.schedule(this);
+  if(state==null)UpdateJob.permission(this,false);
  }
  protected void onNewIntent(Intent i){super.onNewIntent(i);session.incoming(i);}
  void handleIntent(Intent i){
@@ -282,7 +283,7 @@ public class Browser extends Activity {
  void injectPlayer(WebView v){v.evaluateJavascript(playerScript+modeScript(),null);}
  WebView newTab(){
   if(tabs.size()>=30){toast("Maximum 30 tabs open");return null;}
-  WebView w=new WebView(this);tabs.add(w);bars.updateTabs(tabs.size());
+  WebView w=new WebView(this);tabs.add(w);bars.updateTabs(tabs.size());animateTab();
   w.setImportantForAutofill(prefs.getBoolean("fill",true)?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
   WebSettings s=w.getSettings();s.setTextZoom(prefs.getInt("zoom",100));s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setLoadsImagesAutomatically(prefs.getBoolean("images",true));s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);
@@ -306,6 +307,7 @@ public class Browser extends Activity {
    }
    public void onLoadResource(WebView v,String u){media.add(v.getUrl(),u);}
    public void onPageStarted(WebView v,String u,Bitmap icon){
+    previews.remove(v);
     media.reset(u);travel[0]=0;
     if(web==v&&!bar.hasFocus()){bar.setText(u);bar.setSelection(0);}
    }
@@ -442,9 +444,47 @@ public class Browser extends Activity {
   if(v==null||link==null)return;
   v.evaluateJavascript("(function(u){document.querySelectorAll('a[href]').forEach(function(a){if(a.href===u)a.setAttribute('data-nodi-visited','1');});})("+JSONObject.quote(link)+")",null);
  }
+ final Map<WebView,Bitmap> previews=new HashMap<>();
+ void snapshot(){
+  if(web==null||frame.getWidth()==0||frame.getHeight()==0||full!=null)return;
+  int width=Math.min(320,frame.getWidth());
+  int height=Math.min(640,width*frame.getHeight()/frame.getWidth());
+  if(height<1)return;
+  Bitmap thumb=Bitmap.createBitmap(width,height,Bitmap.Config.RGB_565);
+  Canvas canvas=new Canvas(thumb);
+  canvas.drawColor(base);
+  float scale=(float)width/frame.getWidth();
+  canvas.scale(scale,scale);
+  frame.draw(canvas);
+  previews.put(web,thumb);
+ }
+ void animateTab(){
+  if(!motion()||web==null||!bars.count.isShown())return;
+  bars.count.post(()->{
+   if(!motion()||isDestroyed()||!bars.count.isShown())return;
+   int[] point=new int[2];
+   bars.count.getLocationInWindow(point);
+   ViewGroup decor=(ViewGroup)getWindow().getDecorView();
+   ImageView tile=new ImageView(this);
+   tile.setBackground(control(panel,12));
+   tile.setImageDrawable(icon("tabs",24,blue));
+   tile.setPadding(dp(10),dp(10),dp(10),dp(10));
+   int side=dp(64);
+   tile.layout(0,0,side,side);
+   tile.setTranslationX((decor.getWidth()-side)/2f);
+   tile.setTranslationY(decor.getHeight()*.42f);
+   decor.getOverlay().add(tile);
+   tile.animate().translationX(point[0]+bars.count.getWidth()/2f-side/2f)
+    .translationY(point[1]+bars.count.getHeight()/2f-side/2f)
+    .scaleX(.36f).scaleY(.36f).alpha(.35f).setDuration(380)
+    .setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator())
+    .withEndAction(()->decor.getOverlay().remove(tile)).start();
+  });
+ }
  void select(WebView w){
   if(w==null)return;
   if(w==web&&w.getParent()==frame){toolbar(true);return;}
+  snapshot();
   root.requestFocus();toolbar(true);loading.setVisibility(View.INVISIBLE);if(web!=null)web.onPause();web=w;web.onResume();frame.removeAllViews();bar.setText(url(w));
   if(!url(w).isEmpty()){
    attach();if(w.getUrl()==null)w.loadUrl(url(w));return;
@@ -568,6 +608,7 @@ public class Browser extends Activity {
   }
   tabs.remove(i);bars.updateTabs(tabs.size());
   if(target==web)select(tabs.isEmpty()?newTab():tabs.get(Math.min(i,tabs.size()-1)));
+  previews.remove(target);
   target.destroy();
  }
  public void onBackPressed(){
@@ -1001,7 +1042,7 @@ public class Browser extends Activity {
     TextView title=ListUi.title(row);title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setContentDescription(t.name);
     if(t.total>0&&t.uri.isEmpty()){
      ProgressBar progress=new ProgressBar(Browser.this,null,android.R.attr.progressBarStyleHorizontal);
-     progress.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));line(card,progress);progress.setTag("progress");
+     progress.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));card.addView(progress,-1,dp(5));progress.setTag("progress");
     }
     boolean failed=t.status.startsWith("Stopped");
     if(t.running&&t.total<=0){
@@ -1015,7 +1056,11 @@ public class Browser extends Activity {
      int percent=total>0?(int)(100.0*done/total):0;
      if(meter!=null)meter.setProgress(percent);
      String amount=meter!=null?size(done)+" / "+size(total):size(done);
-     String next=t.status+(meter!=null?"  "+percent+"%":"")+"\n"+amount.replace(" ","\u00a0")+(speed>0?"   "+size(speed)+"/s":"");
+     String next=t.status+(meter!=null?"  "+percent+"%":"")+" · "+amount.replace(" ","\u00a0");
+     if(speed>0){
+      next+=" · "+size(speed)+"/s";
+      if(total>done)next+=" · "+android.text.format.DateUtils.formatElapsedTime((total-done+speed-1)/speed)+" left";
+     }
      if(!next.contentEquals(status.getText()))status.setText(next);
     };
     refresh.run();progressUpdates.put(t,refresh);

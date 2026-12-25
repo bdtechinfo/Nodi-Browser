@@ -286,6 +286,13 @@ final class CloudAccount {
     String summary=applySnapshot(b,jsonText);
     b.runOnUiThread(()->{
      if(b.isDestroyed())return;
+     UpdateJob.schedule(b);
+     for(android.webkit.WebView tab:b.tabs){
+      tab.getSettings().setTextZoom(prefs.getInt("zoom",100));
+      tab.getSettings().setLoadsImagesAutomatically(prefs.getBoolean("images",true));
+      ((FilteredClient)tab.getWebViewClient()).enabled=prefs.getBoolean("block",true);
+      if(b.safe(tab.getUrl()))tab.evaluateJavascript(b.modeScript(),null);
+     }
      b.toast(summary);
      if(onDone!=null)onDone.run();
     });
@@ -322,21 +329,25 @@ final class CloudAccount {
   root.put("savedAt",System.currentTimeMillis());
 
   JSONArray marks=new JSONArray();
-  for(String u:prefs.getString("marks","").split("\n"))if(b.safe(u)){
+  for(String u:prefs.getString("marks","").split("\n"))if(b.safe(u)&&!MediaLinks.transientUrl(u)){
    marks.put(new JSONObject().put("url",u).put("name",LibraryInfo.name(u)).put("folder",LibraryInfo.folder(u)));
   }
   root.put("marks",marks);
 
   JSONArray history=new JSONArray();
-  for(String u:prefs.getString("history","").split("\n"))if(b.safe(u)){
+  for(String u:prefs.getString("history","").split("\n"))if(b.safe(u)&&!MediaLinks.transientUrl(u)){
    history.put(new JSONObject().put("url",u).put("visit",prefs.getLong("visit:"+u,0)));
   }
   root.put("history",history);
 
   JSONArray closed=new JSONArray();
-  for(String u:prefs.getString("closed","").split("\n"))if(b.safe(u))closed.put(u);
+  for(String u:prefs.getString("closed","").split("\n"))if(b.safe(u)&&!MediaLinks.transientUrl(u))closed.put(u);
   root.put("closed",closed);
 
+  JSONArray later=new JSONArray();
+  for(String u:prefs.getString("later","").split("\n"))
+   if(b.safe(u)&&!MediaLinks.transientUrl(u))later.put(u);
+  root.put("later",later);
   root.put("note",prefs.getString("note",""));
 
   JSONObject settings=new JSONObject();
@@ -354,7 +365,7 @@ final class CloudAccount {
   SharedPreferences.Editor edit=prefs.edit();
 
   LinkedHashSet<String> marks=new LinkedHashSet<>();
-  for(String u:prefs.getString("marks","").split("\n"))if(b.safe(u))marks.add(u);
+  for(String u:prefs.getString("marks","").split("\n"))if(b.safe(u)&&!MediaLinks.transientUrl(u))marks.add(u);
   int addedMarks=0;
   JSONArray cloudMarks=root.optJSONArray("marks");
   if(cloudMarks!=null){
@@ -362,7 +373,7 @@ final class CloudAccount {
     JSONObject e=cloudMarks.optJSONObject(i);
     if(e==null)continue;
     String u=e.optString("url");
-    if(u.length()<8192&&b.safe(u)&&!u.contains("\n")&&!u.contains("\r")){
+    if(u.length()<8192&&!MediaLinks.transientUrl(u)&&b.safe(u)&&!u.contains("\n")&&!u.contains("\r")){
      if(marks.add(u))addedMarks++;
      LibraryInfo.store(edit,u,e.optString("name"),e.optString("folder"));
     }
@@ -371,7 +382,7 @@ final class CloudAccount {
   edit.putString("marks",String.join("\n",marks));
 
   LinkedHashSet<String> history=new LinkedHashSet<>();
-  for(String u:prefs.getString("history","").split("\n"))if(b.safe(u))history.add(u);
+  for(String u:prefs.getString("history","").split("\n"))if(b.safe(u)&&!MediaLinks.transientUrl(u))history.add(u);
   int addedHistory=0;
   JSONArray cloudHistory=root.optJSONArray("history");
   if(cloudHistory!=null){
@@ -379,7 +390,7 @@ final class CloudAccount {
     JSONObject e=cloudHistory.optJSONObject(i);
     if(e==null)continue;
     String u=e.optString("url");
-    if(u.length()<8192&&b.safe(u)&&!u.contains("\n")&&!u.contains("\r")){
+    if(u.length()<8192&&!MediaLinks.transientUrl(u)&&b.safe(u)&&!u.contains("\n")&&!u.contains("\r")){
      if(history.add(u))addedHistory++;
      long v=e.optLong("visit",0);
      if(v>prefs.getLong("visit:"+u,0))edit.putLong("visit:"+u,v);
@@ -389,16 +400,26 @@ final class CloudAccount {
   edit.putString("history",String.join("\n",history));
 
   LinkedHashSet<String> closed=new LinkedHashSet<>();
-  for(String u:prefs.getString("closed","").split("\n"))if(b.safe(u))closed.add(u);
+  for(String u:prefs.getString("closed","").split("\n"))if(b.safe(u)&&!MediaLinks.transientUrl(u))closed.add(u);
   JSONArray cloudClosed=root.optJSONArray("closed");
   if(cloudClosed!=null){
    for(int i=0;i<cloudClosed.length()&&closed.size()<50;i++){
     String u=cloudClosed.optString(i);
-    if(u.length()<8192&&b.safe(u)&&!u.contains("\n")&&!u.contains("\r"))closed.add(u);
+    if(u.length()<8192&&!MediaLinks.transientUrl(u)&&b.safe(u)&&!u.contains("\n")&&!u.contains("\r"))closed.add(u);
    }
   }
   edit.putString("closed",String.join("\n",closed));
 
+  JSONArray cloudLater=root.optJSONArray("later");
+  if(cloudLater!=null){
+   LinkedHashSet<String> later=new LinkedHashSet<>();
+   for(String u:prefs.getString("later","").split("\n"))if(b.safe(u))later.add(u);
+   for(int i=0;i<cloudLater.length()&&later.size()<300;i++){
+    String url=cloudLater.optString(i);
+    if(url.length()<8192&&b.safe(url)&&!MediaLinks.transientUrl(url))later.add(url);
+   }
+   edit.putString("later",String.join("\n",later));
+  }
   String note=root.optString("note","");
   if(!note.isEmpty()&&prefs.getString("note","").isEmpty())edit.putString("note",note);
 
@@ -407,7 +428,11 @@ final class CloudAccount {
    String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","fill","notify","reconnect","wifi","charging","updates"};
    for(String k:boolKeys)if(settings.has(k))edit.putBoolean(k,settings.optBoolean(k));
    String[] intKeys={"engine","theme","zoom","player_mode","hls_choice","limit","speedKB"};
-   for(String k:intKeys)if(settings.has(k))edit.putInt(k,settings.optInt(k));
+   int[][] allowed={{0,1,2},{0,1,2,3},{85,100,115,130},{0,1,2},{0,1,2},{1,2,3,4,5},{0,128,256,512,1024,2048,4096}};
+   for(int i=0;i<intKeys.length;i++){
+    int value=settings.optInt(intKeys[i],-1);
+    for(int candidate:allowed[i])if(candidate==value)edit.putInt(intKeys[i],value);
+   }
    if(settings.has("folder")){
     String f=settings.optString("folder","Nodi");
     if(Arrays.asList("Nodi","Nodi/Media","Nodi/Work").contains(f))edit.putString("folder",f);

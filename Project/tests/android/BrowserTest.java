@@ -143,6 +143,20 @@ public class BrowserTest {
   input.setText("  ");dialog("Download").performClick();
   assertNotNull(input.getError());assertTrue(Transfers.tasks.isEmpty());
  }
+ @Test public void cloudRestoreAndUpdateVersions()throws Exception{
+  Browser b=Robolectric.buildActivity(Browser.class).setup().get();
+  Transfers.prefs.edit().putString("later","https://example.org/video").putInt("theme",2).apply();
+  String snapshot=CloudAccount.buildSnapshot(b);
+  Transfers.prefs.edit().remove("later").putInt("theme",0).apply();
+  CloudAccount.applySnapshot(b,snapshot);
+  assertEquals("https://example.org/video",Transfers.prefs.getString("later",""));
+  assertEquals(2,Transfers.prefs.getInt("theme",0));
+  CloudAccount.applySnapshot(b,"{settings:{theme:99,limit:0,zoom:0}}");
+  assertEquals(2,Transfers.prefs.getInt("theme",0));
+  assertTrue(UpdateJob.newer("0.28","0.27"));
+  assertFalse(UpdateJob.newer("0.28","0.28"));
+  assertFalse(UpdateJob.newer("0.9","0.28"));
+ }
  @Test public void tabSwitchAndClose(){
   Browser b=Robolectric.buildActivity(Browser.class).setup().get();
   b.go("https://example.org/a?token=x");android.webkit.WebView first=b.web;
