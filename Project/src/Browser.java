@@ -145,7 +145,25 @@ public class Browser extends Activity {
  List<WebView> tabs=new ArrayList<>();
  String playerScript;
  Handler clock=new Handler(Looper.getMainLooper());
- Dialog library;
+ Dialog library,activePanel;
+ final Set<Dialog> openDialogs=Collections.newSetFromMap(new WeakHashMap<>());
+ boolean appVisible=true;
+ void registerDialog(Dialog d){if(d!=null)openDialogs.add(d);}
+ void unregisterDialog(Dialog d){if(d!=null)openDialogs.remove(d);}
+ int panelAnimStyle(){return motion()?getResources().getIdentifier("PanelSlide","style",getPackageName()):0;}
+ void openFullPanel(Dialog incoming){
+  registerDialog(incoming);
+  if(activePanel!=null&&activePanel!=incoming&&activePanel.isShowing()){
+   Dialog prev=activePanel;
+   if(prev.getWindow()!=null)prev.getWindow().setWindowAnimations(0);
+   prev.dismiss();
+  }
+  activePanel=incoming;
+ }
+ void smoothDismiss(Dialog d){
+  if(d==null||!d.isShowing())return;
+  d.dismiss();
+ }
  View full;
  WebChromeClient.CustomViewCallback exit;
  int topVisibility;
@@ -159,24 +177,28 @@ public class Browser extends Activity {
     if(v!=nav&&motion())v.animate().scaleX(.95f).scaleY(.95f).setStartDelay(0).setDuration(100).start();
     return false;
    }
-   if(action==MotionEvent.ACTION_MOVE&&!swiped[0]&&tabs.size()>1){
-    float dx=e.getRawX()-start[0],dy=e.getRawY()-start[1];
-    if(Math.abs(dx)>dp(44)&&Math.abs(dx)>Math.abs(dy)*1.4f){
-     swiped[0]=true;
-     if(v!=nav)v.animate().scaleX(1).scaleY(1).setDuration(0).start();
-     int cur=tabs.indexOf(web);
-     int next=dx>0?cur+1:cur-1;
-     if(next>=0&&next<tabs.size()){
-      select(tabs.get(next));
-      v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+   if(action==MotionEvent.ACTION_MOVE){
+    if(swiped[0])return true;
+    if(tabs.size()>1){
+     float dx=e.getRawX()-start[0],dy=e.getRawY()-start[1];
+     if(Math.abs(dx)>dp(44)&&Math.abs(dx)>Math.abs(dy)*1.4f){
+      swiped[0]=true;
+      v.setPressed(false);
+      if(v!=nav)v.animate().scaleX(1).scaleY(1).setDuration(0).start();
+      int cur=tabs.indexOf(web);
+      int next=dx>0?cur+1:cur-1;
+      if(next>=0&&next<tabs.size()){
+       select(tabs.get(next));
+       v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+      }
+      return true;
      }
-     return true;
     }
     return false;
    }
    if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
     if(v!=nav)v.animate().scaleX(1).scaleY(1).setStartDelay(0).setDuration(motion()?100:0).start();
-    if(swiped[0]){swiped[0]=false;return true;}
+    if(swiped[0]){swiped[0]=false;v.setPressed(false);return true;}
    }
    return false;
   };
@@ -253,16 +275,33 @@ public class Browser extends Activity {
   if(state==null)UpdateJob.permission(this,false);
  }
  protected void onNewIntent(Intent i){super.onNewIntent(i);session.incoming(i);}
+ void openInNewTab(String target){
+  WebView next=newTab();
+  if(next==null)return;
+  select(next);
+  go(target);
+ }
  void handleIntent(Intent i){
   if("io.nodi.browser.UPDATE".equals(i.getAction()))UpdateJob.check(this);
   if(i.getBooleanExtra("files",false))downloads();
   if(i.getBooleanExtra("quickSearch",false)){
-   exitVideo();if(!url(web).isEmpty())select(newTab());
-   EditText field=homeSearch;field.requestFocus();field.post(()->getSystemService(InputMethodManager.class).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
+   exitVideo();
+   if(!url(web).isEmpty()){
+    WebView t=newTab();
+    if(t==null)return;
+    select(t);
+   }
+   EditText field=homeSearch;
+   if(field!=null){
+    field.requestFocus();
+    field.post(()->getSystemService(InputMethodManager.class).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
+   }
   }
   if(Intent.ACTION_VIEW.equals(i.getAction())&&safe(i.getDataString())){
    if(CloudAccount.isGoogleCallback(i.getDataString())){CloudAccount.completeGoogleSignIn(this,i.getDataString());return;}
-   exitVideo();if(!url(web).isEmpty())select(newTab());go(i.getDataString());
+   exitVideo();
+   if(!url(web).isEmpty())openInNewTab(i.getDataString());
+   else go(i.getDataString());
   }
  }
  protected void onSaveInstanceState(Bundle out){
@@ -275,7 +314,21 @@ public class Browser extends Activity {
    if(size.dataSize()<192*1024){out.putBundle("navigation",snapshot);out.putString("activeUrl",web.getUrl());}
   }catch(RuntimeException ignored){}finally{size.recycle();}
  }
+ protected void onResume(){
+  super.onResume();
+  appVisible=true;
+  if(web!=null)web.onResume();
+ }
+ protected void onPause(){
+  appVisible=false;
+  if(web!=null&&!isInPictureInPictureMode())web.onPause();
+  super.onPause();
+ }
  protected void onStop(){session.save();super.onStop();}
+ public void onTrimMemory(int level){
+  super.onTrimMemory(level);
+  if(level>=TRIM_MEMORY_UI_HIDDEN)previews.clear();
+ }
  String url(WebView w){return w.getUrl()!=null?w.getUrl():w.getTag()==null?"":w.getTag().toString();}
  String modeScript(){
   return ";if(typeof window.__nodiMode==='function')window.__nodiMode('"+new String[]{"auto","always","off"}[prefs.getInt("player_mode",1)]+"',"+!motion()+")";
@@ -338,7 +391,7 @@ public class Browser extends Activity {
     boolean protectedVideo="nodi:protected".equals(message);
     if("nodi:blob-download".equals(message)){
      result.cancel();
-     if(v==web&&u!=null&&u.startsWith("data:"))v.post(()->saveDataUrl(u,null));
+     if(v==web&&u!=null&&u.startsWith("data:")&&u.length()<=36000000)v.post(()->saveDataUrl(u,null));
      return true;
     }
     if(!candidates&&!protectedVideo&&!"nodi:download-video".equals(message))return false;
@@ -436,7 +489,23 @@ public class Browser extends Activity {
    if(MediaLinks.secure(u))offer(u,null,null,-1,null);else toast("Enter a valid HTTPS file link");
   }).setNegativeButton("Cancel",null).show();
  }
- protected void onDestroy(){if(intro!=null)intro.stop();session.destroy();extras.cancelFiles();clock.removeCallbacksAndMessages(null);frame.removeAllViews();for(WebView w:tabs)w.destroy();super.onDestroy();}
+ protected void onDestroy(){
+  appVisible=false;
+  if(intro!=null)intro.stop();
+  session.destroy();
+  extras.cancelFiles();
+  clock.removeCallbacksAndMessages(null);
+  for(Dialog d:new ArrayList<>(openDialogs)){
+   try{if(d!=null&&d.isShowing())d.dismiss();}catch(Exception ignored){}
+  }
+  openDialogs.clear();
+  activePanel=null;
+  library=null;
+  previews.clear();
+  frame.removeAllViews();
+  for(WebView w:tabs)w.destroy();
+  super.onDestroy();
+ }
  void injectVisitedStyle(WebView v){
   v.evaluateJavascript("(function(){if(document.getElementById('__nodi_visited'))return;var s=document.createElement('style');s.id='__nodi_visited';s.textContent='a:visited,a[data-nodi-visited=\"1\"]{background-color:rgba(161,227,207,0.18)!important;border-radius:3px!important;}';(document.head||document.documentElement).appendChild(s);})()",null);
  }
@@ -571,7 +640,7 @@ public class Browser extends Activity {
    labels.add("Open in new tab");actions.add(()->{
     WebView bg=newTab();
     if(bg!=null){
-     bg.setTag(link);bg.loadUrl(link);remember("history",link);
+     bg.setTag(link);bg.loadUrl(link);bg.onPause();remember("history",link);
      markLinkVisited(web,link);
      toast("Opened in background tab");
     }
@@ -586,7 +655,7 @@ public class Browser extends Activity {
    labels.add("Download link");actions.add(()->offer(link,null,null,-1,null));
   }
   if(image!=null){
-   labels.add("View image");actions.add(()->{select(newTab());go(image);});
+   labels.add("View image");actions.add(()->openInNewTab(image));
    labels.add("Save image");actions.add(()->offer(image,null,null,-1,null));
    labels.add("Copy image link");actions.add(()->{
     getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Image",image));toast("Copied");
@@ -598,6 +667,24 @@ public class Browser extends Activity {
  }
  void tabList(){new TabPanel(this);}
  String temporaryClosed;
+ void closeAllTabs(){
+  String lastSafe=null;
+  for(WebView t:tabs){
+   String link=url(t);
+   if(safe(link)&&!MediaLinks.transientUrl(link))lastSafe=link;
+  }
+  if(prefs.getBoolean("saveHistory",true)&&lastSafe!=null){
+   temporaryClosed=null;
+   prefs.edit().putString("closed",lastSafe).apply();
+  }
+  ArrayList<WebView> old=new ArrayList<>(tabs);
+  tabs.clear();
+  previews.clear();
+  frame.removeAllViews();
+  web=null;
+  select(newTab());
+  for(WebView t:old)try{t.destroy();}catch(Exception ignored){}
+ }
  void closeTab(WebView target){
   int i=tabs.indexOf(target);if(i<0)return;
   String link=url(target);
@@ -676,7 +763,9 @@ public class Browser extends Activity {
   }});
   ListView list=new ListView(this);list.setItemsCanFocus(true);list.setAdapter(adapter);list.setBackground(bg(panel,18));list.setDivider(new InsetDrawable(new ColorDrawable(0xff3b3e43),dp(56),0,dp(14),0));list.setDividerHeight(1);
   LinearLayout l=box(false);l.setPadding(dp(12),dp(10),dp(12),dp(10));
-  line(l,label(key.equals("marks")?"Bookmarks":key.equals("later")?"Watch later":"History",19,ink));
+  LinearLayout head=box(true);
+  cell(head,label(key.equals("marks")?"Bookmarks":key.equals("later")?"Watch later":"History",19,ink));
+  l.addView(head);
   q.setCompoundDrawables(icon("search",16,muted),null,null,null);q.setCompoundDrawablePadding(dp(8));line(l,q);
   if(key.equals("marks")){
    Button folders=btn("All folders",()->{});
@@ -691,10 +780,10 @@ public class Browser extends Activity {
   }
 
   TextView empty=label("No matching links",14,muted);l.addView(empty);list.setEmptyView(empty);l.addView(list);
-  Dialog d=sheet(l);d.getWindow().setBackgroundDrawable(bg(base,22));list.setOnItemClickListener((v,x,i,id)->{d.dismiss();go(adapter.getItem(i));});
+  Dialog d=sheet(l);head.addView(glyph("close","Close",d::dismiss));d.getWindow().setBackgroundDrawable(bg(base,22));list.setOnItemClickListener((v,x,i,id)->{d.dismiss();go(adapter.getItem(i));});
   list.setOnItemLongClickListener((v,x,i,id)->{
    String link=adapter.getItem(i);choose("Saved link",key.equals("marks")?new String[]{"Open in new tab","Copy","Remove","Edit bookmark"}:new String[]{"Open in new tab","Copy","Remove"},n->{
-    if(n==0){d.dismiss();select(newTab());go(link);}
+    if(n==0){d.dismiss();openInNewTab(link);}
     if(n==1)getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("URL",link));
     if(n==3){
      EditText field=input("https://…");field.setInputType(17);field.setText(link);field.setSelectAllOnFocus(true);
@@ -732,6 +821,7 @@ public class Browser extends Activity {
   return present(new Dialog(this),v);
  }
  Dialog present(Dialog d,View v){
+  registerDialog(d);
   d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(v);
   Window win=d.getWindow();win.setBackgroundDrawable(bg(base,22));win.setWindowAnimations(motion()?getResources().getIdentifier("Slide","style",getPackageName()):0);win.setGravity(Gravity.BOTTOM);
   win.setDimAmount(.48f);win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);d.show();win.setLayout(Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(16)),-2);
@@ -813,7 +903,9 @@ public class Browser extends Activity {
  void reopen(){
   String u=temporaryClosed!=null?temporaryClosed:prefs.getString("closed","");
   if(!safe(u)){toast("No closed tab");return;}
-  temporaryClosed=null;prefs.edit().remove("closed").apply();select(newTab());go(u);
+  WebView next=newTab();
+  if(next==null)return;
+  temporaryClosed=null;prefs.edit().remove("closed").apply();select(next);go(u);
  }
  void copyPage(){
   getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Page URL",url(web)));toast("Copied");
@@ -853,26 +945,34 @@ public class Browser extends Activity {
   boolean detected=Playlist.matches(u)||mime!=null&&mime.split(";")[0].trim().toLowerCase(Locale.ROOT).endsWith("mpegurl");
   offer(u,cd,mime,len,title,detected);
  }
+ static final java.util.concurrent.ExecutorService dataSaveWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
  void saveDataUrl(String dataUrl,String cd){
+  if(dataUrl==null||dataUrl.length()>36000000){toast("File too large for inline download");return;}
   int comma=dataUrl.indexOf(',');
   if(comma<5){toast("Invalid file data");return;}
   String meta=dataUrl.substring(5,comma);
   boolean b64=meta.endsWith(";base64");
-  String mime=meta.replace(";base64","").split(";")[0].trim();
-  if(mime.isEmpty())mime="application/octet-stream";
+  String rawMime=meta.replace(";base64","").split(";")[0].trim();
+  final String mime=rawMime.isEmpty()?"application/octet-stream":rawMime;
   String name=Filespec.name("https://local/download",cd,mime,"download");
   String payload=dataUrl.substring(comma+1);
-  Task t=new Task(this,"",name,mime,url(web));
-  t.status="Saving";t.running=true;tasks.add(0,t);
-  new Thread(()->{
-   try{
-    byte[] bytes=b64?android.util.Base64.decode(payload,android.util.Base64.DEFAULT):Uri.decode(payload).getBytes("UTF-8");
-    try(java.io.FileOutputStream out=new java.io.FileOutputStream(t.part)){out.write(bytes);}
-    t.done=t.total=bytes.length;
-    Transfers.publish(this,t);t.part.delete();t.status="Completed";
-   }catch(Exception e){t.status="Failed to save";t.part.delete();}
-   runOnUiThread(()->{t.running=false;if(!t.uri.isEmpty())t.save();else tasks.remove(t);toast(t.status);});
-  }).start();
+  new Prompt.Builder(this).setTitle("Save file?")
+   .setMessage("Save "+name+" to Downloads?")
+   .setNegativeButton("Cancel",null)
+   .setPositiveButton("Download",(dlg,w)->{
+    Task t=new Task(this,"",name,mime,url(web));
+    t.status="Saving";t.running=true;tasks.add(0,t);
+    dataSaveWorker.execute(()->{
+     try{
+      byte[] bytes=b64?android.util.Base64.decode(payload,android.util.Base64.DEFAULT):Uri.decode(payload).getBytes("UTF-8");
+      if(bytes.length>26214400)throw new IOException("Too large");
+      try(java.io.FileOutputStream out=new java.io.FileOutputStream(t.part)){out.write(bytes);}
+      t.done=t.total=bytes.length;
+      Transfers.publish(this,t);t.part.delete();t.status="Completed";
+     }catch(Exception e){t.status="Failed to save";t.part.delete();}
+     runOnUiThread(()->{t.running=false;if(!t.uri.isEmpty())t.save();else tasks.remove(t);if(!isDestroyed())toast(t.status);});
+    });
+   }).show();
  }
  void offer(String u,String cd,String mime,long len,String title,boolean hls){
   if(!safe(u)){toast("Open a direct web link first");return;}
@@ -969,26 +1069,37 @@ public class Browser extends Activity {
   LinearLayout l=box(false),head=box(true);l.setPadding(dp(12),dp(8),dp(12),dp(12));
   boolean compact=getResources().getConfiguration().screenHeightDp<500||largeText();
   LinearLayout body=box(false);
-  TextView heading=label("Downloads",18,ink);heading.setPadding(dp(4),0,0,0);
+  TextView heading=label("Downloads",17,ink);heading.setSingleLine();heading.setEllipsize(android.text.TextUtils.TruncateAt.END);heading.setPadding(dp(2),0,dp(4),0);
   if(largeText()&&getResources().getConfiguration().screenWidthDp<450){
    body.addView(heading);head.setGravity(Gravity.END);
   }else cell(head,heading);
-  head.addView(glyph("plus","Download from URL",this::manualDownload));head.addView(glyph("settings","Settings",this::settings));
-  head.addView(glyph("menu","Download actions",()->choose("Downloads",new String[]{"Pause all","Resume paused","Watch later","Clear completed records"},action->{
+  ImageButton btnAdd=glyph("plus","Download from URL",this::manualDownload);
+  ImageButton btnSet=glyph("settings","Settings",()->{
+   if(library!=null&&library.isShowing())library.dismiss();
+   new SettingsPanel(this,true);
+  });
+  ImageButton btnMore=glyph("menu","Download actions",()->choose("Downloads",new String[]{"Pause all","Resume paused","Watch later","Clear completed records"},action->{
    if(action==0)for(Task t:tasks){
     if(t.uri.isEmpty()&&!t.status.equals("Saving")&&(t.running||t.status.equals("Queued"))){
      t.pause=true;t.status=t.running?"Pausing":"Paused";t.save();
     }
    }
    if(action==1)for(Task t:tasks)if(!t.running&&t.status.startsWith("Paused"))start(this,t);
-   if(action==2)links("later");
+   if(action==2){if(library!=null&&library.isShowing())library.dismiss();links("later");}
    if(action==3)new Prompt.Builder(this).setTitle("Clear downloads?").setMessage("Remove completed records? Saved files will stay in Downloads.")
     .setPositiveButton("Clear",(dlg,index)->{
      for(Task t:new ArrayList<>(tasks))if(!t.running&&!t.deleting&&!t.uri.isEmpty()){
       tasks.remove(t);prefs.edit().remove("job"+t.id).apply();
      }
     }).setNegativeButton("Cancel",null).show();
-  })));body.addView(head);
+  }));
+  ImageButton closeDl=glyph("close","Close",()->{if(library!=null)library.dismiss();});
+  for(ImageButton hb:new ImageButton[]{btnAdd,btnSet,btnMore,closeDl}){
+   hb.setMinimumWidth(dp(44));
+   hb.setPadding(dp(7),dp(9),dp(7),dp(9));
+   head.addView(hb);
+  }
+  body.addView(head);
   EditText filter=input("Search files");line(body,filter);
   LinearLayout filters=box(true);filters.setBaselineAligned(false);line(body,filters);
   String[] groups={"All","Active","Saved","Videos","Audio","Images","Archives","Documents"};
@@ -1015,6 +1126,7 @@ public class Browser extends Activity {
    final Map<Task,Runnable> progressUpdates=new HashMap<>();
    public void run(){
    if(!d.isShowing()||isFinishing())return;
+   if(!appVisible){clock.postDelayed(this,5000);return;}
    String q=filter.getText().toString().toLowerCase(Locale.ROOT);
    StringBuilder state=new StringBuilder(q).append('/').append(mode[0]).append('/').append(selection.revision);
    for(Task t:tasks)state.append(t.id).append(t.uri).append(t.type).append(t.deleting).append(t.status).append(t.name).append(t.total>0).append(t.running).append(t.cancel);
@@ -1095,7 +1207,7 @@ public class Browser extends Activity {
    .setMessage("The server did not provide this file. Play the video again on the original page and select a current source, or paste a new HTTPS download link. Partial data will not be mixed with the new file.")
    .setNegativeButton("Cancel",null).setNeutralButton("Enter link",(d,i)->manualDownload());
   if(page)dialog.setPositiveButton("Open source page",(d,i)->{
-   if(library!=null)library.dismiss();select(newTab());go(t.page);
+   if(library!=null)library.dismiss();openInNewTab(t.page);
   });
   dialog.show();
  }

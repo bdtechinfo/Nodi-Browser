@@ -20,7 +20,11 @@ try {
   $null=[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,(Join-Path $PSScriptRoot $name),$name)
  }
 }finally{$archive.Dispose()}
-& "$PSScriptRoot\Sign-Update.ps1" -Archive $zip
+if ($PSVersionTable.PSVersion.Major -ge 7) {
+ & "$PSScriptRoot\Sign-Update.ps1" -Archive $zip
+} else {
+ & "$PSScriptRoot\Sign-Update-Jdk.ps1" -ProtectedKeyPath (Join-Path $PSScriptRoot '..\History\NodiDM-Signing\windows-key.dpapi') -InputZip $zip -OutputSig "$zip.sig"
+}
 $sig=[IO.File]::ReadAllBytes("$zip.sig")
 if($sig.Length -ne 384){throw "Invalid signature size"}
 $rsa=[Security.Cryptography.RSACryptoServiceProvider]::new()

@@ -23,4 +23,8 @@
   <item name="android:windowEnterAnimation">@anim/rise</item>
   <item name="android:windowExitAnimation">@anim/fall</item>
  </style>
+ <style name="PanelSlide">
+  <item name="android:windowEnterAnimation">@anim/panel_in</item>
+  <item name="android:windowExitAnimation">@anim/panel_out</item>
+ </style>
 </resources>

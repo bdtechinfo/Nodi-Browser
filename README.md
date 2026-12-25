@@ -6,12 +6,12 @@
 
 **Android ব্রাউজার · Windows ডাউনলোড ম্যানেজার · Firefox, Chrome ও Edge এক্সটেনশন**
 
-[![Release](https://img.shields.io/badge/Release-v0.38-448A7A?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/tag/android-v0.38)
-[![Android](https://img.shields.io/badge/Android-10%2B-35645D?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.38/Nodi-Browser-0.38.apk)
-[![Windows](https://img.shields.io/badge/Windows-NodiDM-435E80?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.38/NodiDM-Windows-0.38.zip)
-[![Firefox](https://img.shields.io/badge/Firefox-142%2B-735889?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.38/NodiDM-Firefox-0.38.zip)
+[![Release](https://img.shields.io/badge/Release-v0.40-448A7A?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/tag/android-v0.40)
+[![Android](https://img.shields.io/badge/Android-10%2B-35645D?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.40/Nodi-Browser-0.40.apk)
+[![Windows](https://img.shields.io/badge/Windows-NodiDM-435E80?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.40/NodiDM-Windows-0.40.zip)
+[![Firefox](https://img.shields.io/badge/Firefox-142%2B-735889?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.40/NodiDM-Firefox-0.40.zip)
 
-[সব রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases) · [পরীক্ষার ফল](TESTS-0.38.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)
+[সব রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases) · [পরীক্ষার ফল](TESTS-0.40.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)
 
 </div>
 
@@ -19,11 +19,11 @@
 
 | পণ্য | কাজ | ডাউনলোড |
 |:--|:--|:--|
-| **Nodi Browser** | মোবাইলে ব্রাউজিং, ভিডিও, ফাইল ও ক্লাউড ব্যাকআপ | [APK](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.38/Nodi-Browser-0.38.apk) |
-| **NodiDM Windows** | ডেস্কটপে ফাইলের কিউ, বিরতি, গতি ও পুনরুদ্ধার | [Windows ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.38/NodiDM-Windows-0.38.zip) |
-| **NodiDM Firefox** | পৃষ্ঠার ভিডিও থেকে ফোন বা পিসিতে ডাউনলোড পাঠান | [Firefox ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.38/NodiDM-Firefox-0.38.zip) |
-| **NodiDM Chrome** | Windows-এ ভিডিও পাঠান | [Chrome ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.38/NodiDM-Chrome-0.38.zip) |
-| **NodiDM Edge** | Windows-এ ভিডিও পাঠান | [Edge ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.38/NodiDM-Edge-0.38.zip) |
+| **Nodi Browser** | মোবাইলে ব্রাউজিং, ভিডিও, ফাইল ও ক্লাউড ব্যাকআপ | [APK](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.40/Nodi-Browser-0.40.apk) |
+| **NodiDM Windows** | ডেস্কটপে ৮-সেগমেন্ট ডাউনলোড, ৩-ট্যাব পপআপ, বিরতি ও পুনরুদ্ধার | [Windows ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.40/NodiDM-Windows-0.40.zip) |
+| **NodiDM Firefox** | পৃষ্ঠার ভিডিও থেকে ফোন বা পিসিতে ডাউনলোড পাঠান | [Firefox ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.40/NodiDM-Firefox-0.40.zip) |
+| **NodiDM Chrome** | Windows-এ ভিডিও পাঠান | [Chrome ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.40/NodiDM-Chrome-0.40.zip) |
+| **NodiDM Edge** | Windows-এ ভিডিও পাঠান | [Edge ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.40/NodiDM-Edge-0.40.zip) |
 
 **০.৩৭ থেকে আপডেট** — একবার উপরের APK ইনস্টল করুন এবং Windows অ্যাপ বন্ধ করে নতুন ZIP থেকে দুটি EXE প্রতিস্থাপন করুন। ০.৩৮ থেকে প্রতিটি অ্যাপ নিজের রিলিজ খুঁজবে।
 
@@ -68,4 +68,4 @@ Windows ZIP খুলে `build/NodiDM.exe` চালান। .NET Framework 4.
 
 শুধু অনুমোদিত মিডিয়া ব্যবহার করুন। DRM, এনক্রিপ্টেড বা লাইভ স্ট্রিম এবং লগইননির্ভর উৎসে সীমাবদ্ধতা আছে। Windows এক্সটেনশনে সরাসরি HTTPS মিডিয়া সমর্থিত। HLS/DASH-এর জন্য Android ব্যবহার করুন। আন্তঃডিভাইস সংযোগ ও Pro সাবস্ক্রিপশন পরিকল্পনায় আছে।
 
-ছবিগুলো Android সিমুলেশন, Windows ফর্ম ও পরীক্ষামূলক Firefox পপআপ থেকে নেওয়া। [পারফরম্যান্স ও পরীক্ষা](TESTS-0.38.md) · [বিল্ড](DEVELOPMENT.md) · [পরিবর্তন](CHANGELOG.md) · [লাইসেন্স](LICENSE)
+ছবিগুলো Android সিমুলেশন, Windows ফর্ম ও পরীক্ষামূলক Firefox পপআপ থেকে নেওয়া। [পারফরম্যান্স ও পরীক্ষা](TESTS-0.40.md) · [বিল্ড](DEVELOPMENT.md) · [পরিবর্তন](CHANGELOG.md) · [লাইসেন্স](LICENSE)

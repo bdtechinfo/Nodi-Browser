@@ -64,6 +64,7 @@ final class VideoPanel {
  void refresh(){
   if(!dialog.isShowing()||b.isDestroyed()||b.isFinishing())return;
   if(owner!=b.web){dialog.dismiss();return;}
+  if(!b.appVisible){b.clock.postDelayed(poll,1500);return;}
   owner.evaluateJavascript("typeof window.__nodiState==='function' && window.__nodiState()",raw->{
    if(!dialog.isShowing()||b.isDestroyed())return;
    if(!dragging)render(raw);

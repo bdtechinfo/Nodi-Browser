@@ -7,7 +7,7 @@ var browser = chrome;
   if (browser.extension?.inIncognitoContext || globalThis.__nodidm025) return;
   globalThis.__nodidm025 = true;
   for(const old of document.querySelectorAll('html > div[data-nodidm-overlay], [data-nodidm-overlay]')){
-    if(old.dataset.nodidmOverlay!=='0.38')old.remove();
+    if(old.dataset.nodidmOverlay!=='0.40')old.remove();
   }
   const direct = /^video\//.test(document.contentType);
   const MAJOR_RE = /^https?:\/\/(www\.|m\.|web\.|player\.|mobile\.|clips\.)?(facebook\.com|fb\.watch|tiktok\.com|vimeo\.com|dailymotion\.com|twitch\.tv|twitter\.com|x\.com)\//i;
@@ -28,7 +28,7 @@ var browser = chrome;
   let environment;
 
   const host = document.createElement('div');
-  host.dataset.nodidmOverlay='0.38';
+  host.dataset.nodidmOverlay='0.40';
   host.style.cssText='all:initial;position:fixed!important;z-index:2147483646!important;pointer-events:none!important;display:block!important;width:max-content!important;height:auto!important;margin:0!important;padding:0!important;inset:auto!important';
   const root = host.attachShadow({mode:'closed'});
   const element=(tag,parent,label='')=>{const n=document.createElement(tag);n.textContent=label;parent.append(n);return n};
@@ -40,7 +40,7 @@ var browser = chrome;
     button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ffbf42;outline-offset:-3px}
     button:active,a:active{opacity:.76}
     #badge{padding:0;position:relative;width:44px;height:44px;background:transparent}
-    #badge img{width:38px;height:38px;border-radius:12px;border:2px solid rgba(105,229,189,.78);box-shadow:0 3px 10px #0008;display:block;background:#1B3646}
+    #badge img{width:38px;height:38px;border-radius:12px;border:1.5px solid rgba(161,227,207,.82);box-shadow:0 3px 10px #0008;display:block;background:#343A3F}
     aside{width:min(296px,94vw);max-height:min(82vh,420px);overflow:auto;overscroll-behavior:contain;background:#fff;border-radius:16px;box-shadow:0 4px 22px #0005;padding:0 10px 8px}
     header,footer{display:flex;align-items:center;justify-content:space-between;gap:5px}
     header strong{font-size:15px;font-weight:750;padding-left:4px}
@@ -53,7 +53,9 @@ var browser = chrome;
     #qlist{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
     .qrow{justify-content:space-between;background:#eef7f4;color:#0e332c;padding:0 12px;border-radius:11px;min-height:44px;gap:8px;width:100%}
     .qrow span{font-weight:700;text-align:left}
-    .qrow em{font-style:normal;font-size:12px;font-weight:600;opacity:.88;white-space:nowrap}
+    .qrow em{font-style:normal;font-size:12px;font-weight:600;opacity:.88;text-align:right;overflow-wrap:anywhere}
+    .qrow span{overflow-wrap:anywhere;min-width:0}
+    .qrow:hover{filter:brightness(.95)}
     #hide{min-height:36px;margin:auto;color:#47625b}
     @media(prefers-color-scheme:dark){section{color:#ebfffb}aside{background:#142725}#dl{background:#71e6bf;color:#092e26}.qrow{background:#1e3834;color:#e7fff9}#hide{color:#bfd6ce}}
   `);
@@ -106,7 +108,7 @@ var browser = chrome;
   async function sendToPc(payload){
     message.textContent='Sending to NodiDM Desktop…';
     try{
-      const r=await browser.runtime.sendMessage({kind:'nodidm-pc-download',...payload});
+      const r=await browser.runtime.sendMessage({kind:'nodidm-pc-download',pageUrl:location.href,referer:location.href,...payload});
       if(r?.ok){
         message.textContent='✓ Sent to NodiDM Desktop!';
       }else{
@@ -122,10 +124,6 @@ var browser = chrome;
       if(!e.isTrusted||!valid(targetUrl)){e.preventDefault();return}
       if(!isAndroid){
         e.preventDefault();
-        if(/\.(m3u8|mpd)(?:$|[?#])/i.test(targetUrl)){
-          message.textContent='Choose a direct video file on Windows. Streams are available in Nodi Browser for Android.';
-          return;
-        }
         sendToPc(pcPayload);
         return;
       }
@@ -189,6 +187,22 @@ var browser = chrome;
     return null;
   }
 
+  function durationText(){
+    if(!Number.isFinite(active?.duration)||active.duration<=0)return '';
+    const seconds=Math.round(active.duration);
+    const time=[Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+    return seconds>=3600?Math.floor(seconds/3600)+':'+time:time;
+  }
+  function directRows(urls){
+    const sources=Array.from(active?.querySelectorAll('source[src]')||[]);
+    return urls.map(url=>{
+      const source=sources.find(s=>s.src===url);
+      const label=[source?.dataset.quality,source?.getAttribute('label'),source?.getAttribute('res'),new URL(url).pathname].join(' ');
+      const height=url===active?.currentSrc&&active.videoHeight||Number(label.match(/(?:^|[^\d])(\d{3,4})p(?:\b|_)/i)?.[1])||Number(source?.dataset.height)||0;
+      const format=hints.get(url)?.format||new URL(url).pathname.split('.').pop().toUpperCase();
+      return {url,format,quality:height?height+'p':mediaTitle(url),bytes:hints.get(url)?.bytes||0,trackParam:false};
+    });
+  }
   function renderQualityRows(targetUrl,title,items){
     qlist.replaceChildren();
     qlist.hidden=false;
@@ -201,7 +215,21 @@ var browser = chrome;
         ? ('nodidm://download/v1?url='+encodeURIComponent(rowUrl)+(item.trackParam===false?'':'&track='+encodeURIComponent(item.id))+'&title='+encodeURIComponent((title||'video').slice(0,120)))
         : '#nodidm-pc';
       element('span',rowLink,(isAud?'🎵 ':'🎬 ')+item.quality);
-      element('em',rowLink,item.format+(item.bytes>0?' · '+(item.format.startsWith('HLS')?'≈ ':'')+fmtSize(item.bytes):''));
+      const meta=element('em',rowLink);
+      const updateMeta=bytes=>{
+        meta.textContent=[item.format,(bytes&&item.format.startsWith('HLS')?'≈ ':'')+fmtSize(bytes),durationText()].filter(Boolean).join(' · ');
+        if(rowLink.isConnected)position();
+      };
+      updateMeta(item.bytes);
+      if(!item.bytes&&!item.format.startsWith('HLS')&&!isAndroid){
+        browser.runtime.sendMessage({kind:'nodidm-pc-probe',url:rowUrl,pageUrl:location.href,referer:location.href}).then(result=>{
+          if(!rowLink.isConnected||detail.hidden)return;
+          if(result?.offline)message.textContent='Open NodiDM on your computer.';
+          if(result?.ok)updateMeta(Number(result.data?.formats?.[0]?.size)||0);
+        }).catch(()=>{});
+      }else if(!item.bytes&&isAndroid&&valid(rowUrl)&&new URL(rowUrl).origin===location.origin){
+        readLength(rowUrl).then(updateMeta);
+      }
       bindAction(rowLink,rowUrl,{
         url:rowUrl,
         filename:safeFile(title,isAud?'m4a':'mp4'),
@@ -312,13 +340,7 @@ var browser = chrome;
     choices.hidden=choices.options.length<2;
     const url=choices.value;
     const ok=valid(url), hint=hints.get(url);
-    if(!isAndroid && (/\.(m3u8|mpd)(?:$|[?#])/i.test(url)||['HLS','DASH'].includes(hint?.format))){
-      info.textContent=mediaTitle(url);
-      actions.hidden=true;
-      message.textContent='Windows supports direct video files. Open this stream in Nodi Browser for Android.';
-      return;
-    }
-    if(!isAndroid && (!ok || /\.(m3u8|mpd)(?:$|\?)/i.test(url) || ['HLS','DASH'].includes(hint?.format)) && (ok || MAJOR_RE.test(location.href))){
+    if(!isAndroid && (!ok || /\.(m3u8|mpd)(?:$|[?#])/i.test(url) || ['HLS','DASH'].includes(hint?.format)) && (ok || MAJOR_RE.test(location.href))){
       const probeTarget=ok?url:location.href;
       const cached=pcProbed.get(probeTarget);
       if(cached?.expires>Date.now()){
@@ -328,21 +350,36 @@ var browser = chrome;
         message.textContent='Click any quality to download in NodiDM PC.';
         return;
       }
-      info.textContent=(document.title||'Video').trim();
-      link.hidden=!ok;actions.hidden=false;
+      info.textContent=(ok?mediaTitle(url):(document.title||'Video')).trim();
+      link.hidden=!ok;actions.hidden=!ok;
       if(ok){
         link.href='#nodidm-pc';
         bindAction(link,url,{url,filename:safeFile(mediaTitle(url),hint?.format||'mp4'),formatId:'',totalBytes:hint?.bytes||0,sizeEstimated:false});
       }
       maybeProbeOnPc(probeTarget).then(probed=>{
-        if(probed&&stillOpen()){
-          choices.hidden=true;link.hidden=true;
+        if(!stillOpen())return;
+        if(probed){
+          choices.hidden=true;link.hidden=true;actions.hidden=false;
           info.textContent=probed.title;
           renderQualityRows(probeTarget,probed.title,probed.items);
           message.textContent='Click any quality to download in NodiDM PC.';
           position();
+        }else if(/\.(m3u8|mpd)(?:$|[?#])/i.test(url)||['HLS','DASH'].includes(hint?.format)){
+          actions.hidden=true;
+          message.textContent='Stream engine unavailable on PC. Install yt-dlp in NodiDM or open in Nodi Browser for Android.';
+          position();
         }
       });
+      return;
+    }
+    const urls=Array.from(choices.options,o=>o.value).slice(0,12);
+    if(ok&&urls.length&&urls.every(u=>/\.(mp4|m4v|webm|mkv|mov|avi|3gp|ogv|ogg|flv|mpg|mpeg|mp3|m4a)(?:$|[?#])/i.test(u))){
+      choices.hidden=true;
+      link.hidden=true;
+      actions.hidden=false;
+      info.textContent=mediaTitle(url);
+      renderQualityRows(url,info.textContent,directRows(urls));
+      message.textContent=isAndroid?'Tap a file to send to Nodi Browser.':'Click a file to send to NodiDM PC.';
       return;
     }
     const format=hint?.format||(ok?new URL(url).pathname.match(/\.(mp4|webm|mp3|m4a|m3u8|mpd|mkv)$/i)?.[1]?.toUpperCase():'Browser stream')||'Media';
@@ -469,11 +506,11 @@ var browser = chrome;
     const src=best.currentSrc||best.src;
     if(!src&&!best.srcObject&&!best.querySelector('source[src]')){clear();return}
     if (current?.src===src && best===active && current.revision===revision &&
-        current.height===best.videoHeight && document.fullscreenElement===current.full && host.isConnected) {
+        current.height===best.videoHeight && current.duration===best.duration && document.fullscreenElement===current.full && host.isConnected) {
       position();return;
     }
     const urls=valid(src)?[src]:[];
-    if(!src&&!best.srcObject)for(const s of best.querySelectorAll('source[src]')){
+    if(!best.src&&!best.srcObject)for(const s of best.querySelectorAll('source[src]')){
       if(valid(s.src)&&!urls.includes(s.src))urls.push(s.src);
     }
     if(src?.startsWith('blob:')||!urls.length){
@@ -488,10 +525,10 @@ var browser = chrome;
     if(best!==active||current?.src!==src){clear();active=best}
     lastMain=best;
     const ytId=parseYtId(location.href);
-    const key=JSON.stringify([ytId,urls.map(u=>[u,hints.get(u)?.format,hints.get(u)?.filename,hints.get(u)?.bytes]),best.videoHeight,isAndroid]);
-    if(current)Object.assign(current,{revision,height:best.videoHeight,full:document.fullscreenElement});
+    const key=JSON.stringify([ytId,urls.map(u=>[u,hints.get(u)?.format,hints.get(u)?.filename,hints.get(u)?.bytes]),best.videoHeight,best.duration,isAndroid]);
+    if(current)Object.assign(current,{revision,height:best.videoHeight,duration:best.duration,full:document.fullscreenElement});
     if(key!==current?.key){
-      current={src,key,revision,height:best.videoHeight,full:document.fullscreenElement};
+      current={src,key,revision,height:best.videoHeight,duration:best.duration,full:document.fullscreenElement};
       const old=choices.value;
       choices.replaceChildren();
       for(const url of urls){
@@ -591,6 +628,7 @@ var browser = chrome;
       dismissed=false;cancelAnimationFrame(frame);update();
       const yt=inspectYouTube();
       reply({
+        duration:durationText(),
         titles:host.isConnected ? Array.from(choices.options,o=>mediaTitle(o.value)):[],
         urls:host.isConnected ? Array.from(choices.options,o=>o.value):[],
         yt:yt&&!yt.error?{watchUrl:yt.watchUrl,title:yt.title,items:yt.items,fallback:!!yt.fallback}:null,

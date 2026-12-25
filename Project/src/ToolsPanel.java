@@ -46,7 +46,8 @@ final class ToolsPanel {
   action("link","Open copied link",b::openCopied);
   dialog.setContentView(root);
   Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
-  w.setWindowAnimations(b.motion()?b.getResources().getIdentifier("Slide","style",b.getPackageName()):0);
+  w.setWindowAnimations(b.panelAnimStyle());
+  b.openFullPanel(dialog);
   dialog.show();w.setLayout(-1,-1);
  }
  void section(String name,int tint){color=tint;group=ListUi.section(b,body,name,tint);}

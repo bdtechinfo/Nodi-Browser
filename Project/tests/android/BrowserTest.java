@@ -501,4 +501,67 @@ public class BrowserTest {
   assertNotNull(dialog("একটি ভিডিও ফাইল"));assertTrue(picker.list.findViewWithTag("hls1").isSelected());
   assertNotNull(picker.list.findViewWithTag("hls0"));picker.dialog.dismiss();
  }
+ View byDesc(View v,String desc){
+  if(desc.equals(String.valueOf(v.getContentDescription())))return v;
+  if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){
+   View hit=byDesc(((ViewGroup)v).getChildAt(i),desc);if(hit!=null)return hit;
+  }
+  return null;
+ }
+ @Test public void menusCloseAndPanelsTransitionCleanly(){
+  Browser b=Robolectric.buildActivity(Browser.class).setup().get();
+  // 1) Tools -> Settings replaces active full panel without stacking
+  ToolsPanel tools=new ToolsPanel(b);
+  assertTrue(tools.dialog.isShowing());
+  SettingsPanel settings=new SettingsPanel(b,false);
+  assertFalse(tools.dialog.isShowing());
+  assertTrue(settings.dialog.isShowing());
+  TabPanel tabs=new TabPanel(b);
+  assertFalse(settings.dialog.isShowing());
+  assertTrue(tabs.dialog.isShowing());
+  assertNotNull(byDesc(tabs.dialog.getWindow().getDecorView(),"Back"));
+  byDesc(tabs.dialog.getWindow().getDecorView(),"Back").performClick();
+  assertFalse(tabs.dialog.isShowing());
+
+  // 2) Downloads, Bookmarks, and Notes all have explicit working Close buttons
+  b.downloads();
+  assertTrue(b.library.isShowing());
+  View closeDl=byDesc(b.library.getWindow().getDecorView(),"Close");
+  assertNotNull(closeDl);
+  closeDl.performClick();
+  assertFalse(b.library.isShowing());
+
+  b.remember("marks","https://example.org/item");
+  b.links("marks");
+  Dialog bm=ShadowDialog.getLatestDialog();
+  assertTrue(bm.isShowing());
+  assertNotNull(byDesc(bm.getWindow().getDecorView(),"Close"));
+  byDesc(bm.getWindow().getDecorView(),"Close").performClick();
+  assertFalse(bm.isShowing());
+
+  b.extras.notes();
+  Dialog notes=ShadowDialog.getLatestDialog();
+  assertTrue(notes.isShowing());
+  assertNotNull(byDesc(notes.getWindow().getDecorView(),"Close"));
+  byDesc(notes.getWindow().getDecorView(),"Close").performClick();
+  assertFalse(notes.isShowing());
+
+  // 3) Google OAuth callback isolation: normal tabs do NOT intercept firebaseapp handler, CloudAccount sheet response is valid HTML
+  String cleanUa=CloudAccount.cleanOAuthUserAgent("Mozilla/5.0 (Linux; Android 15; SM-S928B; wv) AppleWebKit/537.36 Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36");
+  assertFalse(cleanUa.contains("; wv"));
+  assertFalse(cleanUa.contains("Version/4.0"));
+  FilteredClient fc=new FilteredClient(true);
+  android.webkit.WebResourceResponse normalTabResp=fc.shouldInterceptRequest(b.web,new android.webkit.WebResourceRequest(){
+   public android.net.Uri getUrl(){return android.net.Uri.parse("https://nodi-browser.firebaseapp.com/__/auth/handler");}
+   public boolean isForMainFrame(){return true;}
+   public boolean isRedirect(){return false;}
+   public boolean hasGesture(){return false;}
+   public String getMethod(){return "GET";}
+   public java.util.Map<String,String> getRequestHeaders(){return java.util.Collections.emptyMap();}
+  });
+  assertNull(normalTabResp);
+  android.webkit.WebResourceResponse authSheetResp=CloudAccount.callbackResponse();
+  assertNotNull(authSheetResp);
+  assertEquals("text/html",authSheetResp.getMimeType());
+ }
 }

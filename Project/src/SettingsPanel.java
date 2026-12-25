@@ -47,8 +47,10 @@ final class SettingsPanel {
   body.setPadding(dp(16),0,dp(16),dp(24));sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   dialog.setContentView(root);
   Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
-  w.setWindowAnimations(b.motion()?b.getResources().getIdentifier("Slide","style",b.getPackageName()):0);
-  select(downloads?1:0);dialog.show();w.setLayout(-1,-1);
+  w.setWindowAnimations(b.panelAnimStyle());
+  select(downloads?1:0);
+  b.openFullPanel(dialog);
+  dialog.show();w.setLayout(-1,-1);
  }
  void select(int selected){
   if(selected==index)return;
@@ -129,6 +131,10 @@ final class SettingsPanel {
    animator=ValueAnimator.ofFloat(pos,on?1:0);animator.setDuration(175);
    animator.addUpdateListener(a->{pos=(float)a.getAnimatedValue();invalidate();});animator.start();
   }
+  protected void onDetachedFromWindow(){
+   if(animator!=null){animator.cancel();animator=null;}
+   super.onDetachedFromWindow();
+  }
   protected void onDraw(Canvas c){
    float h=getHeight(),w=getWidth(),mid=h/2,x=mid+pos*(w-h);
    paint.setStyle(Paint.Style.FILL);paint.setColor((Integer)ArgbEvaluatorHolder.A.evaluate(pos,0xff5c6069,b.blue));
@@ -174,12 +180,12 @@ final class SettingsPanel {
   section("ACCOUNT & CLOUD",LAVENDER);
   link("shield",CloudAccount.signedIn(b)?CloudAccount.email(b):"Sign in or create account",
    CloudAccount.signedIn(b)?CloudAccount.lastBackupText(b):"Back up bookmarks, history & settings",
-   ()->CloudAccount.open(b,()->{int cur=index;index=-1;select(cur);}));
+   ()->CloudAccount.open(b,()->{int cur=index;if(cur>=0)offset[cur]=sc.getScrollY();index=-1;select(cur);}));
   section("UPDATES",AMBER);
   toggle("bell","Automatic update checks","Check GitHub releases in background","updates",true);
   link("download","Check for updates","GitHub releases · v"+appVersion(),()->UpdateJob.check(b));
-  String ready=UpdateJob.state(b).getString("ready","");
-  if(!ready.isEmpty()&&UpdateFile.apk(b).exists())
+  String ready=UpdateJob.readyVersion(b);
+  if(!ready.isEmpty())
    link("tick","Install downloaded update","Nodi Browser "+ready,()->UpdateJob.install(b));
   TextView info=b.label("Nodi "+appVersion()+"   •   QR by ZXing (Apache 2.0)",12,b.muted);info.setGravity(Gravity.CENTER);info.setPadding(0,dp(20),0,0);body.addView(info);
  }

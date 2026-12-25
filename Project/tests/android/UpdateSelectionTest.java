@@ -90,4 +90,21 @@ public class UpdateSelectionTest {
    } catch(java.io.IOException expected) {}
   } finally { out.delete(); }
  }
+ @Test public void staleReadyApkPurgedAutomatically() throws Exception {
+  android.content.Context ctx=org.robolectric.RuntimeEnvironment.getApplication();
+  java.io.File apk=UpdateFile.apk(ctx);
+  apk.getParentFile().mkdirs();
+  java.nio.file.Files.write(apk.toPath(),"stale-0.27".getBytes("UTF-8"));
+  UpdateJob.state(ctx).edit().putString("ready","0.27").apply();
+  assertEquals("",UpdateJob.readyVersion(ctx));
+  assertFalse(apk.exists());
+  assertEquals("",UpdateJob.state(ctx).getString("ready",""));
+
+  java.nio.file.Files.write(apk.toPath(),"newer-0.99".getBytes("UTF-8"));
+  UpdateJob.state(ctx).edit().putString("ready","0.99").apply();
+  assertEquals("0.99",UpdateJob.readyVersion(ctx));
+  assertTrue(apk.exists());
+  apk.delete();
+  UpdateJob.state(ctx).edit().clear().apply();
+ }
 }

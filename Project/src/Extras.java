@@ -140,9 +140,8 @@ final class Extras {
   String link=b.url(b.web);
   if(!link.startsWith("https://")){b.toast("Open an HTTPS page first");return;}
   new Prompt.Builder(b).setTitle("Translate into বাংলা").setMessage("Send this page URL to Google Translate? Avoid private links.")
-   .setNegativeButton("Cancel",null).setPositiveButton("Translate",(d,i)->{
-    b.select(b.newTab());b.go("https://translate.google.com/translate?sl=auto&tl=bn&u="+Uri.encode(link));
-   }).show();
+   .setNegativeButton("Cancel",null).setPositiveButton("Translate",(d,i)->
+    b.openInNewTab("https://translate.google.com/translate?sl=auto&tl=bn&u="+Uri.encode(link))).show();
  }
  void export(Transfers.Task t){
   copySource=Uri.parse(t.uri);
@@ -169,13 +168,14 @@ final class Extras {
   });
  }
  void notes(){
-  LinearLayout l=b.box(false);l.setPadding(b.dp(10),b.dp(10),b.dp(10),b.dp(10));
-  b.line(l,b.label("Local notes",20,b.ink));
+  LinearLayout l=b.box(false);l.setPadding(b.dp(12),b.dp(10),b.dp(12),b.dp(12));
+  LinearLayout head=b.box(true);b.cell(head,b.label("Local notes",20,b.ink));l.addView(head);
   draft=b.input("Type a note");draft.setSingleLine(false);draft.setMinLines(4);draft.setMaxLines(9);
   draft.setText(prefs.getString("note",""));draft.setSelection(draft.length());
   b.line(l,draft);b.line(l,b.label("Dictation uses your Android speech provider. It may send audio to its service.",12,b.muted));
   LinearLayout actions=b.box(true);b.line(l,actions);
   ScrollView sc=new ScrollView(b);sc.addView(l);Dialog d=b.sheet(sc);
+  head.addView(b.glyph("close","Close",d::dismiss));
   b.cell(actions,b.btn("Dictate",()->launch(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
     .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
     .putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE,true),DICTATE)));

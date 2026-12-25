@@ -86,7 +86,7 @@ public class PrivateWindow extends Activity {
   v.setSaveEnabled(false);v.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
   WebSettings s=v.getSettings();s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setDomStorageEnabled(false);s.setJavaScriptEnabled(true);
-  s.setGeolocationEnabled(false);s.setSupportMultipleWindows(true);
+  s.setGeolocationEnabled(false);s.setSupportMultipleWindows(false);
   v.setWebViewClient(new FilteredClient(filter){
    public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !"https".equals(r.getUrl().getScheme());}
    public void onPageStarted(WebView w,String u,android.graphics.Bitmap icon){if(w!=page)return;
@@ -107,6 +107,8 @@ public class PrivateWindow extends Activity {
   WebView old=page;tabs.remove(old);show(tabs.get(tabs.size()-1));old.destroy();
  }
  public void onBackPressed(){if(page.canGoBack())page.goBack();else close();}
+ protected void onResume(){super.onResume();if(page!=null)page.onResume();}
+ protected void onPause(){if(page!=null)page.onPause();super.onPause();}
  protected void onDestroy(){
   container.removeAllViews();page.clearCache(true);
   for(WebView v:tabs){v.stopLoading();v.clearHistory();v.destroy();}

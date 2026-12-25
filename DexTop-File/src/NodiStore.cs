@@ -12,6 +12,8 @@ sealed class AppSettings {
  public int SpeedLimitIndex=0;
  public bool MinimizeToTray=true;
  public bool AutoCheckUpdates=true;
+ public bool ShowProgressPopup=true;
+ public bool AutoClosePopupOnComplete=false;
 
  static string SettingsPath{
   get{return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NodiDM","settings.json");}
@@ -98,7 +100,7 @@ sealed class NodiAccount {
 
   string key=ReadLocalApiKey();
   if(!String.IsNullOrEmpty(key)){
-   ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+   Shared.ConfigureNetwork();
    string endpoint=register?"signUp":"signInWithPassword";
    string url="https://identitytoolkit.googleapis.com/v1/accounts:"+endpoint+"?key="+Uri.EscapeDataString(key);
    var js=new JavaScriptSerializer();

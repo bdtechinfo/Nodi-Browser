@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -8,103 +9,227 @@ sealed class NodiWaveIcon : IDisposable {
  [DllImport("user32.dll",SetLastError=true)]
  static extern bool DestroyIcon(IntPtr hIcon);
 
- const int FrameCount=16;
- readonly Icon[] taskbarIdle=new Icon[FrameCount];
- readonly Icon[] taskbarActive=new Icon[FrameCount];
- readonly Icon[] trayIdle=new Icon[FrameCount];
- readonly Icon[] trayActive=new Icon[FrameCount];
+ public const int ActiveFrames=12;
+ readonly Icon taskbarIdle;
+ readonly Icon trayIdle;
+ readonly Icon[] taskbarActive=new Icon[ActiveFrames];
+ readonly Icon[] trayActive=new Icon[ActiveFrames];
  bool disposed;
 
  public NodiWaveIcon(){
-  for(int i=0;i<FrameCount;i++){
-   float phase=(float)(i*(Math.PI*2.0/FrameCount));
-   taskbarIdle[i]=CreateWaveIcon(32,phase,false);
-   taskbarActive[i]=CreateWaveIcon(32,phase,true);
-   trayIdle[i]=CreateWaveIcon(16,phase,false);
-   trayActive[i]=CreateWaveIcon(16,phase,true);
+  int traySz=Math.Max(16,Math.Min(64,SystemInformation.SmallIconSize.Width));
+  int taskSz=Math.Max(32,Math.Min(128,SystemInformation.IconSize.Width));
+  taskbarIdle=CreateWaveIcon(taskSz,0f,false);
+  trayIdle=CreateWaveIcon(traySz,0f,false);
+  for(int i=0;i<ActiveFrames;i++){
+   float phase=(float)(i*(Math.PI*2.0/ActiveFrames));
+   taskbarActive[i]=CreateWaveIcon(taskSz,phase,true);
+   trayActive[i]=CreateWaveIcon(traySz,phase,true);
   }
  }
 
  public Icon GetTaskbarFrame(int frame,bool active){
-  int idx=((frame%FrameCount)+FrameCount)%FrameCount;
-  return active?taskbarActive[idx]:taskbarIdle[idx];
+  if(!active)return taskbarIdle;
+  int idx=((frame%ActiveFrames)+ActiveFrames)%ActiveFrames;
+  return taskbarActive[idx];
  }
 
  public Icon GetTrayFrame(int frame,bool active){
-  int idx=((frame%FrameCount)+FrameCount)%FrameCount;
-  return active?trayActive[idx]:trayIdle[idx];
+  if(!active)return trayIdle;
+  int idx=((frame%ActiveFrames)+ActiveFrames)%ActiveFrames;
+  return trayActive[idx];
+ }
+
+ static GraphicsPath RoundedRect(RectangleF r,float radius){
+  float d=Math.Min(radius*2f,Math.Min(r.Width,r.Height));
+  var p=new GraphicsPath();
+  p.AddArc(r.X,r.Y,d,d,180,90);
+  p.AddArc(r.Right-d,r.Y,d,d,270,90);
+  p.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);
+  p.AddArc(r.X,r.Bottom-d,d,d,90,90);
+  p.CloseFigure();
+  return p;
+ }
+
+ // Exact APK icon renderer (nodi_back.xml + logo.xml S-wave ribbon), optically tuned for 16px..256px
+ public static Bitmap RenderApkBrandBitmap(int targetSize,float phase,bool active){
+  int scale=targetSize<=48?4:2;
+  int sz=targetSize*scale;
+  using(var hi=new Bitmap(sz,sz,PixelFormat.Format32bppArgb)){
+   using(var g=Graphics.FromImage(hi)){
+    g.SmoothingMode=SmoothingMode.HighQuality;
+    g.PixelOffsetMode=PixelOffsetMode.HighQuality;
+    g.CompositingQuality=CompositingQuality.HighQuality;
+    g.Clear(Color.Transparent);
+
+    bool compact=targetSize<=24;
+    float pad=compact?sz*0.025f:sz*0.04f;
+    var badge=new RectangleF(pad,pad,sz-pad*2f,sz-pad*2f);
+    float rad=badge.Width*(compact?0.24f:0.235f);
+
+    using(var badgePath=RoundedRect(badge,rad)){
+     g.SetClip(badgePath);
+
+     // 1) nodi_back.xml vertical gradient (#393E43 -> #384344 -> #303439, deepened slightly at small sizes for contrast)
+     using(var bg=new LinearGradientBrush(badge,
+      compact?Color.FromArgb(44,50,55):Color.FromArgb(57,62,67),
+      compact?Color.FromArgb(34,39,44):Color.FromArgb(48,52,57),90f)){
+      var blend=new ColorBlend(3){
+       Colors=new[]{
+        compact?Color.FromArgb(46,53,58):Color.FromArgb(57,62,67),
+        active?Color.FromArgb(48,68,66):Color.FromArgb(56,67,68),
+        compact?Color.FromArgb(35,40,45):Color.FromArgb(48,52,57)
+       },
+       Positions=new[]{0f,0.52f,1f}
+      };
+      bg.InterpolationColors=blend;
+      g.FillRectangle(bg,badge);
+     }
+
+     // 2) nodi_back.xml lower contour wave lines (subtle at >=32px, skipped at <=20px to keep tray uncluttered)
+     if(targetSize>=24){
+      int lines=targetSize>=48?8:4;
+      for(int i=0;i<lines;i++){
+       float yOff=i*(targetSize>=48?2.25f:3.8f);
+       int alpha=Math.Max(22,88-i*9);
+       using(var wp=new GraphicsPath())
+       using(var pen=new Pen(Color.FromArgb(alpha,163,205,206),Math.Max(1.1f,sz*0.0075f))){
+        // Mapped from 0..108 viewport cropped to 14..94 visible adaptive zone
+        Func<float,float> mx=vx=>badge.X+(vx-10f)/88f*badge.Width;
+        Func<float,float> my=vy=>badge.Y+(vy+yOff-14f)/80f*badge.Height;
+        wp.AddBezier(mx(-1f),my(71f),mx(30f),my(55f),mx(44f),my(84f),mx(68f),my(70f));
+        wp.AddBezier(mx(68f),my(70f),mx(84f),my(61f),mx(96f),my(61f),mx(109f),my(66f));
+        g.DrawPath(pen,wp);
+       }
+      }
+     }
+
+     // 3) logo.xml signature Nodi mint S-wave ribbon:
+     // M24,59 C34,36 44,38 55,48 C65,57 72,59 84,46 C74,70 63,68 52,58 C42,49 35,49 24,59 Z
+     // Optically zoomed so the wave spans ~82% of tray/toolbar icon width!
+     float minV=compact?19.5f:17.0f;
+     float spanV=compact?69.0f:74.0f;
+     float sway=active?(float)Math.Sin(phase)*1.6f:0f;
+     float lift=active?(float)Math.Cos(phase)*1.1f:0f;
+     // Thicken ribbon slightly for 16px..24px tray legibility
+     float thick=compact?2.4f:(targetSize<=32?1.3f:0f);
+
+     Func<float,float,GraphicsPath> buildRibbon=(dy,inflate)=>{
+      Func<float,float> rx=vx=>badge.X+((vx+sway)-minV)/spanV*badge.Width;
+      Func<float,float> ry=vy=>badge.Y+((vy+dy+lift)-minV)/spanV*badge.Height;
+      var p=new GraphicsPath();
+      p.AddBezier(
+       rx(24f),ry(59f),
+       rx(34f),ry(36f-inflate),
+       rx(44f),ry(38f-inflate),
+       rx(55f),ry(48f-inflate*0.55f));
+      p.AddBezier(
+       rx(55f),ry(48f-inflate*0.55f),
+       rx(65f),ry(57f-inflate*0.45f),
+       rx(72f),ry(59f-inflate*0.55f),
+       rx(84f),ry(46f-inflate*0.3f));
+      p.AddBezier(
+       rx(84f),ry(46f-inflate*0.3f),
+       rx(74f),ry(70f+inflate),
+       rx(63f),ry(68f+inflate),
+       rx(52f),ry(58f+inflate*0.55f));
+      p.AddBezier(
+       rx(52f),ry(58f+inflate*0.55f),
+       rx(42f),ry(49f+inflate*0.45f),
+       rx(35f),ry(49f+inflate*0.55f),
+       rx(24f),ry(59f));
+      p.CloseFigure();
+      return p;
+     };
+
+     // Drop shadow (#50090F13 at translateY +4)
+     using(var shadowPath=buildRibbon(3.8f,thick))
+     using(var sb=new SolidBrush(Color.FromArgb(105,9,15,19)))
+      g.FillPath(sb,shadowPath);
+
+     // Mint-teal depth extrude (#448A7A at translateY +2)
+     using(var depthPath=buildRibbon(1.9f,thick))
+     using(var db=new SolidBrush(Color.FromArgb(255,68,138,122)))
+      g.FillPath(db,depthPath);
+
+     // Main luminous mint gradient ribbon (#77C9B4 -> #D5FFF1 -> #78C9B2 -> #A1E3CF -> #E4FFF8)
+     using(var mainPath=buildRibbon(0f,thick)){
+      var bounds=mainPath.GetBounds();
+      if(bounds.Width>1f&&bounds.Height>1f){
+       var p1=new PointF(bounds.Left,bounds.Top);
+       var p2=new PointF(bounds.Right,bounds.Bottom);
+       using(var grad=new LinearGradientBrush(p1,p2,Color.FromArgb(119,201,180),Color.FromArgb(228,255,248))){
+        grad.InterpolationColors=new ColorBlend(5){
+         Colors=new[]{
+          Color.FromArgb(119,201,180),
+          Color.FromArgb(219,255,243),
+          Color.FromArgb(124,205,182),
+          Color.FromArgb(165,231,211),
+          Color.FromArgb(232,255,249)
+         },
+         Positions=new[]{0f,0.28f,0.54f,0.78f,1f}
+        };
+        g.FillPath(grad,mainPath);
+       }
+      }
+     }
+
+     // Top specular highlight (#82FFFFFF)
+     if(!compact){
+      Func<float,float> rx=vx=>badge.X+((vx+sway)-minV)/spanV*badge.Width;
+      Func<float,float> ry=vy=>badge.Y+((vy+lift)-minV)/spanV*badge.Height;
+      using(var rim=new GraphicsPath())
+      using(var rb=new SolidBrush(Color.FromArgb(130,255,255,255))){
+       rim.AddBezier(rx(24f),ry(59f),rx(34f),ry(36f),rx(44f),ry(38f),rx(55f),ry(48f));
+       rim.AddBezier(rx(55f),ry(48f),rx(65f),ry(57f),rx(72f),ry(59f),rx(84f),ry(46f));
+       rim.AddBezier(rx(84f),ry(46f),rx(72f),ry(61f),rx(65f),ry(59f),rx(55f),ry(50f));
+       rim.AddBezier(rx(55f),ry(50f),rx(44f),ry(40f),rx(34f),ry(38f),rx(24f),ry(59f));
+       rim.CloseFigure();
+       g.FillPath(rb,rim);
+      }
+     }
+
+     // Subtle active download indicator pulse dot in top-right corner
+     if(active){
+      float pulse=0.5f+0.5f*(float)Math.Sin(phase*2f);
+      float dotR=Math.Max(sz*0.075f,2.5f);
+      float dx=badge.Right-badge.Width*0.20f;
+      float dy=badge.Top+badge.Height*0.20f;
+      using(var halo=new SolidBrush(Color.FromArgb((int)(65+50*pulse),161,227,207)))
+       g.FillEllipse(halo,dx-dotR*1.45f,dy-dotR*1.45f,dotR*2.9f,dotR*2.9f);
+      using(var dot=new SolidBrush(Color.FromArgb((int)(200+55*pulse),184,255,232)))
+       g.FillEllipse(dot,dx-dotR,dy-dotR,dotR*2f,dotR*2f);
+     }
+
+     g.ResetClip();
+    }
+
+    // Subtle 1px hairline border so dark slate badge separates cleanly on dark trays without overpowering the wave
+    using(var borderPath=RoundedRect(badge,rad))
+    using(var borderPen=new Pen(active?Color.FromArgb(185,161,227,207):Color.FromArgb(compact?95:70,161,227,207),
+     Math.Max(scale*0.75f,sz*(compact?0.038f:0.018f))))
+     g.DrawPath(borderPen,borderPath);
+   }
+
+   var result=new Bitmap(targetSize,targetSize,PixelFormat.Format32bppArgb);
+   using(var g2=Graphics.FromImage(result)){
+    g2.InterpolationMode=InterpolationMode.HighQualityBicubic;
+    g2.SmoothingMode=SmoothingMode.HighQuality;
+    g2.PixelOffsetMode=PixelOffsetMode.HighQuality;
+    g2.CompositingQuality=CompositingQuality.HighQuality;
+    g2.Clear(Color.Transparent);
+    g2.DrawImage(hi,new Rectangle(0,0,targetSize,targetSize),new Rectangle(0,0,sz,sz),GraphicsUnit.Pixel);
+   }
+   return result;
+  }
  }
 
  public static Bitmap RenderWaveBitmap(int size,float phase,bool active){
-  var bmp=new Bitmap(size,size,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-  using(var g=Graphics.FromImage(bmp)){
-   g.SmoothingMode=SmoothingMode.AntiAlias;
-   g.PixelOffsetMode=PixelOffsetMode.HighQuality;
-   g.Clear(Color.Transparent);
-
-   float pad=Math.Max(0.8f,size*0.045f);
-   var rect=new RectangleF(pad,pad,size-pad*2f,size-pad*2f);
-   using(var clip=new GraphicsPath()){
-    clip.AddEllipse(rect);
-    g.SetClip(clip);
-
-    Color topCol=active?Color.FromArgb(20,54,60):Color.FromArgb(24,42,48);
-    Color botCol=active?Color.FromArgb(26,96,88):Color.FromArgb(30,72,70);
-    using(var bg=new LinearGradientBrush(rect,topCol,botCol,135f))
-     g.FillEllipse(bg,rect);
-
-    DrawWaveLayer(g,size,pad,0.57f,0.11f,phase,Color.FromArgb(active?135:105,92,196,174));
-    DrawWaveLayer(g,size,pad,0.66f,0.10f,phase+1.7f,Color.FromArgb(active?235:210,161,227,207));
-
-    int steps=18;
-    var crest=new PointF[steps+1];
-    for(int i=0;i<=steps;i++){
-     float t=i/(float)steps;
-     float x=pad+t*(size-pad*2f);
-     float y=size*0.41f+(float)Math.Sin(t*Math.PI*2.0-phase)*size*0.075f;
-     crest[i]=new PointF(x,y);
-    }
-    using(var pen=new Pen(Color.FromArgb(active?230:185,198,245,231),Math.Max(1.1f,size*0.068f))){
-     pen.StartCap=LineCap.Round;
-     pen.EndCap=LineCap.Round;
-     g.DrawLines(pen,crest);
-    }
-
-    if(active&&size>=16){
-     float dotR=Math.Max(2.0f,size*0.10f);
-     float pulse=0.5f+0.5f*(float)Math.Sin(phase*2f);
-     using(var dotBrush=new SolidBrush(Color.FromArgb((int)(170+85*pulse),180,255,232)))
-      g.FillEllipse(dotBrush,size*0.64f-dotR,size*0.24f-dotR,dotR*2f,dotR*2f);
-    }
-    g.ResetClip();
-   }
-
-   using(var ring=new Pen(Color.FromArgb(active?230:185,161,227,207),Math.Max(1.0f,size*0.055f)))
-    g.DrawEllipse(ring,rect);
-  }
-  return bmp;
- }
-
- static void DrawWaveLayer(Graphics g,int size,float pad,float baseY,float amp,float phase,Color color){
-  int steps=18;
-  var pts=new PointF[steps+3];
-  for(int i=0;i<=steps;i++){
-   float t=i/(float)steps;
-   float x=pad+t*(size-pad*2f);
-   float y=size*baseY+(float)Math.Sin(t*Math.PI*2.0+phase)*size*amp;
-   pts[i]=new PointF(x,y);
-  }
-  pts[steps+1]=new PointF(size,size);
-  pts[steps+2]=new PointF(0,size);
-  using(var path=new GraphicsPath())
-  using(var brush=new SolidBrush(color)){
-   path.AddPolygon(pts);
-   g.FillPath(brush,path);
-  }
+  return RenderApkBrandBitmap(size,phase,active);
  }
 
  static Icon CreateWaveIcon(int size,float phase,bool active){
-  using(var bmp=RenderWaveBitmap(size,phase,active)){
+  using(var bmp=RenderApkBrandBitmap(size,phase,active)){
    IntPtr hIcon=bmp.GetHicon();
    try{
     using(var tmp=Icon.FromHandle(hIcon))
@@ -118,9 +243,9 @@ sealed class NodiWaveIcon : IDisposable {
  public void Dispose(){
   if(disposed)return;
   disposed=true;
-  DisposeArray(taskbarIdle);
+  if(taskbarIdle!=null)taskbarIdle.Dispose();
+  if(trayIdle!=null)trayIdle.Dispose();
   DisposeArray(taskbarActive);
-  DisposeArray(trayIdle);
   DisposeArray(trayActive);
  }
 

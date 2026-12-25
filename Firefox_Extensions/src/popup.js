@@ -79,7 +79,7 @@
     const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password)continue;
     const title=reply?.titles?.[urls.indexOf(url)]||'';
     const short=title||u.pathname.split('/').pop().slice(0,36)||u.hostname;
-    addRow('↓ '+short,u.hostname,'nodidm://download/v1?url='+encodeURIComponent(url)+'&title='+encodeURIComponent(title),{url,filename:title?safeName(title,u.pathname.match(/\.(mp4|webm|mkv|mov|m4a|mp3)$/i)?.[1]||'mp4'):'',formatId:'',totalBytes:0,sizeEstimated:false});
+    addRow('↓ '+short,[u.hostname,reply?.duration].filter(Boolean).join(' · '),'nodidm://download/v1?url='+encodeURIComponent(url)+'&title='+encodeURIComponent(title),{url,filename:title?safeName(title,u.pathname.match(/\.(mp4|webm|mkv|mov|m4a|mp3)$/i)?.[1]||'mp4'):'',formatId:'',totalBytes:0,sizeEstimated:false});
     const copy=document.createElement('button');copy.className='alt';copy.textContent='Copy link';
     copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);copy.textContent='Copied'}catch{const t=document.createElement('textarea');t.value=url;t.readOnly=true;main.append(t);t.select()}};
     main.append(copy)

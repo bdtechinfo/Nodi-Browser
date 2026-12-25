@@ -1,8 +1,10 @@
 {
   "manifest_version": 3,
   "name": "NodiDM Video Downloader",
-  "version": "0.38",
+  "version": "0.40",
   "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
     "48": "icon48.png",
     "96": "icon96.png",
     "128": "icon128.png"
@@ -10,7 +12,11 @@
   "action": {
     "default_title": "NodiDM \u2022 Download",
     "default_popup": "popup.html",
-    "default_icon": "icon48.png"
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png"
+    }
   },
   "description": "NodiDM video downloads for Windows.",
   "incognito": "not_allowed",

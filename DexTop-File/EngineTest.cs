@@ -14,14 +14,14 @@ static class EngineTest {
  static void Main(){
   SegmentEngine.AllowLoopbackForTests=true;
   var rng=new Random(42);
-  byte[] payload=new byte[512*1024+137];
+  byte[] payload=new byte[4*1024*1024+137];
   rng.NextBytes(payload);
   string expectedHash=Sha256(payload);
 
   int port=48192;
   string prefix="http://127.0.0.1:"+port+"/";
   string etag="\"v1-strong\"";
-  bool ignoreRange=false,force416Once=false;
+  bool ignoreRange=false,force416Once=false,omitValidator=false,slowFirstSeg=false;
 
   var listener=new HttpListener();
   listener.Prefixes.Add(prefix);
@@ -41,8 +41,8 @@ static class EngineTest {
       if(force416Once&&range!=null&&range!="bytes=0-0"){
        force416Once=false;ctx.Response.StatusCode=416;ctx.Response.Close();return;
       }
-      ctx.Response.Headers["ETag"]=etag;
-      ctx.Response.ContentType="application/octet-stream";
+      if(!omitValidator)ctx.Response.Headers["ETag"]=etag;
+      ctx.Response.ContentType="video/mp4";
       if(!ignoreRange&&range!=null&&range.StartsWith("bytes=")){
        var parts=range.Substring(6).Split('-');
        long s=long.Parse(parts[0]);
@@ -52,7 +52,18 @@ static class EngineTest {
        ctx.Response.StatusCode=206;
        ctx.Response.Headers["Content-Range"]="bytes "+s+"-"+e+"/"+payload.Length;
        ctx.Response.ContentLength64=len;
-       ctx.Response.OutputStream.Write(payload,(int)s,len);
+       if(slowFirstSeg&&s==0&&len>65536){
+        int pos=0;
+        while(pos<len){
+         int chunk=Math.Min(32768,len-pos);
+         ctx.Response.OutputStream.Write(payload,(int)s+pos,chunk);
+         ctx.Response.OutputStream.Flush();
+         pos+=chunk;
+         Thread.Sleep(25);
+        }
+       }else{
+        ctx.Response.OutputStream.Write(payload,(int)s,len);
+       }
       }else{
        ctx.Response.StatusCode=200;
        ctx.Response.ContentLength64=payload.Length;
@@ -101,7 +112,25 @@ static class EngineTest {
    if(!File.Exists(d5.FileName)||new FileInfo(d5.FileName).Length!=0)throw new Exception("Test 5 (zero-byte) failed");
    Console.WriteLine("PASS 5: Zero-byte file handled cleanly");
 
-   Console.WriteLine("ALL 5 ENGINE ACCEPTANCE TESTS PASSED!");
+   // 6. 206 WITHOUT ETag/Last-Modified still runs multi-segment parallel engine!
+   omitValidator=true;
+   var d6=new Download{Url=new Uri(prefix+"cdn-stream"),FileName=Path.Combine(tmpDir,"no-etag.mp4")};
+   SegmentEngine.Execute(d6);
+   omitValidator=false;
+   if(Sha256File(d6.FileName)!=expectedHash||d6.SegDone==null||d6.SegDone.Length<8)
+    throw new Exception("Test 6 (206 without ETag multi-segment) failed");
+   Console.WriteLine("PASS 6: 8-segment 206 parallel acceleration without ETag ("+d6.SegDone.Length+" segments) + SHA-256 match");
+
+   // 7. Dynamic work-stealing splits slow connection and preserves exact SHA-256
+   slowFirstSeg=true;
+   var d7=new Download{Url=new Uri(prefix+"slow-tail.mp4"),FileName=Path.Combine(tmpDir,"stolen.mp4")};
+   SegmentEngine.Execute(d7);
+   slowFirstSeg=false;
+   if(Sha256File(d7.FileName)!=expectedHash||d7.SegDone==null||d7.SegDone.Length<=8)
+    throw new Exception("Test 7 (dynamic work-stealing) failed: slots="+(d7.SegDone==null?0:d7.SegDone.Length));
+   Console.WriteLine("PASS 7: Dynamic work-stealing split slow segment ("+d7.SegDone.Length+" total slots) + exact SHA-256 match");
+
+   Console.WriteLine("ALL 7 ENGINE ACCEPTANCE TESTS PASSED!");
   }finally{
    cts.Cancel();listener.Stop();
    try{Directory.Delete(tmpDir,true);}catch{}

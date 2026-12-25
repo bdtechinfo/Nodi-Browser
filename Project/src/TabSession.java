@@ -92,6 +92,7 @@ final class TabSession {
  void incoming(Intent i){
   if(waiting||b.intro!=null){
    if(i.getBooleanExtra("quickSearch",false)||i.getBooleanExtra("files",false)||
+      "io.nodi.browser.UPDATE".equals(i.getAction())||
       Intent.ACTION_VIEW.equals(i.getAction()))request=i;
   }else b.handleIntent(i);
  }

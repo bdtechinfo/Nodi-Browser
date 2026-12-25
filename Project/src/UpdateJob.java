@@ -22,6 +22,7 @@ public final class UpdateJob extends JobService {
  static SharedPreferences state(Context c){return c.getSharedPreferences("updates",0);}
  static boolean enabled(Context c){return c.getSharedPreferences("nodi",0).getBoolean("updates",true);}
  static void schedule(Browser b){
+  readyVersion(b);
   JobScheduler jobs=b.getSystemService(JobScheduler.class);
   if(jobs==null)return;
   if(!enabled(b)){
@@ -83,6 +84,22 @@ public final class UpdateJob extends JobService {
   }
   return false;
  }
+ static String readyVersion(Context c){
+  String ready=state(c).getString("ready","");
+  File apk=UpdateFile.apk(c);
+  if(ready.isEmpty())return "";
+  String installed="";
+  try{
+   String v=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;
+   if(v!=null)installed=v;
+  }catch(Exception ignored){}
+  if(!apk.exists()||!newer(ready,installed)){
+   state(c).edit().remove("ready").apply();
+   if(apk.exists())apk.delete();
+   return "";
+  }
+  return ready;
+ }
  static String apkVersion(String tag){
   if(tag.startsWith("android-v"))return tag.substring(9);
   return tag.startsWith("v")?tag.substring(1):"";
@@ -122,7 +139,6 @@ public final class UpdateJob extends JobService {
    for(int j=0;j<assets.length();j++){JSONObject a=assets.optJSONObject(j);if(a!=null&&name.equals(a.optString("name")))found=true;}
    if(!found)continue;
    if(best==null||newer(version,apkVersion(best.getString("tag_name"))))best=data;
-
   }
   return best;
  }
@@ -146,6 +162,7 @@ public final class UpdateJob extends JobService {
    best=select(releases,version,best);
    if(releases.length()<100)return best==null?null:parse(best,version);
   }
+  if(best!=null)return parse(best,version);
   throw new IOException("Too many releases");
  }
 
@@ -160,30 +177,48 @@ public final class UpdateJob extends JobService {
  }
  static void check(Browser b){
   b.toast("Checking GitHub releases…");
+  final Context app=b.getApplicationContext();
+  final java.lang.ref.WeakReference<Browser> ref=new java.lang.ref.WeakReference<>(b);
   worker.execute(()->{
    try{
-    Release r=latest(b);
-    b.runOnUiThread(()->{
-     if(b.isDestroyed()||b.isFinishing())return;
-     if(r==null){b.toast("No newer stable release");return;}
-     new Prompt.Builder(b).setTitle("Nodi Browser "+r.version)
-      .setMessage("Download "+b.size(r.size)+" from GitHub? Android will ask before installation.")
-      .setNegativeButton("Later",null).setPositiveButton("Download",(d,i)->download(b,r)).show();
+    Release r=latest(app);
+    Browser ui=ref.get();
+    if(ui==null)return;
+    ui.runOnUiThread(()->{
+     if(ui.isDestroyed()||ui.isFinishing())return;
+     if(r==null){ui.toast("No newer stable release");return;}
+     new Prompt.Builder(ui).setTitle("Nodi Browser "+r.version)
+      .setMessage("Download "+ui.size(r.size)+" from GitHub? Android will ask before installation.")
+      .setNegativeButton("Later",null).setPositiveButton("Download",(d,i)->download(ui,r)).show();
     });
-   }catch(Exception e){b.runOnUiThread(()->b.toast("Could not verify the latest release. Try again later."));}
+   }catch(Exception e){
+    Browser ui=ref.get();
+    if(ui!=null)ui.runOnUiThread(()->{if(!ui.isDestroyed())ui.toast("Could not verify the latest release. Try again later.");});
+   }
   });
  }
  static void download(Browser b,Release r){
   if(!downloading.compareAndSet(false,true)){b.toast("Update already downloading");return;}
   b.toast("Downloading update…");
+  final Context app=b.getApplicationContext();
+  final java.lang.ref.WeakReference<Browser> ref=new java.lang.ref.WeakReference<>(b);
   worker.execute(()->{
-   File tmp=new File(b.getCacheDir(),"release-part.apk");
+   File tmp=new File(app.getCacheDir(),"release-part.apk");
    try{
-    fetch(r,tmp);verify(b,tmp,r.version);
-    if(!tmp.renameTo(UpdateFile.apk(b)))throw new IOException();
-    state(b).edit().putString("ready",r.version).apply();
-    b.runOnUiThread(()->{if(!b.isFinishing()&&!b.isDestroyed()&&b.hasWindowFocus())install(b);else b.toast("Update ready in Settings");});
-   }catch(Exception e){b.runOnUiThread(()->b.toast("Update download or verification failed"));}
+    fetch(r,tmp);verify(app,tmp,r.version);
+    File dest=UpdateFile.apk(app);
+    if(dest.exists())dest.delete();
+    if(!tmp.renameTo(dest))throw new IOException();
+    state(app).edit().putString("ready",r.version).apply();
+    Browser ui=ref.get();
+    if(ui!=null)ui.runOnUiThread(()->{
+     if(!ui.isFinishing()&&!ui.isDestroyed()&&ui.hasWindowFocus())install(ui);
+     else if(!ui.isDestroyed())ui.toast("Update ready in Settings");
+    });
+   }catch(Exception e){
+    Browser ui=ref.get();
+    if(ui!=null)ui.runOnUiThread(()->{if(!ui.isDestroyed())ui.toast("Update download or verification failed");});
+   }
    finally{tmp.delete();downloading.set(false);}
   });
  }
@@ -236,7 +271,9 @@ public final class UpdateJob extends JobService {
       catch(Exception e){b.toast("Install permission unavailable");}
      }).show();return;
    }
-   verify(b,UpdateFile.apk(b),state(b).getString("ready",""));
+   String ready=readyVersion(b);
+   if(ready.isEmpty()){b.toast("No newer update downloaded. Check for updates again.");return;}
+   verify(b,UpdateFile.apk(b),ready);
    b.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(UpdateFile.URI,UpdateFile.MIME)
      .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
   }catch(Exception e){b.toast("Unable to install. Check for updates again.");}

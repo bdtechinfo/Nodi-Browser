@@ -1,4 +1,4 @@
-# NodiDM Windows 0.38
+# NodiDM Windows 0.40
 
 Windows .NET Framework 4.8 · PowerShell 7
 
@@ -13,4 +13,4 @@ Windows .NET Framework 4.8 · PowerShell 7
 রিলিজ তৈরির সময় মালিকের পিসিতে Sign-Update.ps1 দিয়ে Windows ZIP-এর স্বাক্ষর তৈরি করুন। ব্যক্তিগত কী বর্তমান Windows অ্যাকাউন্টের DPAPI সুরক্ষায় History/NodiDM-Signing-এ থাকে। অন্য পিসিতে প্রকাশের আগে সুরক্ষিতভাবে একই কী স্থানান্তর করতে হবে। স্বাক্ষর ফাইলটি ZIP-এর পাশে GitHub-এ দিন।
 
 
-Run build.ps1 and Package-Release.ps1 with a new NodiDM-Windows-0.38.zip path. Publish the verified ZIP and signature under windows-v0.38. [Tests](../TESTS-0.38.md)
+Run build.ps1 and Package-Release.ps1 with a new NodiDM-Windows-0.40.zip path. Publish the verified ZIP and signature under windows-v0.40. [Tests](../TESTS-0.40.md)

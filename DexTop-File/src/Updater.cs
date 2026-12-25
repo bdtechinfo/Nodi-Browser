@@ -32,6 +32,7 @@ static class Updater {
  }
  internal static Func<string,int,byte[]> Reader=Read;
  static byte[] Read(string address,int limit){
+  Shared.ConfigureNetwork();
   for(int hop=0;hop<5;hop++){
    var uri=new Uri(address);
    if(uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo.Length!=0||
@@ -44,7 +45,9 @@ static class Updater {
    request.ReadWriteTimeout=20000;
    using(var response=(HttpWebResponse)request.GetResponse()){
     if((int)response.StatusCode>=300&&(int)response.StatusCode<400){
-     address=new Uri(uri,response.Headers["Location"]).AbsoluteUri;
+     string loc=response.Headers["Location"];
+     if(String.IsNullOrEmpty(loc))throw new IOException("Invalid redirect.");
+     address=new Uri(uri,loc).AbsoluteUri;
      continue;
     }
     if(response.StatusCode!=HttpStatusCode.OK||response.ContentLength>limit)throw new IOException("Invalid response.");
@@ -99,6 +102,7 @@ static class Updater {
    best=Select(releases,best);
    if(releases.Length<100)return best==null?null:Parse(parser.Serialize(best));
   }
+  if(best!=null)return Parse(parser.Serialize(best));
   throw new IOException("Too many releases.");
  }
 
@@ -144,7 +148,7 @@ static class Updater {
  public static void Launch(string dir,string version){
   string helper=Path.Combine(dir,"Apply.exe");
   File.Copy(Application.ExecutablePath,helper);
-  string target=Path.GetDirectoryName(Application.ExecutablePath);
+  string target=(Path.GetDirectoryName(Application.ExecutablePath)??"").TrimEnd('\\','/');
   Process.Start(new ProcessStartInfo(helper,"--apply "+Process.GetCurrentProcess().Id+" "+version+" \""+target+"\""){UseShellExecute=false});
  }
  public static void Apply(string[] args){

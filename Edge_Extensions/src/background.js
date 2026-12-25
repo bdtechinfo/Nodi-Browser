@@ -83,7 +83,8 @@ function handleMessage(msg, sender) {
       if (hit && Date.now() - hit.at < 300000) return { ok: true, data: hit.data };
       const r = await callPc('/api/probe', 'POST', {
         url: key,
-
+        pageUrl: String(msg.pageUrl || sender?.url || sender?.tab?.url || ''),
+        referer: String(msg.referer || sender?.url || sender?.tab?.url || ''),
         headers: {}
       }, 18000);
       if (r.ok && r.data) {
@@ -101,12 +102,13 @@ function handleMessage(msg, sender) {
         url: msg.url,
         filename: msg.filename || '',
         formatId: msg.formatId || '',
+        pageUrl: String(msg.pageUrl || sender?.url || sender?.tab?.url || ''),
+        referer: String(msg.referer || sender?.url || sender?.tab?.url || ''),
         totalBytes: Number(msg.totalBytes) || 0,
         sizeEstimated: Boolean(msg.sizeEstimated),
         headers: {},
-
         confirm: Boolean(msg.confirm),
-        showDialog: true
+        showDialog: msg.showDialog !== false
       }, 8000);
     })();
   }
