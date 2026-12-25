@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.nodi.browser" android:versionCode="28" android:versionName="0.28">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.nodi.browser" android:versionCode="30" android:versionName="0.30">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -11,6 +11,14 @@
   <activity android:name=".Browser" android:theme="@style/Launch" android:launchMode="singleTop" android:supportsPictureInPicture="true" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
    <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="https"/><data android:scheme="http"/></intent-filter>
+  </activity>
+  <activity android:name=".FirefoxDownload" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Material.NoActionBar.TranslucentDecor">
+   <intent-filter>
+    <action android:name="android.intent.action.VIEW"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+    <category android:name="android.intent.category.BROWSABLE"/>
+    <data android:scheme="nodidm" android:host="download" android:path="/v1"/>
+   </intent-filter>
   </activity>
   <activity android:name=".PrivateWindow" android:process=":private" android:exported="false" android:launchMode="singleTop" android:configChanges="orientation|screenSize|keyboardHidden"/>
   <receiver android:name=".SearchWidget" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/></receiver>

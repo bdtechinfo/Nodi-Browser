@@ -14,7 +14,7 @@ public class Transfers extends Service {
  static class Task {
   String id=UUID.randomUUID().toString(),url,name,type,page;
   volatile String status="Queued",tag="",uri="";
-  volatile boolean ready,hls,deleting;
+  volatile boolean ready,hls,deleting,external;
   volatile boolean pause,running,remove,cancel,edited;
   String agent="";
   String replaceId="",requestName="";
@@ -27,7 +27,7 @@ public class Transfers extends Service {
   void save(){
    if(remove)return;
    JSONArray a=new JSONArray();
-   for(String s:new String[]{url,name,type,page,tag,uri,status,Long.toString(total),Boolean.toString(edited),replaceId,Long.toString(created),Boolean.toString(ready),Boolean.toString(hls),agent})a.put(s);
+   for(String s:new String[]{url,name,type,page,tag,uri,status,Long.toString(total),Boolean.toString(edited),replaceId,Long.toString(created),Boolean.toString(ready),Boolean.toString(hls),agent,Boolean.toString(external)})a.put(s);
    prefs.edit().putString("job"+id,a.toString()).apply();
   }
  }
@@ -41,7 +41,7 @@ public class Transfers extends Service {
    t.created=a.optLong(10,0);t.edited=a.optBoolean(8,false);t.replaceId=a.optString(9,"");t.tag=a.getString(4);t.uri=a.getString(5);t.total=a.getLong(7);
    t.done=t.uri.isEmpty()?t.part.length():t.total;
    t.status=t.uri.isEmpty()?("Restart?".equals(a.getString(6))?"Restart?":"Paused"):"Completed";
-   t.hls=a.optBoolean(12,t.hls);t.agent=a.optString(13,"");
+   t.hls=a.optBoolean(12,t.hls);t.agent=a.optString(13,"");t.external=a.optBoolean(14,false);
    t.ready=a.optBoolean(11,false)&&t.uri.isEmpty()&&t.total>0&&t.total==t.part.length();
    if(t.uri.isEmpty()&&a.getString(6).startsWith("Stopped"))t.status=a.getString(6);
    if(t.ready)t.status="Paused • Ready to save";
@@ -131,7 +131,9 @@ public class Transfers extends Service {
      Transfer.Observer listener=new Transfer.Observer(){
       public String userAgent(){return t.agent;}
       public String referer(){return t.page==null?"":t.page;}
+      public boolean external(){return t.external;}
       public String cookie(String u){
+       if(t.external)return "";
        try{
         String ck=android.webkit.CookieManager.getInstance().getCookie(u);
         return ck==null?"":ck;

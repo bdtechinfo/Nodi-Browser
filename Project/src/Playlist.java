@@ -24,7 +24,9 @@ final class Playlist {
   URL url=part.url;
   o.check();
   if(!url.getProtocol().equals("https")&&!url.getProtocol().equals("http"))throw new Unsupported("Invalid stream address");
+  o.validateTarget(url);
   HttpURLConnection c=(HttpURLConnection)url.openConnection();
+  if(o.external())c.setInstanceFollowRedirects(false);
   if(!o.userAgent().isEmpty())c.setRequestProperty("User-Agent",o.userAgent());
   if(!o.referer().isEmpty())c.setRequestProperty("Referer",o.referer());
   String ck=o.cookie(url.toString());

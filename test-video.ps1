@@ -30,7 +30,8 @@ try {
         '<!DOCTYPE bad><MPD/>' | Set-Content "$dir/malformed.mpd" -Encoding ascii
         "#EXTM3U`npart.ts" | Set-Content "$dir/live.m3u8" -Encoding ascii
     }
-    Invoke-TestCommand javac -encoding UTF-8 -d $dir src/Transfer.java src/Filespec.java src/MediaInfo.java src/MediaLinks.java src/Playlist.java src/StreamArchive.java tests/Check.java tests/HlsCheck.java tests/MediaInfoCheck.java tests/MediaCheck.java tests/VideoTest.java
+    $android = Join-Path $env:LOCALAPPDATA "Android/Sdk/platforms/android-35/android.jar"
+    Invoke-TestCommand javac -encoding UTF-8 -cp $android -d $dir src/Transfer.java src/Filespec.java src/MediaInfo.java src/MediaLinks.java src/Playlist.java src/StreamArchive.java tests/Check.java tests/HlsCheck.java tests/MediaInfoCheck.java tests/MediaCheck.java tests/VideoTest.java
     Invoke-TestCommand java -ea -cp $dir io.nodi.browser.VideoTest $dir
     Invoke-TestCommand $Ffmpeg -v error -xerror -i "$dir/result.ts" -f null -
 } finally {

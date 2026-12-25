@@ -6,12 +6,30 @@ import org.robolectric.*;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
 import android.app.*;
+import android.content.Intent;
 import android.view.*;
 import android.widget.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=34,qualifiers="w390dp-h844dp")
 public class BrowserTest {
  @Before public void newProcess(){Transfers.prefs=null;Transfers.tasks.clear();}
+ @Test public void firefoxHandoff(){
+  Browser b=Robolectric.buildActivity(Browser.class).setup().get();
+  String url="https://example.org/clip.mp4?x=1&y=2";
+  android.net.Uri link=android.net.Uri.parse("nodidm://download/v1").buildUpon().appendQueryParameter("url",url).build();
+  Intent request=new Intent(Intent.ACTION_VIEW,link);
+  assertEquals(url,FirefoxDownload.source(request));
+  assertNull(FirefoxDownload.source(new Intent(Intent.ACTION_VIEW,link.buildUpon().appendQueryParameter("url",url).build())));
+  Transfers.prefs.edit().putBoolean("externalDownloads",true).apply();
+  Robolectric.buildActivity(FirefoxDownload.class,request).setup();
+  assertEquals(1,Transfers.tasks.size());
+  assertTrue(Transfers.tasks.get(0).external);
+  assertEquals("clip.mp4",Transfers.tasks.get(0).name);
+  assertEquals("",b.url(b.web));
+  Robolectric.buildActivity(FirefoxDownload.class,request).setup();
+  assertEquals(1,Transfers.tasks.size());
+  assertNull(FirefoxDownload.source(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("nodidm://download/v1?url=https://127.0.0.1/a.mp4"))));
+ }
  @Test public void sensitiveUrlsStayOutOfAutomaticHistory(){
   Browser b=Robolectric.buildActivity(Browser.class).setup().get();
   String secret="https://example.org/?x=1&access%5Ftoken=private";

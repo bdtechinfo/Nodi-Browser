@@ -1,10 +1,10 @@
-# Development and release workflow · 0.17
+# Development and release workflow · 0.30
 
 ## Windows
 
 For a public build, run ./build.ps1 -Unsigned and ./test-ui.ps1 -Unsigned. The unsigned APK cannot be installed as an update. For maintainer builds, supply the original Project/debug.jks privately and let apksigner prompt locally, or supply NODI_STORE_PASSWORD and optionally NODI_KEY_PASSWORD through a private process environment. Never pass secrets in a command line, commit or chat.
 
-Use [Windows verification](WINDOWS-TESTS.md) from the workspace root. For a custom SDK use ./build.ps1 -Sdk 'D:\Android\Sdk'. The UI runner expects the SDK under LOCALAPPDATA/Android/Sdk. Keep the APK in Project/out for test-ui.ps1. The separate copy in Releases/0.17 is the published reference. Verify both before distributing. Rebuilds may differ in ZIP timestamps.
+Use [Windows verification](WINDOWS-TESTS.md) from the workspace root. For a custom SDK use ./build.ps1 -Sdk 'D:\Android\Sdk'. The UI runner expects the SDK under LOCALAPPDATA/Android/Sdk. Keep the APK in Project/out for test-ui.ps1. The separate copy in Releases/0.30 is the published reference. Verify both before distributing. Rebuilds may differ in ZIP timestamps.
 
 ## Linux or WSL
 
@@ -32,8 +32,8 @@ Linux build.sh writes Project/out/Nodi.apk. The Linux commands are retained for 
 
 ## Next release
 
-1. Review [outstanding work](BACKLOG.csv), [test results](TESTS-0.17.md) and Git changes. Use the editable Project directory. Keep Project/debug.jks private.
-2. Increase versionCode from 17 and set versionName in Project/AndroidManifest.xml. Settings reads the installed version. Keep the package and certificate for in-place updates.
+1. Review [outstanding work](BACKLOG.csv), [test results](TESTS-0.30.md) and Git changes. Use the editable Project directory. Keep Project/debug.jks private.
+2. Increase versionCode from 30 and set versionName in Project/AndroidManifest.xml. Settings reads the installed version. Keep the package and certificate for in-place updates.
 3. Run the build, Android, player and video tests. Record device evidence separately. Verify installation over the prior version using adb install -r only on an authorized device.
 4. Create a new versioned Releases directory with the APK, source ZIP, versioned test report and SHA256SUMS.txt. Exclude keys, credentials, local history and build caches from the source ZIP. Keep previously issued checksums intact.
 5. Update the root documentation, BACKLOG.csv and CHANGELOG.md. Run git diff --check. Keep [historical reports](docs/history/) separate.
@@ -42,3 +42,5 @@ Linux build.sh writes Project/out/Nodi.apk. The Linux commands are retained for 
 ## Cleanup
 
 Keep source tests, libraries, licenses, test dependencies and the signing key. After tests finish, temporary classes, native extractions, frames and test screenshots can be regenerated. Do not clean the entire Project/out directory when retaining the local offline tools.
+
+Windows NodiDM uses DexTop-File/build.ps1. Firefox uses web-ext lint and build with Firefox_Extensions/src. Check the same version in AndroidManifest.xml, Shared.cs and manifest.json. See TESTS-0.30.md for current scope.

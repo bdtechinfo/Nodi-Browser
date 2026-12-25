@@ -9,6 +9,17 @@ class Transfer {
   default String userAgent(){return "";}
   default String referer(){return "";}
   default String cookie(String url){return "";}
+  default boolean external(){return false;}
+  default void validateTarget(URL url)throws IOException{
+   if(!external())return;
+   if(!"https".equals(url.getProtocol())||url.getUserInfo()!=null||url.getPort()!=-1&&url.getPort()!=443)
+    throw new Playlist.Unsupported("Unsafe external URL");
+   for(InetAddress address:InetAddress.getAllByName(url.getHost())){
+    if(address.isAnyLocalAddress()||address.isLoopbackAddress()||address.isSiteLocalAddress()
+      ||address.isLinkLocalAddress()||address.isMulticastAddress()||(address.getAddress().length==16&&(address.getAddress()[0]&0xfe)==0xfc))
+     throw new Playlist.Unsupported("Local addresses are unavailable for external downloads");
+   }
+  }
   default void headers(String cd,String mime,long size)throws IOException{}
   void update(long done,long size,String validator);
  }
@@ -33,6 +44,7 @@ class Transfer {
   String current=url;
   int code=0;
   for(int hop=0;hop<6;hop++){
+   observer.validateTarget(new URL(current));
    c=(HttpURLConnection)new URL(current).openConnection();
    c.setInstanceFollowRedirects(false);
    if(!observer.userAgent().isEmpty())c.setRequestProperty("User-Agent",observer.userAgent());

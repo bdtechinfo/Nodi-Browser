@@ -1,46 +1,66 @@
-# Nodi Browser
+<div align="center">
 
-**Android 10+ · v0.28 · পরীক্ষামূলক সংস্করণ**
+<img src="docs/screens/launcher.png" width="88" alt="Nodi">
 
-একই জায়গায় ওয়েব ব্রাউজ করুন, ভিডিওর গতি বদলান আর অনুমোদিত মিডিয়া অফলাইনে রাখুন। অ্যাপটি Android System WebView ব্যবহার করে।
+# Nodi Browser · NodiDM
 
-| হোম | প্রাইভেট সেশন | সেটিংস |
-|:---:|:---:|:---:|
-| ![হোমের শর্টকাট ও নেভিগেশন](docs/screens/home.png) | ![প্রাইভেট সেশনের গোপনীয়তা নিয়ন্ত্রণ](docs/screens/private.png) | ![ব্রাউজার ও ডাউনলোড সেটিংস](docs/screens/settings.png) |
+**Android ব্রাউজার · Windows ডাউনলোড ম্যানেজার · Firefox এক্সটেনশন**
 
-## ডাউনলোড ও আপডেট
+[![Release](https://img.shields.io/badge/Release-v0.30-448A7A?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/tag/v0.30)
+[![Android](https://img.shields.io/badge/Android-10%2B-35645D?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/Nodi-Browser-0.30.apk)
+[![Windows](https://img.shields.io/badge/Windows-NodiDM-435E80?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/NodiDM-Windows-0.30.zip)
+[![Firefox](https://img.shields.io/badge/Firefox-142%2B-735889?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/NodiDM-Firefox-0.30.zip)
 
-**[০.২৮ APK ডাউনলোড](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.28/Nodi-Browser-0.28.apk)** · [সর্বশেষ রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases/latest) · [সকল সংস্করণ](https://github.com/bdtechinfo/Nodi-Browser/releases)
+[সর্বশেষ রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases/latest) · [পরীক্ষার ফল](TESTS-0.30.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)
 
-প্রকাশিত সংস্করণ পেতে এই রিপোজিটরির **Releases** খুলুন। সর্বশেষ সংস্করণের জন্য **Latest** অথবা আগের কোনো সংস্করণের ট্যাগ বেছে নিন। **Assets** থেকে `Nodi-Browser-<version>.apk` ডাউনলোড করুন। চাইলে একই রিলিজের `SHA256SUMS.txt` দিয়ে ফাইলটি মিলিয়ে নিন।
+</div>
 
-আপডেট করতে আগের অ্যাপ রেখে নতুন APK খুলুন। একই প্যাকেজ ও সাইনিং সনদের নতুন সংস্করণ প্রয়োজন। অ্যাপের ভেতরে স্বয়ংক্রিয় আপডেট নেই।
+## কোনটি ব্যবহার করবেন?
 
-## কীভাবে কাজ করে
+| পণ্য | কাজ | ডাউনলোড |
+|:--|:--|:--|
+| **Nodi Browser** | মোবাইলে ব্রাউজিং, ভিডিও, ফাইল ও ক্লাউড ব্যাকআপ | [APK](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/Nodi-Browser-0.30.apk) |
+| **NodiDM Windows** | ডেস্কটপে ফাইলের কিউ, বিরতি, গতি ও পুনরুদ্ধার | [Windows ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/NodiDM-Windows-0.30.zip) |
+| **NodiDM Firefox** | পৃষ্ঠার ভিডিও থেকে ফোন বা পিসিতে ডাউনলোড পাঠান | [Firefox ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/v0.30/NodiDM-Firefox-0.30.zip) |
 
-- **ট্যাব দেখুন।** দুই কলামে পৃষ্ঠার প্রিভিউ, শিরোনাম ও ঠিকানা দেখুন। নতুন ট্যাবের অ্যানিমেশন Reduce motion দিয়ে নিয়ন্ত্রণ করুন।
-- **ক্লাউড ব্যাকআপ।** Settings থেকে অ্যাকাউন্টে ঢুকে বুকমার্ক, ইতিহাস, Watch later, নোট ও সেটিংস ব্যাকআপ বা রিস্টোর করুন।
-- **অ্যাপ আপডেট।** Settings থেকে GitHub রিলিজ চেক করুন। Android-এর অনুমতি ও নিশ্চিতকরণ প্রয়োজন।
+## Android · Nodi Browser
 
-- **ট্যাব ফিরিয়ে আনুন।** নির্ধারিত সময়ের মধ্যে আবার খুললে আগের ট্যাব ফেরাবেন কি না বেছে নিন। সময় পেরিয়ে গেলে নতুন সেশন শুরু হয়।
-- **ভিডিও নিয়ন্ত্রণ করুন।** ১০ সেকেন্ড এগিয়ে বা পিছিয়ে যান, গতি বদলান, লুপ চালু করুন অথবা সমর্থিত ডিভাইসে Picture-in-Picture ব্যবহার করুন।
-- **ভিডিও বেছে নিন।** পৃষ্ঠায় একাধিক উৎস থাকলে তালিকা থেকে বাছুন। তথ্য পাওয়া গেলে রেজোলিউশন, সময় ও আকার দেখা যায়। ≈ চিহ্নের মান আনুমানিক।
-- **ডাউনলোড সামলান।** গতি ও একসঙ্গে চলা ফাইলের সংখ্যা ঠিক করুন। সার্ভার সমর্থন করলে বিরতির পর আবার চালান। লিংকের মেয়াদ শেষ হলে নতুন লিংক দিয়ে আলাদা কপি নিন।
-- **প্রাইভেট ট্যাব খুলুন।** আলাদা সেশনে কুকি, অটোফিল ও ডাউনলোড বন্ধ থাকে। সাইট ও নেটওয়ার্ক আপনার কার্যকলাপ দেখতে পারে।
+<p align="center"><img src="docs/screens/home.png" width="230" alt="হোম"> <img src="docs/screens/settings.png" width="230" alt="সেটিংস"> <img src="docs/screens/downloads.png" width="230" alt="ডাউনলোড"></p>
+
+1. Android 10 বা নতুন সংস্করণে APK খুলুন। আগের অফিসিয়াল সংস্করণ থাকলে সেটির ওপর আপডেট ইনস্টল করুন।
+2. ভিডিও চালিয়ে ডাউনলোড আইকন চাপুন। একাধিক উৎস থাকলে সঠিকটি বেছে নিন। Downloads থেকে বিরতি, পুনরায় শুরু বা ফাইল খোলার অপশন পাবেন।
+3. Settings থেকে ট্যাব ফেরানোর সময়, থিম, গতি, Wi-Fi ও চার্জিং শর্ত নির্ধারণ করুন। অ্যাকাউন্টে ঢুকে বুকমার্ক, হিস্ট্রি, Watch later, নোট ও সেটিংস ব্যাকআপ বা রিস্টোর করুন।
+4. Settings → Check for updates থেকে GitHub রিলিজ দেখুন। Android ইনস্টল নিশ্চিত করতে বলবে।
 
 <details>
-<summary>ভিডিও প্লেয়ার, মিডিয়া ও ডাউনলোডের ছবি দেখুন</summary>
-
-| প্লেয়ার | মিডিয়া তালিকা | ডাউনলোড ও পুনরুদ্ধার |
-|:---:|:---:|:---:|
-| ![প্লেব্যাকের গতি ও লুপ](docs/screens/player.png) | ![ভিডিও উৎস নির্বাচন](docs/screens/media.png) | ![মেয়াদোত্তীর্ণ লিংক বদলের অপশন](docs/screens/downloads.png) |
-
+<summary>প্রাইভেট সেশন, ভিডিও প্লেয়ার ও মিডিয়া উৎস</summary>
+<p align="center"><img src="docs/screens/private.png" width="220" alt="প্রাইভেট সেশন"> <img src="docs/screens/player.png" width="220" alt="প্লেয়ার"> <img src="docs/screens/media.png" width="220" alt="মিডিয়া"></p>
+প্রাইভেট সেশনে কুকি, অটোফিল ও ডাউনলোড বন্ধ থাকে। ভিডিও প্লেয়ারে গতি, লুপ, সিক ও সমর্থিত ডিভাইসে Picture-in-Picture আছে। সমর্থিত HLS থেকে TS বা ZIP এবং নির্দিষ্ট DASH থেকে ZIP পাওয়া যায়।
 </details>
 
-_ছবিগুলো ০.১৬-এর Android সিমুলেশন থেকে নেওয়া। নমুনা ফাইল দেখানো হয়েছে।_
+## Windows · NodiDM
 
-**মিডিয়ার সীমা** — সমর্থিত HLS ভিডিও একক TS ফাইল বা মূল অংশসহ ZIP হিসেবে রাখা যায়। লাইভ বা এনক্রিপ্টেড HLS ও DRM-সুরক্ষিত ভিডিও সমর্থিত নয়। শুধু অনুমোদিত মিডিয়া ডাউনলোড করুন।
+![NodiDM ডাউনলোড তালিকা](docs/screens/desktop.png)
 
-[বিল্ড নির্দেশিকা](DEVELOPMENT.md) · [পরীক্ষার ফল](TESTS-0.28.md) · [পরিবর্তনের তালিকা](CHANGELOG.md)
+Windows ZIP খুলে `build/NodiDM.exe` চালান। .NET Framework 4.8 প্রয়োজন। সরাসরি HTTPS ভিডিও URL দিয়ে **Download** চাপুন। ফাইল পাওয়া যাবে `Downloads/NodiDM` ফোল্ডারে।
 
-[Apache License 2.0](LICENSE) · [দুই পিসিতে কাজের নিয়ম](AGENTS.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)
+- তিনটি কাজ একসঙ্গে চলে। বাকি কাজ কিউতে অপেক্ষা করে। সার্চ দিয়ে ফাইল খুঁজুন।
+- Pause, Resume, Cancel, Open ও Folder ব্যবহার করুন। Resume-এর জন্য সার্ভারের শক্তিশালী ETag ও সঠিক Range উত্তর প্রয়োজন।
+- নতুন কাজের জন্য গতি সীমা বেছে নিন। কিউ Windows ব্যবহারকারীর সুরক্ষায় সংরক্ষিত থাকে। আবার চালু করলে অসমাপ্ত কাজ Pause অবস্থায় পাওয়া যায়।
+- Firefox সংযোগের জন্য [Windows নির্দেশনা](DexTop-File/README.md) অনুসরণ করুন। প্রথম বিল্ডে সরাসরি ভিডিও ফাইল সমর্থিত। Windows EXE-তে Authenticode সাইনিং বাকি।
+
+## Firefox · ভিডিও থেকে ডাউনলোড
+
+<p align="center"><img src="docs/screens/firefox.png" width="290" alt="ভিডিও উৎস"> <img src="docs/screens/firefox-about.png" width="290" alt="ভার্সন ও লিংক"></p>
+
+**Windows** — ZIP খুলুন। Windows প্যাকেজের `Register-Firefox.ps1` চালিয়ে হোস্ট নিবন্ধন করুন। Firefox-এর `about:debugging` → This Firefox → Load Temporary Add-on থেকে এক্সটেনশনের `manifest.json` বেছে নিন। টুলবারে **Connect Windows NodiDM** অনুমতি দিন। ভিডিওর ওপর ↓ চাপুন।
+
+**Android** — Nodi Browser ইনস্টল করুন। Firefox-এ এক্সটেনশন চালু করে ভিডিওর ওপর ↓ চাপুন। প্রথমবার বাইরের অ্যাপ খুলতে ও সরাসরি ডাউনলোডের অনুমতি দিন। Settings → Downloads থেকে অনুমতি নিয়ন্ত্রণ করুন। এই অনুমতি অন্যান্য অ্যাপ ও ওয়েবসাইটের NodiDM লিংকেও প্রযোজ্য।
+
+**ইনস্টল সীমা** — Firefox ZIP ডেভেলপার পরীক্ষার জন্য। সাধারণ Firefox Android-এ ইনস্টলের জন্য Mozilla-এর স্বাক্ষর প্রয়োজন। Windows-এর অস্থায়ী এক্সটেনশন Firefox বন্ধ করলে সরে যায়। [বিস্তারিত নির্দেশনা](Firefox_Extensions/README.md)
+
+## সমর্থন ও যাচাই
+
+শুধু অনুমোদিত মিডিয়া ব্যবহার করুন। DRM, এনক্রিপ্টেড বা লাইভ স্ট্রিম এবং লগইননির্ভর উৎসে সীমাবদ্ধতা আছে। Windows-এ HLS/DASH ও রিডাইরেক্টের কাজ বাকি। আন্তঃডিভাইস সংযোগ ও Pro সাবস্ক্রিপশন পরিকল্পনায় আছে।
+
+ছবিগুলো Android সিমুলেশন, Windows ফর্ম ও পরীক্ষামূলক Firefox পপআপ থেকে নেওয়া। [পারফরম্যান্স ও পরীক্ষা](TESTS-0.30.md) · [পরিকল্পনা](Firefox_Extensions/PLAN.md) · [বিল্ড](DEVELOPMENT.md) · [পরিবর্তন](CHANGELOG.md) · [লাইসেন্স](LICENSE)

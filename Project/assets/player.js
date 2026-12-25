@@ -216,7 +216,7 @@
       }
       schedule();
       monitor();
-    },active.paused?850:450);
+    },active.paused?3000:1000);
   }
   function resume(){
     if(document.hidden){clearTimeout(timer);return;}

@@ -81,6 +81,8 @@ final class UiText {
    case "Check GitHub releases in background":return "ব্যাকগ্রাউন্ডে GitHub রিলিজ যাচাই করুন";
    case "Check for updates":return "আপডেট যাচাই করুন";
    case "Install downloaded update":return "ডাউনলোড করা আপডেট ইনস্টল করুন";
+   case "Direct downloads from other apps":return "অন্য অ্যাপ থেকে সরাসরি ডাউনলোড";
+   case "Allow NodiDM video links":return "NodiDM ভিডিও লিংক অনুমোদন করুন";
    default:return text;
   }
  }

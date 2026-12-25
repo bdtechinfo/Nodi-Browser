@@ -33,3 +33,7 @@ keystore.properties
 
 google-services*.json
 /Project/res/values/firebase_local.xml
+
+/DexTop-File/build/
+/Firefox_Extensions/build/
+*.exe

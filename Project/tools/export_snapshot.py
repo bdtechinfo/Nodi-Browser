@@ -17,6 +17,8 @@ with tempfile.TemporaryDirectory() as tmp:
   target=root/'docs'/'screens'
   target.mkdir(parents=True,exist_ok=True)
   shutil.copy2(image,target/image.name)
+ for directory in ['DexTop-File','Firefox_Extensions']:
+  shutil.copytree(project.parent/directory,root/directory,ignore=shutil.ignore_patterns('build','*.exe','*.zip','node_modules'))
  for doc in (project.parent/'docs'/'history').glob('TESTS-*.md'):
   target=root/'docs'/'history'
   target.mkdir(parents=True,exist_ok=True)
@@ -32,6 +34,8 @@ with tempfile.TemporaryDirectory() as tmp:
  checks=shared/'SHA256SUMS.txt'
  expected={line[66:]:line[:64].lower() for line in checks.read_text(encoding='utf-8-sig').splitlines() if line}
  names={f'Nodi-Browser-{v}.apk',f'Nodi-source-{v}.zip',f'TESTS-{v}.md'}
+ if (shared/f'NodiDM-Windows-{v}.zip').exists():
+  names.update([f'NodiDM-Windows-{v}.zip',f'NodiDM-Firefox-{v}.zip',f'NodiDM-{v}.exe'])
  if set(expected)!=names:raise ValueError('Check release file list before exporting')
  for filename in sorted(names):
   file=shared/filename

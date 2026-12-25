@@ -1021,7 +1021,7 @@ public class Browser extends Activity {
    String key=state.toString();
    if(previous.equals(key)){
     for(Runnable refresh:progressUpdates.values())refresh.run();
-    clock.postDelayed(this,750);return;
+    clock.postDelayed(this,tasks.stream().anyMatch(t->t.running)?750:5000);return;
    }
    progressUpdates.clear();
    previous=key;items.removeAllViews();selection.visible.clear();
