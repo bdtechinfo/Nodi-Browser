@@ -43,8 +43,8 @@ final class BrowserBars {
   entry.setHint(isolated?"Private search or URL":"Search or enter URL");
   entry.setHintTextColor(0xffbac0ca);entry.setTextColor(0xfff2f4f6);entry.setBackground(null);
   entry.setPadding(0,dp(8),dp(4),dp(8));entry.setMinHeight(dp(46));
-  entry.setCompoundDrawables(icon(isolated?"private":"search",18,accent),null,null,null);
-  entry.setCompoundDrawablePadding(dp(9));entry.setInputType(17);entry.setSelectAllOnFocus(true);
+  entry.setCompoundDrawables(icon(isolated?"private":"search",16,accent),null,null,null);
+  entry.setCompoundDrawablePadding(dp(8));entry.setInputType(17);entry.setSelectAllOnFocus(true);
   entry.setSaveEnabled(false);entry.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
   entry.setImeOptions(EditorInfo.IME_ACTION_GO|(isolated?EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING:0));
   entry.setOnEditorActionListener((v,a,k)->{submit.run();entry.clearFocus();return true;});
@@ -54,12 +54,12 @@ final class BrowserBars {
    public void afterTextChanged(Editable s){syncGo();}
   });
   field.addView(entry,new LinearLayout.LayoutParams(0,-2,1));
-  field.addView(clear,dp(34),dp(34));
-  LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(dp(33),dp(33));
+  field.addView(clear,dp(32),dp(32));
+  LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(dp(30),dp(30));
   gp.leftMargin=dp(2);
   field.addView(go,gp);
   top.addView(field,new LinearLayout.LayoutParams(0,-2,1));
-  refresh=key("refresh","Reload",false,reload);top.addView(refresh,dp(46),dp(46));
+  refresh=key("refresh","Reload",false,reload);top.addView(refresh,dp(44),dp(44));
   nav=row();nav.setBackground(bg(panel,20));nav.setPadding(dp(4),dp(3),dp(4),dp(3));
   count=new TextView(owner);count.setTextColor(accent);count.setTextSize(12);
   count.setTypeface(Typeface.DEFAULT_BOLD);count.setGravity(Gravity.CENTER);count.setBackground(bg(0xff394944,9));
@@ -81,9 +81,9 @@ final class BrowserBars {
   ImageButton button=new ImageButton(owner);
   button.setContentDescription("Go");
   button.setOnClickListener(v->run.run());
-  button.setPadding(dp(7),dp(7),dp(7),dp(7));
+  button.setPadding(dp(6),dp(6),dp(6),dp(6));
   button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-  button.setImageDrawable(icon("go",15,accent));
+  button.setImageDrawable(icon("go",13,accent));
   GradientDrawable circle=new GradientDrawable();
   circle.setShape(GradientDrawable.OVAL);
   circle.setColor(isolated?0xff46405c:0xff2c423b);
@@ -125,8 +125,8 @@ final class BrowserBars {
  Drawable ripple(){return new RippleDrawable(ColorStateList.valueOf(0x1da1e3cf),null,bg(Color.WHITE,16));}
  ImageButton key(String icon,String label,boolean primary,Runnable run){
   ImageButton button=new ImageButton(owner);button.setContentDescription(label);button.setOnClickListener(v->run.run());
-  button.setPadding(dp(8),dp(8),dp(8),dp(8));
-  button.setImageDrawable(icon(icon,19,primary?accent:0xfff2f4f6));
+  button.setPadding(dp(9),dp(9),dp(9),dp(9));
+  button.setImageDrawable(icon(icon,17,primary?accent:0xfff2f4f6));
   button.setBackground(primary?new RippleDrawable(ColorStateList.valueOf(0x1da1e3cf),
    new InsetDrawable(bg(isolated?0xff49435f:0xff394944,13),dp(4)),null):ripple());
   return button;

@@ -243,7 +243,7 @@ public class BrowserTest {
   Browser b=Robolectric.buildActivity(Browser.class).setup().get();
   b.extras.notes();assertNotNull(dialog("Dictate"));dialog("Save").performClick();
   b.blocking();assertTrue(ShadowDialog.getLatestDialog().isShowing());
-  ((Prompt)ShadowDialog.getLatestDialog()).getButton(Prompt.BUTTON_POSITIVE).performClick();
+  ((View)dialog("Ad & tracker shield").getParent().getParent()).performClick();
   Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
   assertFalse(((FilteredClient)b.web.getWebViewClient()).enabled);
   b.select(b.newTab());assertFalse(((FilteredClient)b.web.getWebViewClient()).enabled);

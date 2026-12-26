@@ -12,29 +12,35 @@ final class ListUi {
   int tint=color;
   TextView header=b.label(title,12,color);header.setLetterSpacing(.08f);header.setTypeface(Typeface.create("sans-serif-medium",0));
   header.setPadding(b.dp(5),b.dp(20),0,b.dp(8));body.addView(header);
-  LinearLayout group=b.box(false);group.setBackground(b.bg(b.panel,18));group.setPadding(0,b.dp(2),0,b.dp(2));body.addView(group);return group;
+  LinearLayout group=b.box(false);
+  android.graphics.drawable.GradientDrawable card=b.bg(b.panel,18);
+  card.setStroke(1,0x1cffffff);
+  group.setBackground(card);group.setPadding(0,b.dp(2),0,b.dp(2));body.addView(group);return group;
  }
  static LinearLayout row(Browser b,LinearLayout group,int tint,String key,String title,String hint){
   if(group!=null&&group.getChildCount()>0){
    // One physical pixel keeps this decorative hairline subtle at every density.
    View divider=new View(b);divider.setBackgroundColor(0xff3b3e43);
-   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);lp.setMargins(b.dp(56),0,b.dp(14),0);group.addView(divider,lp);
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);lp.setMargins(b.dp(52),0,b.dp(14),0);group.addView(divider,lp);
   }
-  LinearLayout r=b.box(true);r.setMinimumHeight(b.dp(54));r.setPadding(b.dp(12),b.dp(8),b.dp(14),b.dp(8));
+  LinearLayout r=b.box(true);r.setMinimumHeight(b.dp(52));r.setPadding(b.dp(12),b.dp(8),b.dp(13),b.dp(8));
   r.setBackground(new RippleDrawable(ColorStateList.valueOf(0x27ffffff),null,b.bg(Color.WHITE,14)));
-  ImageView image=new ImageView(b);image.setImageDrawable(b.icon(key,18,tint));image.setBackground(b.bg(0x18000000|(tint&0xffffff),11));
-  image.setPadding(b.dp(7),b.dp(7),b.dp(7),b.dp(7));r.addView(image,b.dp(32),b.dp(32));
-  LinearLayout text=b.box(false);text.setPadding(b.dp(12),0,b.dp(8),0);
+  ImageView image=new ImageView(b);image.setImageDrawable(b.icon(key,15,tint));
+  android.graphics.drawable.GradientDrawable badgeBg=b.bg(0x1a000000|(tint&0xffffff),10);
+  badgeBg.setStroke(1,0x24000000|(tint&0xffffff));
+  image.setBackground(badgeBg);
+  image.setPadding(b.dp(7),b.dp(7),b.dp(7),b.dp(7));r.addView(image,b.dp(29),b.dp(29));
+  LinearLayout text=b.box(false);text.setPadding(b.dp(11),0,b.dp(8),0);
   TextView primary=b.label(title,14,b.ink);primary.setPadding(0,0,0,0);primary.setTypeface(Typeface.create("sans-serif-medium",0));text.addView(primary);
   if(hint!=null){
    TextView secondary=b.label(hint,12,b.muted);secondary.setPadding(0,b.dp(3),0,0);text.addView(secondary);
   }
-  r.addView(text,new LinearLayout.LayoutParams(0,-2,1));if(group!=null){group.addView(r);r.setFocusable(true);}return r;
+  r.addView(text,new LinearLayout.LayoutParams(0,-2,1));if(group!=null){group.addView(r);r.setFocusable(true);b.pressRow(r);}return r;
  }
 
  static void end(Browser b,LinearLayout row,String icon,int color){
-  ImageView end=new ImageView(b);end.setImageDrawable(b.icon(icon,17,color));
-  row.addView(end,b.dp(18),b.dp(18));
+  ImageView end=new ImageView(b);end.setImageDrawable(b.icon(icon,14,color));
+  row.addView(end,b.dp(15),b.dp(15));
  }
  static LinearLayout text(LinearLayout row){return (LinearLayout)row.getChildAt(1);}
  static TextView title(LinearLayout row){return (TextView)text(row).getChildAt(0);}

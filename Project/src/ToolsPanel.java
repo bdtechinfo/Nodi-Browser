@@ -50,6 +50,13 @@ final class ToolsPanel {
   dialog.setContentView(root);
   Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
   w.setWindowAnimations(b.panelAnimStyle());
+  if(b.motion()){
+   for(int i=0;i<body.getChildCount();i++){
+    View child=body.getChildAt(i);
+    child.setAlpha(0f);child.setTranslationY(b.dp(10));
+    child.animate().alpha(1f).translationY(0f).setDuration(200).setStartDelay(Math.min(i*28L,120L)).setInterpolator(Browser.SMOOTH_OUT).start();
+   }
+  }
   b.openFullPanel(dialog);
 
  }

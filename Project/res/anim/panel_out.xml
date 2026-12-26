@@ -1,4 +1,4 @@
-<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:anim/accelerate_interpolator">
- <translate android:fromYDelta="0%" android:toYDelta="2.5%" android:duration="190"/>
- <alpha android:fromAlpha="1" android:toAlpha="0" android:duration="170"/>
+<set xmlns:android="http://schemas.android.com/apk/res/android" android:interpolator="@android:anim/accelerate_interpolator" android:shareInterpolator="true">
+ <translate android:fromXDelta="0%" android:toXDelta="4.5%" android:duration="165"/>
+ <alpha android:fromAlpha="1.0" android:toAlpha="0.0" android:duration="155"/>
 </set>

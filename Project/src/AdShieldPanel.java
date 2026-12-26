@@ -12,19 +12,24 @@ import static io.nodi.browser.Transfers.prefs;
 final class AdShieldPanel {
  final Browser b;
  final Dialog dialog;
+ final ScrollView sc;
  final LinearLayout body;
+ final Runnable onReturn;
+ boolean firstRender=true;
 
- AdShieldPanel(Browser owner){
-  b=owner;
+ AdShieldPanel(Browser owner){this(owner,null);}
+ AdShieldPanel(Browser owner,Runnable backAction){
+  b=owner;onReturn=backAction;
   HostRules.ensureLoaded(b);
   dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
+  dialog.setOnCancelListener(d->{if(onReturn!=null)onReturn.run();});
   LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
   LinearLayout head=b.box(true);head.setPadding(b.dp(6),b.dp(4),b.dp(12),b.dp(4));
-  head.addView(b.glyph("back",tr("Back"),dialog::dismiss));
-  TextView title=b.label(tr("Nodi Ad Shield"),22,b.ink);
+  head.addView(b.glyph("back",tr("Back"),()->{dialog.dismiss();if(onReturn!=null)onReturn.run();}));
+  TextView title=b.label(tr("Nodi Ad Shield"),21,b.ink);
   title.setTypeface(Typeface.create("sans-serif-medium",0));
   b.cell(head,title);root.addView(head);
-  ScrollView sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);
+  sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);
   body=b.box(false);body.setPadding(b.dp(16),0,b.dp(16),b.dp(28));
   sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   dialog.setContentView(root);
@@ -37,6 +42,7 @@ final class AdShieldPanel {
  String tr(String s){return UiText.local(b,s);}
 
  void render(){
+  final int savedScroll=sc.getScrollY();
   body.removeAllViews();
   boolean enabled=prefs.getBoolean("block",true);
   boolean aggressive=prefs.getBoolean("blockAggressive",true);
@@ -46,9 +52,14 @@ final class AdShieldPanel {
   long total=HostRules.totalBlocked.get();
   NumberFormat nf=NumberFormat.getIntegerInstance(Locale.US);
 
-  // Hero Stats Card
+  // Frosted Glass Hero Stats Card
   LinearLayout hero=b.box(false);
-  hero.setBackground(b.bg(enabled?0xff1e332d:b.panel,20));
+  android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable(
+   android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+   enabled?new int[]{0xee1c3730,0xee162629}:new int[]{0xee2e272b,0xee23252a});
+  glass.setCornerRadius(b.dp(20));
+  glass.setStroke(Math.max(1,b.dp(1)),enabled?0x486df2ce:0x2fffffff);
+  hero.setBackground(glass);
   hero.setPadding(b.dp(16),b.dp(16),b.dp(16),b.dp(16));
   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);
   hp.topMargin=b.dp(10);
@@ -77,7 +88,10 @@ final class AdShieldPanel {
   masterRow.setOnClickListener(v->{
    boolean next=!enabled;
    prefs.edit().putBoolean("block",next).apply();
-   for(WebView tab:b.tabs)((FilteredClient)tab.getWebViewClient()).enabled=next;
+   for(WebView tab:b.tabs){
+    FilteredClient fc=(FilteredClient)tab.getWebViewClient();
+    fc.enabled=next;fc.syncDocumentStart(tab);
+   }
    if(b.safe(b.url(b.web)))b.web.reload();
    render();
   });
@@ -94,6 +108,7 @@ final class AdShieldPanel {
    addStatePill(siteRow,allowed?"ALLOWED":"FILTERED",!allowed);
    siteRow.setOnClickListener(v->{
     HostRules.setSiteAllowed(siteHost,!allowed);
+    for(WebView tab:b.tabs)((FilteredClient)tab.getWebViewClient()).syncDocumentStart(tab);
     if(b.safe(b.url(b.web)))b.web.reload();
     render();
    });
@@ -104,6 +119,7 @@ final class AdShieldPanel {
   addStatePill(modeRow,aggressive?"STRICT":"STANDARD",aggressive);
   modeRow.setOnClickListener(v->{
    prefs.edit().putBoolean("blockAggressive",!aggressive).apply();
+   for(WebView tab:b.tabs)((FilteredClient)tab.getWebViewClient()).syncDocumentStart(tab);
    if(b.safe(b.url(b.web)))b.web.reload();
    render();
   });
@@ -113,6 +129,7 @@ final class AdShieldPanel {
   addStatePill(popRow,popups?"ON":"OFF",popups);
   popRow.setOnClickListener(v->{
    prefs.edit().putBoolean("blockPopups",!popups).apply();
+   for(WebView tab:b.tabs)((FilteredClient)tab.getWebViewClient()).syncDocumentStart(tab);
    render();
   });
 
@@ -136,7 +153,27 @@ final class AdShieldPanel {
    :(net.proxyEnabled?("Proxy active: "+net.proxySpec):"Configure VPN Kill-Switch, SOCKS5/HTTP Proxy & Private DNS");
   LinearLayout vpnRow=ListUi.row(b,db,SettingsPanel.LAVENDER,"wifi",tr("VPN, Proxy & DNS Shield"),vpnHint);
   ListUi.end(b,vpnRow,"next",b.muted);
-  vpnRow.setOnClickListener(v->new VpnPanel(b));
+  vpnRow.setOnClickListener(v->new VpnPanel(b,()->new AdShieldPanel(b,onReturn)));
+  animateSections(savedScroll);
+ }
+
+ void animateSections(int savedScroll){
+  if(firstRender){
+   firstRender=false;
+   if(b.motion()){
+    for(int i=0;i<body.getChildCount();i++){
+     View child=body.getChildAt(i);
+     child.setAlpha(0f);child.setTranslationY(b.dp(10));
+     child.animate().alpha(1f).translationY(0f).setDuration(210).setStartDelay(Math.min(i*32L,130L)).setInterpolator(Browser.SMOOTH_OUT).start();
+    }
+   }
+  }else{
+   sc.post(()->sc.scrollTo(0,savedScroll));
+   if(b.motion()){
+    body.setAlpha(.84f);
+    body.animate().alpha(1f).setDuration(140).setInterpolator(Browser.SMOOTH_OUT).start();
+   }
+  }
  }
 
  void addStatePill(LinearLayout row,String text,boolean active){

@@ -14,21 +14,26 @@ import static io.nodi.browser.Transfers.prefs;
 final class VpnPanel {
  final Browser b;
  final Dialog dialog;
+ final ScrollView sc;
  final LinearLayout body;
+ final Runnable onReturn;
+ boolean firstRender=true;
  String ipCheckText="Tap to verify your live exit IP, region & TLS encryption";
 
- VpnPanel(Browser owner){
-  b=owner;
+ VpnPanel(Browser owner){this(owner,null);}
+ VpnPanel(Browser owner,Runnable backAction){
+  b=owner;onReturn=backAction;
   dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
+  dialog.setOnCancelListener(d->{if(onReturn!=null)onReturn.run();});
   LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
   LinearLayout head=b.box(true);head.setPadding(b.dp(6),b.dp(4),b.dp(12),b.dp(4));
-  head.addView(b.glyph("back",tr("Back"),dialog::dismiss));
+  head.addView(b.glyph("back",tr("Back"),()->{dialog.dismiss();if(onReturn!=null)onReturn.run();}));
   TextView title=b.label(tr("VPN & Network Shield"),21,b.ink);
   title.setTypeface(Typeface.create("sans-serif-medium",0));
   b.cell(head,title);
   head.addView(b.glyph("refresh","Refresh",this::render));
   root.addView(head);
-  ScrollView sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);
+  sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);
   body=b.box(false);body.setPadding(b.dp(16),0,b.dp(16),b.dp(28));
   sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   dialog.setContentView(root);
@@ -41,13 +46,19 @@ final class VpnPanel {
  String tr(String s){return UiText.local(b,s);}
 
  void render(){
+  final int savedScroll=sc.getScrollY();
   body.removeAllViews();
   NetworkShield.Status st=NetworkShield.inspect(b);
 
-  // Live Network & Tunnel Status Banner
+  // Frosted Glass Live Network & Tunnel Status Banner
   boolean protectedNow=st.vpnActive||st.proxyEnabled||st.privateDnsActive;
   LinearLayout card=b.box(false);
-  card.setBackground(b.bg(protectedNow?0xff1d332e:0xff2e2629,20));
+  android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable(
+   android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+   protectedNow?new int[]{0xee1b3630,0xee16252a}:new int[]{0xee312529,0xee23242a});
+  glass.setCornerRadius(b.dp(20));
+  glass.setStroke(Math.max(1,b.dp(1)),protectedNow?0x486df2ce:0x36ffbca9);
+  card.setBackground(glass);
   card.setPadding(b.dp(16),b.dp(15),b.dp(16),b.dp(15));
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
   cp.topMargin=b.dp(10);
@@ -158,6 +169,26 @@ final class VpnPanel {
      try{b.startActivity(new Intent(Settings.ACTION_SETTINGS));}catch(Exception ignored){}
     }
    });
+  }
+  animateSections(savedScroll);
+ }
+
+ void animateSections(int savedScroll){
+  if(firstRender){
+   firstRender=false;
+   if(b.motion()){
+    for(int i=0;i<body.getChildCount();i++){
+     View child=body.getChildAt(i);
+     child.setAlpha(0f);child.setTranslationY(b.dp(10));
+     child.animate().alpha(1f).translationY(0f).setDuration(210).setStartDelay(Math.min(i*32L,130L)).setInterpolator(Browser.SMOOTH_OUT).start();
+    }
+   }
+  }else{
+   sc.post(()->sc.scrollTo(0,savedScroll));
+   if(b.motion()){
+    body.setAlpha(.84f);
+    body.animate().alpha(1f).setDuration(140).setInterpolator(Browser.SMOOTH_OUT).start();
+   }
   }
  }
 

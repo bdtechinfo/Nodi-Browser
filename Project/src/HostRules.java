@@ -50,40 +50,43 @@ final class HostRules {
  static final Set<String> LIVE_ADS=ConcurrentHashMap.newKeySet();
  static final Set<String> ALLOW_SITES=ConcurrentHashMap.newKeySet();
  static final AtomicLong totalBlocked=new AtomicLong();
+ private static final java.util.concurrent.atomic.AtomicBoolean updating=new java.util.concurrent.atomic.AtomicBoolean();
  private static volatile android.content.SharedPreferences shieldPrefs;
  private static volatile boolean loaded;
 
- static final String DOCUMENT_START_JS=
-  "(function(){if(window.__nodiShieldLoaded)return;window.__nodiShieldLoaded=true;"
-  +"const h=(location.hostname||'').toLowerCase();"
-  +"if(window.__nodiAllowList&&window.__nodiAllowList.includes(h))return;"
-  +"const css=`ins.adsbygoogle,[id^=\"div-gpt-ad\"],[id^=\"google_ads_iframe\"],"
-  +"iframe[src*=\"doubleclick.net\"],iframe[src*=\"googlesyndication.com\"],"
-  +"iframe[src*=\"adnxs.com\"],iframe[src*=\"exoclick.com\"],iframe[src*=\"popads.net\"],"
-  +"[data-ad-slot],[data-ad-client],[data-google-query-id],.taboola,[id^=\"taboola-\"],"
-  +".OUTBRAIN,[data-widget-id^=\"outbrain\"],[id^=\"mgid\"],[class*=\"mgid-\"],"
-  +".adsbox,.ad-banner,.ad-slot,.advertisement-container,[id^=\"ad_position_\"],"
-  +"ytm-promoted-sparkles-web-renderer,ytm-promoted-video-renderer,ytm-companion-ad-renderer,"
-  +"ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-banner-promo-renderer,"
-  +".ytp-ad-overlay-container,.ytp-ad-message-container,.ytp-ad-image-overlay"
-  +"{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;pointer-events:none!important}`;"
-  +"function injectStyle(){if(document.getElementById('nodi-adshield-css'))return;"
-  +"const root=document.head||document.documentElement;if(!root)return;"
-  +"const s=document.createElement('style');s.id='nodi-adshield-css';s.textContent=css;root.appendChild(s);}"
-  +"injectStyle();document.addEventListener('DOMContentLoaded',injectStyle,{once:true});"
-  +"window.adsbygoogle=window.adsbygoogle||{loaded:true,push:function(){}};"
-  +"const origOpen=window.open;"
-  +"window.open=function(u,t,f){const s=String(u||'').toLowerCase();"
-  +"const active=navigator.userActivation?navigator.userActivation.isActive:true;"
-  +"if(!active||/doubleclick|googlesyndication|popads|popcash|propeller|adsterra|exoclick|clickadu|monetag|popunder/.test(s))return null;"
-  +"return origOpen?origOpen.apply(this,arguments):null;};"
-  +"if(/(^|\\.)youtube\\.com$/.test(h)){"
-  +"const skipYt=()=>{const p=document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting,.html5-video-player.ad-showing');"
-  +"if(!p)return;const v=p.querySelector('video');if(v){v.muted=true;if(isFinite(v.duration)&&v.duration>0&&v.duration<180)v.currentTime=v.duration;else v.playbackRate=16;}"
-  +"const b=p.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-overlay-close-button');if(b)b.click();};"
-  +"new MutationObserver(skipYt).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});"
-  +"setInterval(skipYt,900);}"
-  +"})();";
+ static String buildDocumentStartJs(boolean aggressive,boolean blockPopups){
+  StringBuilder allowJson=new StringBuilder("[");
+  boolean first=true;
+  for(String site:ALLOW_SITES){
+   if(!first)allowJson.append(',');
+   first=false;
+   allowJson.append('"').append(site.replace("\\","").replace("\"","")).append('"');
+  }
+  allowJson.append(']');
+  return "(function(){if(window.__nodiShieldLoaded)return;"
+   +"const h=(location.hostname||'').toLowerCase();"
+   +"const allow="+allowJson+";"
+   +"for(let i=0;i<allow.length;i++){if(h===allow[i]||h.endsWith('.'+allow[i]))return;}"
+   +"window.__nodiShieldLoaded=true;"
+   +"const css=`ins.adsbygoogle,[id^=\"div-gpt-ad\"],[id^=\"google_ads_iframe\"],"
+   +"iframe[src*=\"doubleclick.net\"],iframe[src*=\"googlesyndication.com\"],"
+   +"iframe[src*=\"adnxs.com\"],iframe[src*=\"exoclick.com\"],iframe[src*=\"popads.net\"],"
+   +"[data-ad-slot],[data-ad-client],[data-google-query-id],.taboola,[id^=\"taboola-\"],"
+   +".OUTBRAIN,[data-widget-id^=\"outbrain\"],[id^=\"mgid\"],[class*=\"mgid-\"],"
+   +".adsbox,.ad-banner,.ad-slot,.advertisement-container,[id^=\"ad_position_\"],"
+   +"ytm-promoted-sparkles-web-renderer,ytm-promoted-video-renderer,ytm-companion-ad-renderer,"
+   +"ytd-ad-slot-renderer,ytd-in-feed-ad-layout-renderer,ytd-banner-promo-renderer,"
+   +".ytp-ad-overlay-container,.ytp-ad-message-container,.ytp-ad-image-overlay"
+   +"{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;pointer-events:none!important}`;"
+   +"function injectStyle(){if(document.getElementById('nodi-adshield-css'))return;"
+   +"const root=document.head||document.documentElement;if(!root)return;"
+   +"const s=document.createElement('style');s.id='nodi-adshield-css';s.textContent=css;root.appendChild(s);}"
+   +"injectStyle();document.addEventListener('DOMContentLoaded',injectStyle,{once:true});"
+   +"window.adsbygoogle=window.adsbygoogle||{loaded:true,push:function(){}};"
+   +(blockPopups?"const origOpen=window.open;window.open=function(u,t,f){const s=String(u||'').toLowerCase();const active=navigator.userActivation?navigator.userActivation.isActive:true;if(!active||/doubleclick|googlesyndication|popads|popcash|propeller|adsterra|exoclick|clickadu|monetag|popunder/.test(s))return null;return origOpen?origOpen.apply(this,arguments):null;};":"")
+   +(aggressive?"if(/(^|\\.)youtube\\.com$/.test(h)){const skipYt=()=>{const p=document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting,.html5-video-player.ad-showing');if(!p)return;const v=p.querySelector('video');if(v){v.muted=true;if(isFinite(v.duration)&&v.duration>0&&v.duration<180)v.currentTime=v.duration;else v.playbackRate=16;}const b=p.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-overlay-close-button');if(b)b.click();};new MutationObserver(skipYt).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});setInterval(skipYt,900);}":"")
+   +"})();";
+ }
 
  static synchronized void ensureLoaded(Context c){
   if(loaded||c==null)return;
@@ -265,10 +268,14 @@ final class HostRules {
  interface UpdateCallback{void done(boolean ok,int totalRules,String message);}
 
  static void updateLiveFilters(Context c,UpdateCallback cb){
+  if(!updating.compareAndSet(false,true)){
+   cb.done(false,activeRuleCount(),"Update already in progress…");
+   return;
+  }
   new Thread(()->{
-   ensureLoaded(c);
-   int added=0;
    try{
+    ensureLoaded(c);
+    int added=0;
     HttpURLConnection conn=(HttpURLConnection)new URL("https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0&mimetype=plaintext").openConnection();
     conn.setConnectTimeout(10000);conn.setReadTimeout(12000);
     conn.setRequestProperty("User-Agent","NodiBrowser/Android");
@@ -295,6 +302,8 @@ final class HostRules {
     cb.done(true,activeRuleCount(),addedCount>0?("Updated • +"+addedCount+" new rules"):"Filters are already up to date");
    }catch(Exception e){
     cb.done(false,activeRuleCount(),"Update failed • "+e.getClass().getSimpleName());
+   }finally{
+    updating.set(false);
    }
   }).start();
  }

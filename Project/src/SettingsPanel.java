@@ -70,8 +70,8 @@ final class SettingsPanel {
   if(index==0)browser();else downloads();
   sc.post(()->sc.scrollTo(0,offset[index]));
   body.animate().cancel();if(!b.motion()){body.setAlpha(1);body.setTranslationX(0);return;}
-  body.setAlpha(.75f);body.setTranslationX(dp(selected==0?-10:10));
-  body.animate().alpha(1).translationX(0).setDuration(145).start();
+  body.setAlpha(.78f);body.setTranslationX(dp(selected==0?-12:12));
+  body.animate().alpha(1).translationX(0).setDuration(185).setInterpolator(Browser.SMOOTH_OUT).start();
  }
  String tr(String s){return UiText.local(b,s);}
  void section(String title,int color){
@@ -120,7 +120,10 @@ final class SettingsPanel {
    }
    if(key.equals("autobar"))b.toolbar(true);
    if(key.equals("images"))for(android.webkit.WebView w:b.tabs)w.getSettings().setLoadsImagesAutomatically(on);
-   if(key.equals("block"))for(android.webkit.WebView w:b.tabs)((FilteredClient)w.getWebViewClient()).enabled=on;
+   if(key.equals("block"))for(android.webkit.WebView w:b.tabs){
+    FilteredClient fc=(FilteredClient)w.getWebViewClient();
+    fc.enabled=on;fc.syncDocumentStart(w);
+   }
    if(key.equals("notify")&&on&&android.os.Build.VERSION.SDK_INT>=33&&b.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
     b.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);
    if(key.equals("updates")){UpdateJob.schedule(b);if(on)UpdateJob.permission(b,true);}
@@ -171,8 +174,12 @@ final class SettingsPanel {
   section("PRIVACY & DATA",SKY);
   toggle("history","Save browsing history","Record new visits and recently closed pages","saveHistory",true);
   toggle("shield","Ad & tracker filter","222,000+ official AdGuard & EasyList rules","block",true);
-  link("shield","Nodi Ad Shield dashboard","Per-site pause, strict mode, pop-ups & live updates",()->new AdShieldPanel(b));
-  link("wifi","VPN, Proxy & DNS Shield","Kill-Switch, SOCKS5/HTTP proxy & AdGuard Private DNS",()->new VpnPanel(b));
+  link("shield","Nodi Ad Shield dashboard","Per-site pause, strict mode, pop-ups & live updates",()->new AdShieldPanel(b,()->new SettingsPanel(b,false)));
+  link("wifi","VPN, Proxy & DNS Shield","Kill-Switch, SOCKS5/HTTP proxy & AdGuard Private DNS",()->new VpnPanel(b,()->new SettingsPanel(b,false)));
+  link("shield","System VPN settings","Open Android network settings",()->{
+   try{b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_VPN_SETTINGS));}
+   catch(android.content.ActivityNotFoundException e){b.toast("VPN settings unavailable");}
+  });
   toggle("shield","Form autofill","Use the Android provider","fill",true);
   link("shield","Passwords & autofill","Android service settings",()->{
    try{b.startActivity(new android.content.Intent("android.settings.AUTOFILL_SETTINGS"));}
