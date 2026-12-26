@@ -31,6 +31,10 @@ static class Updater {
   public Asset Zip,Signature;
  }
  internal static Func<string,int,byte[]> Reader=Read;
+ static readonly TimeSpan CacheTtl=TimeSpan.FromMinutes(15);
+ static DateTime _cachedAt=DateTime.MinValue;
+ static bool _hasCache;
+ static Update _cachedUpdate;
  static byte[] Read(string address,int limit){
   Shared.ConfigureNetwork();
   for(int hop=0;hop<5;hop++){
@@ -40,10 +44,28 @@ static class Updater {
     throw new IOException("Unexpected update server.");
    var request=(HttpWebRequest)WebRequest.Create(uri);
    request.UserAgent="NodiDM/"+Shared.Version;
+   if(uri.Host=="api.github.com")request.Accept="application/vnd.github+json";
    request.AllowAutoRedirect=false;
    request.Timeout=15000;
    request.ReadWriteTimeout=20000;
-   using(var response=(HttpWebResponse)request.GetResponse()){
+   HttpWebResponse response;
+   try{
+    response=(HttpWebResponse)request.GetResponse();
+   }catch(WebException ex){
+    var err=ex.Response as HttpWebResponse;
+    if(err!=null){
+     using(err){
+      int code=(int)err.StatusCode;
+      if(code==403||code==429){
+       string remaining=err.Headers["X-RateLimit-Remaining"];
+       if(code==429||remaining=="0"||uri.Host=="api.github.com")
+        throw new IOException("GitHub rate limit reached. Please try again later.");
+      }
+     }
+    }
+    throw;
+   }
+   using(response){
     if((int)response.StatusCode>=300&&(int)response.StatusCode<400){
      string loc=response.Headers["Location"];
      if(String.IsNullOrEmpty(loc))throw new IOException("Invalid redirect.");
@@ -94,15 +116,24 @@ static class Updater {
   return best;
  }
  public static Update Latest(){
+  if(_hasCache&&DateTime.UtcNow-_cachedAt<CacheTtl)return _cachedUpdate;
   var parser=new JavaScriptSerializer{MaxJsonLength=4*1024*1024};
   Release best=null;
   for(int page=1;page<=5;page++){
    var releases=parser.Deserialize<Release[]>(System.Text.Encoding.UTF8.GetString(Reader(Api+page,4*1024*1024)));
    if(releases==null)throw new IOException("Invalid releases.");
    best=Select(releases,best);
-   if(releases.Length<100)return best==null?null:Parse(parser.Serialize(best));
+   if(releases.Length<100){
+    _cachedUpdate=best==null?null:Parse(parser.Serialize(best));
+    _cachedAt=DateTime.UtcNow;_hasCache=true;
+    return _cachedUpdate;
+   }
   }
-  if(best!=null)return Parse(parser.Serialize(best));
+  if(best!=null){
+   _cachedUpdate=Parse(parser.Serialize(best));
+   _cachedAt=DateTime.UtcNow;_hasCache=true;
+   return _cachedUpdate;
+  }
   throw new IOException("Too many releases.");
  }
 

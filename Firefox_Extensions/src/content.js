@@ -491,7 +491,7 @@
       if (preview && !full && !v.closest("#movie_player:not(.ytp-inline-preview-ui),[data-main-player]"))continue;
       const intent=touched.has(v)&&performance.now()-touched.get(v)<12000;
       const playing=!v.paused&&!v.ended;
-      if(!primary&&!intent&&(v.muted||v.defaultMuted||!v.volume)&&(v.loop||(!v.controls&&v.duration<=30)))continue;
+      if(!primary&&!intent&&!v.controls&&(v.muted||v.defaultMuted||!v.volume)&&(v.loop||v.duration<=30))continue;
       if(!primary&&!intent&&!v.controls&&v.muted&&r.width<innerWidth*.53)continue;
       if (v.mediaKeys || encrypted.has(v) || v.ended || (!playing && !seenPlaying.has(v) && !v.controls && !direct && !(primary && v.readyState>=1))) continue;
       if (!v.currentSrc && !v.src && !v.srcObject && !v.querySelector("source[src]")) continue;
