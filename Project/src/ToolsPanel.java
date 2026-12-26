@@ -29,7 +29,10 @@ final class ToolsPanel {
   page("link","Copy page URL",b::copyPage);
   page("image","Screenshot",()->b.clock.postDelayed(b.extras::screenshot,300));
   page("shield","Save form with Android",b::saveForm);
-  section("VIDEO",SettingsPanel.LAVENDER);
+  section("PRIVACY & SHIELD",SettingsPanel.LAVENDER);
+  action("shield","Nodi Ad Shield",()->new AdShieldPanel(b));
+  action("wifi","VPN, Proxy & DNS Shield",()->new VpnPanel(b));
+  section("VIDEO",b.blue);
   page("play","Video controls",()->new VideoPanel(b));
   page("speed","Playback speed",()->ListUi.pick(b,"Playback speed","speed",
    new String[]{"0.5×","1×","1.5×","2×"},-1,i->b.videoControl(5,(i+1)*0.5)));

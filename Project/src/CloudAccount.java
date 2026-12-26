@@ -383,7 +383,7 @@ final class CloudAccount {
   root.put("note",prefs.getString("note",""));
 
   JSONObject settings=new JSONObject();
-  String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","fill","notify","reconnect","wifi","charging","updates"};
+  String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","blockAggressive","blockPopups","vpnOnly","fill","notify","reconnect","wifi","charging","updates"};
   for(String k:boolKeys)if(prefs.contains(k))settings.put(k,prefs.getBoolean(k,true));
   String[] intKeys={"engine","theme","zoom","player_mode","hls_choice","limit","speedKB"};
   for(String k:intKeys)if(prefs.contains(k))settings.put(k,prefs.getInt(k,0));
@@ -460,7 +460,7 @@ final class CloudAccount {
 
   JSONObject settings=root.optJSONObject("settings");
   if(settings!=null){
-   String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","fill","notify","reconnect","wifi","charging","updates"};
+   String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","blockAggressive","blockPopups","vpnOnly","fill","notify","reconnect","wifi","charging","updates"};
    for(String k:boolKeys)if(settings.has(k))edit.putBoolean(k,settings.optBoolean(k));
    String[] intKeys={"engine","theme","zoom","player_mode","hls_choice","limit","speedKB"};
    int[][] allowed={{0,1,2},{0,1,2,3},{85,100,115,130},{0,1,2},{0,1,2},{1,2,3,4,5},{0,128,256,512,1024,2048,4096}};

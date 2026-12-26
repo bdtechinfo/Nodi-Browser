@@ -30,16 +30,7 @@ public class Browser extends Activity {
   extras.result(code,result,data);
  }
  void blocking(){
-  FilteredClient client=(FilteredClient)web.getWebViewClient();
-  String label=prefs.getBoolean("block",true)?"Turn off for all tabs":"Turn on for all tabs";
-  new Prompt.Builder(this).setTitle("Ad & tracker filter")
-   .setMessage(client.count.get()+" requests blocked in this tab. Filters known ad and tracker domains. If a page breaks, turn it off and reload.")
-   .setPositiveButton(label,(d,i)->{
-    boolean on=!prefs.getBoolean("block",true);
-    prefs.edit().putBoolean("block",on).apply();
-    for(WebView w:tabs)((FilteredClient)w.getWebViewClient()).enabled=on;
-    if(safe(url(web)))web.reload();
-   }).setNegativeButton("Close",null).show();
+  new AdShieldPanel(this);
  }
  void pip(){
   if(!getPackageManager().hasSystemFeature("android.software.picture_in_picture")){toast("Picture-in-picture unavailable");return;}
@@ -252,7 +243,7 @@ public class Browser extends Activity {
  boolean safe(String u){return u!=null&&(u.startsWith("https://")||u.startsWith("http://"));}
  public void onCreate(Bundle state){
   setTheme(getResources().getIdentifier("Nodi","style",getPackageName()));
-  super.onCreate(state);init(this);getWindow().setStatusBarColor(base);getWindow().setNavigationBarColor(base);
+  super.onCreate(state);init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);getWindow().setStatusBarColor(base);getWindow().setNavigationBarColor(base);
   root=box(false);root.setBackgroundColor(base);root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
   bars=new BrowserBars(this,false,()->go(bar.getText().toString()),()->withPage(web::reload));
   top=bars.top;top.setBackgroundColor(base);bar=bars.entry;root.addView(top);
@@ -334,7 +325,7 @@ public class Browser extends Activity {
   if(web!=null&&!isInPictureInPictureMode())web.onPause();
   super.onPause();
  }
- protected void onStop(){session.save();super.onStop();}
+ protected void onStop(){HostRules.flushStats();session.save();super.onStop();}
  public void onTrimMemory(int level){
   super.onTrimMemory(level);
   if(level>=TRIM_MEMORY_UI_HIDDEN)previews.clear();
@@ -350,7 +341,9 @@ public class Browser extends Activity {
   w.setImportantForAutofill(prefs.getBoolean("fill",true)?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
   WebSettings s=w.getSettings();s.setTextZoom(prefs.getInt("zoom",100));s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setLoadsImagesAutomatically(prefs.getBoolean("images",true));s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);
+  s.setSupportMultipleWindows(true);s.setJavaScriptCanOpenWindowsAutomatically(false);
   PageCache.configure(s,prefs.getBoolean("fastBack",true));
+  FilteredClient.attachDocumentStartShield(w);
   w.setOnLongClickListener(v->longPress(w));
   final int[] travel={0};
   w.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
@@ -365,20 +358,38 @@ public class Browser extends Activity {
   w.setWebViewClient(new FilteredClient(prefs.getBoolean("block",true)){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
     String next=r.getUrl().toString();
-    return !safe(next);
+    if(!safe(next))return true;
+    if(enabled&&prefs.getBoolean("blockPopups",true)&&r.isForMainFrame()&&!r.hasGesture()){
+     if(HostRules.blockedRequest(r.getUrl(),lastPageUrl,true,true,true))return true;
+    }
+    return false;
    }
    public void onLoadResource(WebView v,String u){media.add(v.getUrl(),u);}
    public void onPageStarted(WebView v,String u,Bitmap icon){
+    lastPageUrl=u==null?"":u;
     previews.remove(v);
     media.reset(u);travel[0]=0;
+    injectCosmeticFallback(v,u);
     if(web==v&&!homeOverlay.contains(v)&&!bar.hasFocus()){bar.setText(u);bar.setSelection(0);}
    }
    public void onPageFinished(WebView v,String u){
-    if(safe(u)){remember("history",u);injectPlayer(v);injectVisitedStyle(v);}
+    lastPageUrl=u==null?"":u;
+    if(safe(u)){remember("history",u);injectCosmeticFallback(v,u);injectPlayer(v);injectVisitedStyle(v);}
     if(web==v&&!homeOverlay.contains(v)&&!bar.hasFocus()){bar.setText(u);bar.setSelection(0);}
    }
   });
   w.setWebChromeClient(new WebChromeClient(){
+   public boolean onCreateWindow(WebView view,boolean isDialog,boolean isUserGesture,Message resultMsg){
+    if(prefs.getBoolean("block",true)&&prefs.getBoolean("blockPopups",true)&&!isUserGesture)return false;
+    WebView.HitTestResult hit=view.getHitTestResult();
+    String target=hit!=null?hit.getExtra():null;
+    if(safe(target)){
+     if(HostRules.blocked(Uri.parse(target).getHost(),false,prefs.getBoolean("block",true)))return false;
+     openInNewTab(target);
+     return true;
+    }
+    return false;
+   }
    public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams params){
     if(view!=web||!safe(view.getUrl()))return false;
     return extras.pick(cb,params);

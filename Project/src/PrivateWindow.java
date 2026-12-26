@@ -23,6 +23,7 @@ public class PrivateWindow extends Activity {
  protected void onCreate(Bundle state){
   if(!initialized){WebView.setDataDirectorySuffix("private");initialized=true;}
   super.onCreate(state);
+  Transfers.init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
   filter=getIntent().getBooleanExtra("filter",true);
   CookieManager.getInstance().setAcceptCookie(false);
@@ -87,11 +88,15 @@ public class PrivateWindow extends Activity {
   WebSettings s=v.getSettings();s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setDomStorageEnabled(false);s.setJavaScriptEnabled(true);
   s.setGeolocationEnabled(false);s.setSupportMultipleWindows(false);
+  FilteredClient.attachDocumentStartShield(v);
   v.setWebViewClient(new FilteredClient(filter){
    public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return !"https".equals(r.getUrl().getScheme());}
-   public void onPageStarted(WebView w,String u,android.graphics.Bitmap icon){if(w!=page)return;
+   public void onPageStarted(WebView w,String u,android.graphics.Bitmap icon){
+    lastPageUrl=u==null?"":u;injectCosmeticFallback(w,u);
+    if(w!=page)return;
     boolean site=u.startsWith("https://");welcome.setVisibility(site?View.GONE:View.VISIBLE);
     if(!entry.hasFocus()){entry.setText(site?u:"");entry.setSelection(0);}}
+   public void onPageFinished(WebView w,String u){lastPageUrl=u==null?"":u;injectCosmeticFallback(w,u);}
   });
   v.setDownloadListener((url,agent,cd,mime,size)->Toast.makeText(this,"Downloads are disabled in private mode",Toast.LENGTH_SHORT).show());
   v.setBackgroundColor(Color.TRANSPARENT);

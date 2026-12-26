@@ -170,15 +170,13 @@ final class SettingsPanel {
   toggle("menu","Auto-hide bottom bar",null,"autobar",true);
   section("PRIVACY & DATA",SKY);
   toggle("history","Save browsing history","Record new visits and recently closed pages","saveHistory",true);
-  toggle("shield","Ad & tracker filter","Applies to new requests","block",true);
+  toggle("shield","Ad & tracker filter","222,000+ official AdGuard & EasyList rules","block",true);
+  link("shield","Nodi Ad Shield dashboard","Per-site pause, strict mode, pop-ups & live updates",()->new AdShieldPanel(b));
+  link("wifi","VPN, Proxy & DNS Shield","Kill-Switch, SOCKS5/HTTP proxy & AdGuard Private DNS",()->new VpnPanel(b));
   toggle("shield","Form autofill","Use the Android provider","fill",true);
   link("shield","Passwords & autofill","Android service settings",()->{
    try{b.startActivity(new android.content.Intent("android.settings.AUTOFILL_SETTINGS"));}
    catch(android.content.ActivityNotFoundException unavailable){b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS));}
-  });
-  link("shield","System VPN settings","Open Android network settings",()->{
-   try{b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_VPN_SETTINGS));}
-   catch(android.content.ActivityNotFoundException e){b.toast("VPN settings unavailable");}
   });
   link("book","Bookmark backup","Import or export",b.extras::backups);
   link("trash","Clear browsing data",null,b::clear);

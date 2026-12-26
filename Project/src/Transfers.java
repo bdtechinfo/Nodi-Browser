@@ -99,6 +99,7 @@ public class Transfers extends Service {
   ConnectivityManager cm=getSystemService(ConnectivityManager.class);
   NetworkCapabilities n=cm.getNetworkCapabilities(cm.getActiveNetwork());
   if(n==null||!n.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))return "network";
+  if(prefs.getBoolean("vpnOnly",false)&&!n.hasTransport(NetworkCapabilities.TRANSPORT_VPN)&&!NetworkShield.isVpnActive(this))return "VPN";
   if(prefs.getBoolean("wifi",false)&&!n.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))return "Wi-Fi";
   return "";
  }
@@ -114,7 +115,7 @@ public class Transfers extends Service {
  }
  void checkNetwork(Task t)throws IOException{
   if(t.pause)throw new InterruptedIOException();
-  if(prefs.getBoolean("wifi",false)||prefs.getBoolean("charging",false)){
+  if(prefs.getBoolean("wifi",false)||prefs.getBoolean("charging",false)||prefs.getBoolean("vpnOnly",false)){
    String reason=waitReason();
    if(!reason.isEmpty())throw new IOException("Waiting for "+reason);
   }
