@@ -357,6 +357,7 @@ static class SetupEngine {
     key.SetValue("UninstallString","\""+uninstExe+"\" --uninstall");
     key.SetValue("QuietUninstallString","\""+uninstExe+"\" --uninstall --silent");
     key.SetValue("URLInfoAbout","https://github.com/bdtechinfo/Nodi-Browser");
+    key.SetValue("HelpLink",Shared.PrivacyUrl);
     key.SetValue("InstallDate",DateTime.Now.ToString("yyyyMMdd"));
     key.SetValue("NoModify",1,RegistryValueKind.DWord);
     key.SetValue("NoRepair",1,RegistryValueKind.DWord);
@@ -639,7 +640,8 @@ sealed class SetupWizardForm : Form {
    Location=new Point(22,78),Size=new Size(556,148),
    BackColor=CardBg,ForeColor=TextMuted,BorderStyle=BorderStyle.FixedSingle,
    Text="NodiDM & Nodi Browser — Apache License 2.0\r\n"
-    +"Copyright (c) 2026 jABER-IT (https://github.com/bdtechinfo/Nodi-Browser)\r\n\r\n"
+    +"Copyright (c) 2026 jABER-IT (https://github.com/bdtechinfo/Nodi-Browser)\r\n"
+    +"Privacy Policy & User Guide: "+Shared.PrivacyUrl+"\r\n\r\n"
     +"PERMISSIONS & TERMS OF USE:\r\n"
     +"1. Grant of License: You are free to install, run, and update NodiDM on personal or commercial Windows PCs.\r\n"
     +"2. System Changes: Setup installs program files & browser extensions, registers the local Browser Bridge (127.0.0.1:17891) & Firefox Native Host, and registers an uninstaller in Windows Installed Apps.\r\n"

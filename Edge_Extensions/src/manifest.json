@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "NodiDM Video Downloader",
-  "version": "0.41",
+  "version": "0.42",
+  "homepage_url": "https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html",
   "icons": {
     "16": "icon16.png",
     "32": "icon32.png",

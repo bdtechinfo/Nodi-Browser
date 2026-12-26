@@ -1,4 +1,4 @@
-param([string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk", [string]$Keystore = "debug.jks", [switch]$Unsigned)
+param([string]$Sdk = "$env:LOCALAPPDATA\Android\Sdk", [string]$Keystore = "debug.jks", [switch]$Unsigned, [switch]$PlayStore, [string]$OutApk = "")
 $ErrorActionPreference = 'Stop'
 function Invoke-Checked($exe) {
     & $exe @args
@@ -21,13 +21,29 @@ try {
     foreach ($test in 'LongName','FeaturesCheck','LocalTransferTest') {
         Invoke-Checked java -ea -cp "$work;$classes;$libs" "io.nodi.browser.$test"
     }
+    $manifestPath = "AndroidManifest.xml"
+    if ($PlayStore) {
+        $mXml = [xml](Get-Content AndroidManifest.xml -Raw)
+        $ns = New-Object System.Xml.XmlNamespaceManager($mXml.NameTable)
+        $ns.AddNamespace('android', 'http://schemas.android.com/apk/res/android')
+        $usesSdk = $mXml.SelectSingleNode('//uses-sdk')
+        if ($usesSdk) { $usesSdk.SetAttribute('targetSdkVersion', 'http://schemas.android.com/apk/res/android', '35') }
+        foreach ($node in @($mXml.SelectNodes('//uses-permission[@android:name="android.permission.REQUEST_INSTALL_PACKAGES"]', $ns))) {
+            $null = $node.ParentNode.RemoveChild($node)
+        }
+        foreach ($node in @($mXml.SelectNodes('//service[@android:name=".UpdateJob"] | //provider[@android:name=".UpdateFile"]', $ns))) {
+            $null = $node.ParentNode.RemoveChild($node)
+        }
+        $manifestPath = "$work/AndroidManifest.play.xml"
+        $mXml.Save($manifestPath)
+    }
     Invoke-Checked "$bt/d8.bat" --min-api 29 --lib $android --output $work "$work/code.jar" lib/zxing-core.jar lib/webkit-1.14.0.jar
     Invoke-Checked "$bt/aapt2.exe" compile --dir res -o "$work/res.zip"
-    Invoke-Checked "$bt/aapt2.exe" link -A assets -I $android --manifest AndroidManifest.xml -o "$work/raw.apk" "$work/res.zip"
+    Invoke-Checked "$bt/aapt2.exe" link -A assets -I $android --manifest $manifestPath -o "$work/raw.apk" "$work/res.zip"
     Invoke-Checked jar uf "$work/raw.apk" -C $work classes.dex
     Invoke-Checked "$bt/zipalign.exe" -f 4 "$work/raw.apk" "$work/aligned.apk"
     if ($Unsigned) {
-        $apk="out/Nodi-Browser-$version-unsigned.apk"
+        $apk = if ($OutApk) { $OutApk } elseif ($PlayStore) { "out/Nodi-Browser-$version-playstore-unsigned.apk" } else { "out/Nodi-Browser-$version-unsigned.apk" }
         Copy-Item "$work/aligned.apk" $apk -Force
         Get-FileHash $apk | Format-List
         return
@@ -39,7 +55,7 @@ try {
     Invoke-Checked "$bt/apksigner.bat" sign --ks $Keystore @signOptions --out "$work/signed.apk" "$work/aligned.apk"
     $cert = Invoke-Checked "$bt/apksigner.bat" verify --print-certs "$work/signed.apk"
     if ($cert -notcontains 'Signer #1 certificate SHA-256 digest: 0d530fd1b95500d38eec171012c6c30096bd6a8b266d875165a2fa85ccbfa69c') { throw 'Unexpected signing certificate' }
-    $apk = "out/Nodi-Browser-$version.apk"
+    $apk = if ($OutApk) { $OutApk } elseif ($PlayStore) { "out/Nodi-Browser-$version-playstore.apk" } else { "out/Nodi-Browser-$version.apk" }
     Copy-Item "$work/signed.apk" $apk -Force
     Get-FileHash $apk | Format-List
 } finally {

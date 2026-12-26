@@ -21,6 +21,7 @@ import static io.nodi.browser.Transfers.prefs;
 /** Firebase email account and owner-only cloud backup/restore. */
 final class CloudAccount {
  static final String DB="https://nodi-browser-default-rtdb.asia-southeast1.firebasedatabase.app/backups/";
+ static final String PRIVACY_URL="https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html";
  static final String AUTH="https://identitytoolkit.googleapis.com/v1/accounts:";
  static final String TOKEN="https://securetoken.googleapis.com/v1/token";
  static final int MAX_BACKUP_CHARS=1900000;
@@ -64,6 +65,10 @@ final class CloudAccount {
   if(Build.VERSION.SDK_INT>=34)b.line(form,googleBtn);
   TextView note=b.label("You stay signed in until you tap Sign out. Private browsing tabs are never backed up.",12,b.muted);
   b.line(form,note);
+  Button policyBtn=b.btn(UiText.local(b,"Privacy Policy & User Guide"),()->{});
+  policyBtn.setBackground(b.control(0xff252a30,11));
+  policyBtn.setTextColor(b.muted);
+  b.line(form,policyBtn);
 
   Prompt.Builder p=new Prompt.Builder(b)
    .setTitle(register?"Create account":"Sign in")
@@ -87,6 +92,7 @@ final class CloudAccount {
   }
   Prompt dialog=p.show();
   googleBtn.setOnClickListener(v->{dialog.dismiss();startGoogleSignIn(b,onChanged);});
+  policyBtn.setOnClickListener(v->{dialog.dismiss();b.openInNewTab(PRIVACY_URL);});
  }
 
  static final String GOOGLE="com.google.android.libraries.identity.googleid.";
@@ -210,6 +216,9 @@ final class CloudAccount {
    .show());
 
   LinearLayout session=ListUi.section(b,body,UiText.local(b,"SESSION"),SettingsPanel.LAVENDER);
+  LinearLayout privacyRow=ListUi.row(b,session,SettingsPanel.SKY,"shield","Privacy policy & user guide","Read cloud backup & privacy disclosure");
+  ListUi.end(b,privacyRow,"next",b.muted);
+  privacyRow.setOnClickListener(v->{dialog.dismiss();b.openInNewTab(PRIVACY_URL);});
   LinearLayout signOutRow=ListUi.row(b,session,SettingsPanel.LAVENDER,"close","Sign out","Keep local browser data on this device");
   ListUi.end(b,signOutRow,"next",b.muted);
   signOutRow.setOnClickListener(v->{

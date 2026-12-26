@@ -6,29 +6,29 @@
 
 **Fast Android Browser · 8-Segment Windows Download Accelerator · Chrome, Edge & Firefox Video Bridge**
 
-[![Release v0.41](https://img.shields.io/badge/Release-v0.41-1E7361?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases)
-[![Android 10+](https://img.shields.io/badge/Android-10%2B%20APK-2A8570?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.41/Nodi-Browser-0.41.apk)
-[![Windows 10/11](https://img.shields.io/badge/Windows-Setup%20EXE-3A6EA5?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.41/NodiDM-Setup-0.41.exe)
+[![Release v0.42](https://img.shields.io/badge/Release-v0.42-1E7361?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B%20APK-2A8570?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.42/Nodi-Browser-0.42.apk)
+[![Windows 10/11](https://img.shields.io/badge/Windows-Setup%20EXE-3A6EA5?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.42/NodiDM-Setup-0.42.exe)
 [![Firefox Signed XPI](https://img.shields.io/badge/Firefox-Signed%20XPI-6E5494?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.41/NodiDM-Firefox-0.41-signed.xpi)
 [![License Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-495C57?style=flat-square&labelColor=1D2229)](LICENSE)
 
-[Official Releases](https://github.com/bdtechinfo/Nodi-Browser/releases) · [Browser Connect Guide](docs/index.html) · [Privacy Policy & User Guide](PRIVACY.md) · [Verification Report](TESTS-0.41.md) · [Report an Issue](https://github.com/bdtechinfo/Nodi-Browser/issues)
+[Official Releases](https://github.com/bdtechinfo/Nodi-Browser/releases) · [Browser Connect Guide](docs/index.html) · [Privacy Policy & Complete User Guide](https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html) · [Verification Report](TESTS-0.42.md) · [Report an Issue](https://github.com/bdtechinfo/Nodi-Browser/issues)
 
 </div>
 
 ---
 
-## Product Suite & Direct Downloads (v0.41)
+## Product Suite & Direct Downloads (v0.42)
 
 Each package in the Nodi ecosystem has a dedicated role and independent signed update channel:
 
 | Product | Platform | What It Does | Direct Download |
 |:--|:--|:--|:--|
-| **Nodi Browser** | Android 10+ (`API 29+`) | Minimal, privacy-focused mobile browser with 2-column tab previews, ad/tracker filtering, built-in MP4/WebM/HLS downloader, isolated Private Window, and optional Firebase cloud backup | [**Nodi-Browser-0.41.apk**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.41/Nodi-Browser-0.41.apk) |
-| **NodiDM Setup** | Windows 10 / 11 | Full offline Windows installer with UAC setup wizard, 8-segment dynamic HTTP engine, 3-tab progress window, bundled `FFmpeg 9.0.2` + `yt-dlp`, and pre-extracted browser extensions | [**NodiDM-Setup-0.41.exe**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.41/NodiDM-Setup-0.41.exe) |
-| **NodiDM Firefox** | Firefox Desktop & Android | **Mozilla-signed XPI** that detects page videos, resolutions, durations & sizes, sending downloads to NodiDM Windows (`127.0.0.1:17891`) or Nodi Browser Android (`nodidm://`) | [**NodiDM-Firefox-0.41-signed.xpi**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.41/NodiDM-Firefox-0.41-signed.xpi) |
-| **NodiDM Chrome** | Google Chrome / Chromium | Manifest V3 extension placing a compact `27px` download badge on HTML5 & streaming video players for instant desktop handoff | [**NodiDM-Chrome-0.41.zip**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.41/NodiDM-Chrome-0.41.zip) |
-| **NodiDM Edge** | Microsoft Edge | Manifest V3 extension for Edge on Windows with multi-source detection and HD video+audio stream selection | [**NodiDM-Edge-0.41.zip**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.41/NodiDM-Edge-0.41.zip) |
+| **Nodi Browser** | Android 10+ (`API 29+`) | Minimal, privacy-focused mobile browser with 2-column tab previews, ad/tracker filtering, built-in MP4/WebM/HLS downloader, isolated Private Window, and optional Firebase cloud backup | [**Nodi-Browser-0.42.apk**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.42/Nodi-Browser-0.42.apk) |
+| **NodiDM Setup** | Windows 10 / 11 | Full offline Windows installer with UAC setup wizard, 8-segment dynamic HTTP engine, 3-tab progress window, bundled `FFmpeg 9.0.2` + `yt-dlp`, and pre-extracted browser extensions | [**NodiDM-Setup-0.42.exe**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.42/NodiDM-Setup-0.42.exe) |
+| **NodiDM Firefox** | Firefox Desktop & Android | **Mozilla-signed XPI** + `0.42` source archive detecting page videos, resolutions, durations & sizes for NodiDM Windows (`127.0.0.1:17891`) or Nodi Browser Android (`nodidm://`) | [**Firefox XPI / 0.42 ZIP**](https://github.com/bdtechinfo/Nodi-Browser/releases/tag/firefox-v0.42) |
+| **NodiDM Chrome** | Google Chrome / Chromium | Manifest V3 extension placing a compact `27px` download badge on HTML5 & streaming video players for instant desktop handoff | [**NodiDM-Chrome-0.42.zip**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.42/NodiDM-Chrome-0.42.zip) |
+| **NodiDM Edge** | Microsoft Edge | Manifest V3 extension for Edge on Windows with multi-source detection and HD video+audio stream selection | [**NodiDM-Edge-0.42.zip**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.42/NodiDM-Edge-0.42.zip) |
 
 ---
 
@@ -44,8 +44,8 @@ NodiDM is a native Windows `.NET Framework 4.8` download manager built for high-
 - **8-Segment Dynamic Work-Stealing Engine:** Splits large HTTPS files across up to 8 concurrent `HTTP 206` connections, dynamically subdividing slow segments down to `128 KB` blocks with `256 KB` write-coalescing disk buffers.
 - **3-Tab Minimizable Progress Dialog:** Live transfer window with **Download status** (speed, ETA, resume capability, and expandable *Show details >>* per-segment table), **Speed Limiter**, and **Options on completion**.
 - **Offline HD Video & Opus Audio Muxing:** Ships with `yt-dlp` and `FFmpeg 9.0.2` inside `bin\` to download and merge separate 144p–1080p+ video and Opus/AAC audio tracks into clean `.mp4` files offline.
-- **Real Windows Installer + Instant Browser Onboarding:** Running `NodiDM-Setup-0.41.exe` requests Windows UAC permission, installs program files & browser extensions, registers in Windows *Installed Apps* with a clean uninstaller, and automatically opens the local **Browser Setup Guide (`Connect.html`)** in your default browser.
-- **Signed In-App Updates:** Checks GitHub Releases automatically and verifies `SHA-256` digests plus `RSA-3072` cryptographic signatures (`NodiDM-Windows-0.41.zip` + `.sig`) before updating `NodiDM.exe` and `NodiDM-Host.exe`.
+- **Real Windows Installer + Instant Browser Onboarding:** Running `NodiDM-Setup-0.42.exe` requests Windows UAC permission, installs program files & browser extensions, registers in Windows *Installed Apps* with a clean uninstaller, and automatically opens the local **Browser Setup Guide (`Connect.html`)** in your default browser.
+- **Signed In-App Updates:** Checks GitHub Releases automatically and verifies `SHA-256` digests plus `RSA-3072` cryptographic signatures (`NodiDM-Windows-0.42.zip` + `.sig`) before updating `NodiDM.exe` and `NodiDM-Host.exe`.
 
 <details>
 <summary><strong>View Windows Setup Wizard Preview</strong></summary>
@@ -91,7 +91,7 @@ Each browser extension shares the unified Nodi mint wave branding (`16px–128px
 ### NodiDM for Google Chrome (`Manifest V3`)
 - **MV3 Service Worker Architecture:** Inspects multiple `<video>` / `<source>` candidates, direct `.mp4`/`.webm` tabs, and response headers (`Content-Type`, `Content-Length`) to display exact resolution, format, file size, and duration.
 - **Local Desktop Bridge:** Communicates exclusively with `http://127.0.0.1:17891` using `X-Nodi-Bridge: 1` and Private Network Access headers. Never active in Incognito tabs.
-- **Quick Load:** Bundled automatically at `C:\Program Files\NodiDM\Extensions\Chrome` when you run `NodiDM-Setup-0.41.exe` (load via `chrome://extensions` → *Developer mode* → *Load unpacked*).
+- **Quick Load:** Bundled automatically at `C:\Program Files\NodiDM\Extensions\Chrome` when you run `NodiDM-Setup-0.42.exe` (load via `chrome://extensions` → *Developer mode* → *Load unpacked*).
 
 ### NodiDM for Microsoft Edge (`Manifest V3`)
 - **Native Edge Integration:** Tailored MV3 package pre-extracted to `C:\Program Files\NodiDM\Extensions\Edge` during Windows installation (load via `edge://extensions` → *Developer mode* → *Load unpacked*).
@@ -101,15 +101,15 @@ Each browser extension shares the unified Nodi mint wave branding (`16px–128px
 
 ## Privacy, Scope & Responsible Use
 
-- **Zero Telemetry & Zero Ads:** No browsing analytics, tracking pixels, or cookies are collected or transmitted to third-party servers. Read the full [**Privacy Policy & Complete User Guide**](PRIVACY.md).
-- **Authorized Media Only:** Use Nodi Browser and NodiDM exclusively for public or user-authorized HTTPS files and streams. DRM-protected media, encrypted live streams, and cookie-authenticated paywalls are intentionally unsupported.
+- **Zero Telemetry & Zero Ads:** No browsing analytics, tracking pixels, or cookies are collected or transmitted to third-party servers. Read the official [**Privacy Policy & Complete User Guide**](https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html) ([repo mirror](PRIVACY.md)).
+- **Authorized Media Only:** Use Nodi Browser and NodiDM exclusively for public or user-authorized HTTPS files and streams. DRM-protected media, encrypted live streams, and restricted platforms whose Terms of Service prohibit downloading are respected.
 
 ---
 
 ## Build From Source & Verification
 
-- **Android (`Project/`):** Built with JDK 17 and Android SDK 35 (`./build.ps1 -Unsigned`, `./test-ui.ps1 -Unsigned`).
+- **Android (`Project/`):** Built with JDK 17 and Android SDK 35 (`./build.ps1 -Unsigned`, `./build.ps1 -PlayStore -Unsigned`, `./test-ui.ps1 -Unsigned`).
 - **Windows (`DexTop-File/`):** Built with `.NET Framework 4.8` C# compiler (`./DexTop-File/build.ps1`, `./DexTop-File/Build-Setup.ps1`).
 - **Extensions (`Firefox_Extensions/`):** Built and synchronized via `python Firefox_Extensions/package.py` and validated with `web-ext lint`.
 
-See [**DEVELOPMENT.md**](DEVELOPMENT.md) for reproducible build steps, [**TESTS-0.41.md**](TESTS-0.41.md) for verification benchmarks, [**CHANGELOG.md**](CHANGELOG.md) for version history, and [**LICENSE**](LICENSE) for Apache License 2.0 terms.
+See [**DEVELOPMENT.md**](DEVELOPMENT.md) for reproducible build steps, [**CHROMEWEBSTORE.md**](CHROMEWEBSTORE.md) for Chrome Web Store listing metadata, [**TESTS-0.42.md**](TESTS-0.42.md) for verification benchmarks, [**CHANGELOG.md**](CHANGELOG.md) for version history, and [**LICENSE**](LICENSE) for Apache License 2.0 terms.

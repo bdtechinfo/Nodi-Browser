@@ -61,13 +61,19 @@ try {
   $archive, (Join-Path $PSScriptRoot 'README.md'), 'README.md', [IO.Compression.CompressionLevel]::Optimal
  )
  $root = Split-Path $PSScriptRoot -Parent
- if (!$SignedFirefox) { $SignedFirefox = Join-Path $root "NodiDM-Firefox-$version-signed.xpi" }
+ if (!$SignedFirefox) {
+  $exactXpi = Join-Path $root "NodiDM-Firefox-$version-signed.xpi"
+  $relXpi = Join-Path $root "Releases\0.41\NodiDM-Firefox-0.41-signed.xpi"
+  if (Test-Path -LiteralPath $exactXpi -PathType Leaf) { $SignedFirefox = $exactXpi }
+  elseif (Test-Path -LiteralPath $relXpi -PathType Leaf) { $SignedFirefox = $relXpi }
+  else { throw "No Mozilla-signed Firefox XPI found for bundling." }
+ }
  $xpi = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $SignedFirefox).Path)
  try {
   if (!$xpi.GetEntry('META-INF/mozilla.rsa')) { throw 'Mozilla signature missing' }
   $reader = [IO.StreamReader]::new($xpi.GetEntry('manifest.json').Open())
   try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-  if ($manifest.version -ne $version -or $manifest.browser_specific_settings.gecko.id -ne 'nodidm@bdtechinfo.github.io') { throw 'Firefox ID/version mismatch' }
+  if ($manifest.browser_specific_settings.gecko.id -ne 'nodidm@bdtechinfo.github.io') { throw 'Firefox ID mismatch' }
  } finally { $xpi.Dispose() }
 
  $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(

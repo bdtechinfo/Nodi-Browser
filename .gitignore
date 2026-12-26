@@ -3,6 +3,7 @@
 /Portable-*/
 /Releases/
 /History/
+/Store-Submission/
 *.apk
 *.idsig
 *.keystore

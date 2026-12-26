@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.42 · Official Privacy Policy Integration & Store-Compliance Readiness
+
+- **Privacy Policy & Evergreen Visual Guide (`jaberit.com`):**
+  - Integrated canonical Privacy Policy & Complete User Guide URL (`https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html`) directly inside **Nodi Browser Android** (*Settings → Privacy & Data*, *Sign in / Create account*, and *Account & Cloud*), **NodiDM Windows** (*Help* menu, *About NodiDM*, Windows Installed Apps `HelpLink`, and post-install `Connect.html`), and **Chrome, Edge & Firefox Extensions** (`manifest.json` `homepage_url`, `popup.html`, and `about.html`).
+  - Made `PRIVACY.md` and `docs/privacy.html` completely version-independent (evergreen) with 8 embedded visual setup and usage screenshots.
+- **Official Store Readiness (`Play Store`, `Chrome Web Store`, `Edge Add-ons`, `Mozilla AMO`):**
+  - Added `./build.ps1 -PlayStore` build mode (`targetSdkVersion=35`, omitting `REQUEST_INSTALL_PACKAGES` and external self-update components while automatically hiding the self-update settings section) alongside standard GitHub self-updating APK builds.
+  - Added `CHROMEWEBSTORE.md` with permissions justifications and data-use disclosures. [Verification](TESTS-0.42.md)
+
 ## 0.41 · Offline Setup Wizard, Signed Firefox XPI, FFmpeg 9.0.2 & Navigation Polish
 
 - **Windows NodiDM (`0.41`):**

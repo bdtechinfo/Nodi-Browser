@@ -1415,6 +1415,7 @@ class Nodi : Form {
   mSettings.DropDownItems.Add("Browser Extension Bridge",null,(s,e)=>ShowSettingsDialog());
 
   var mHelp=new ToolStripMenuItem("Help"){ForeColor=textPrimary};
+  mHelp.DropDownItems.Add("Privacy Policy & User Guide",null,(s,e)=>Process.Start(Shared.PrivacyUrl));
   mHelp.DropDownItems.Add("About NodiDM",null,(s,e)=>About());
 
   foreach(var top in new[]{mTasks,mFile,mDownloads,mAccount,mSettings,mHelp}){
@@ -1980,7 +1981,7 @@ class Nodi : Form {
  }
 
  void About(){
-  using(var dialog=new Form{Text="About NodiDM",Size=new Size(360,430),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=dialogBg,ForeColor=textPrimary,StartPosition=FormStartPosition.CenterParent,Font=Font,Icon=waveIcons.GetTaskbarFrame(0,false),KeyPreview=true}){
+  using(var dialog=new Form{Text="About NodiDM",Size=new Size(360,474),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=dialogBg,ForeColor=textPrimary,StartPosition=FormStartPosition.CenterParent,Font=Font,Icon=waveIcons.GetTaskbarFrame(0,false),KeyPreview=true}){
    dialog.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)dialog.Close();};
    var body=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,Padding=new Padding(20),WrapContents=false};
    var header=new FlowLayoutPanel{AutoSize=true,FlowDirection=FlowDirection.LeftToRight,WrapContents=false,Margin=new Padding(0,0,0,14)};
@@ -1989,6 +1990,7 @@ class Nodi : Form {
    header.Controls.Add(pic);
    header.Controls.Add(new Label{Text="NodiDM  ·  "+Shared.Version,AutoSize=true,ForeColor=mintAccent,Font=titleFont,Margin=new Padding(0,7,0,0)});
    body.Controls.Add(header);
+   body.Controls.Add(new SoftButton("Privacy Policy & User Guide",true,()=>Process.Start(Shared.PrivacyUrl)){Width=302,Height=36,Margin=new Padding(0,0,0,8)});
    foreach(var item in new[]{"Android APK","Windows EXE","Firefox extension","Chrome extension","Edge extension","Source code"}){
     string link="https://github.com/bdtechinfo/Nodi-Browser";
     if(item!="Source code"){

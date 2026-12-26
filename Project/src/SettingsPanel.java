@@ -12,6 +12,11 @@ import static io.nodi.browser.Transfers.prefs;
 
 final class SettingsPanel {
  final Browser b;
+ boolean hasSelfUpdater(){
+  try{
+   return b.getPackageManager().resolveContentProvider(b.getPackageName()+".update",0)!=null;
+  }catch(Exception ignored){return false;}
+ }
  String appVersion(){
   try{
    String name=b.getPackageManager().getPackageInfo(b.getPackageName(),0).versionName;
@@ -177,16 +182,22 @@ final class SettingsPanel {
   });
   link("book","Bookmark backup","Import or export",b.extras::backups);
   link("trash","Clear browsing data",null,b::clear);
+  link("shield","Privacy policy & user guide","How Nodi protects your data & how to use",()->{
+   dialog.dismiss();
+   b.openInNewTab(CloudAccount.PRIVACY_URL);
+  });
   section("ACCOUNT & CLOUD",LAVENDER);
   link("shield",CloudAccount.signedIn(b)?CloudAccount.email(b):"Sign in or create account",
    CloudAccount.signedIn(b)?CloudAccount.lastBackupText(b):"Back up bookmarks, history & settings",
    ()->CloudAccount.open(b,()->{int cur=index;if(cur>=0)offset[cur]=sc.getScrollY();index=-1;select(cur);}));
-  section("UPDATES",AMBER);
-  toggle("bell","Automatic update checks","Check GitHub releases in background","updates",true);
-  link("download","Check for updates","GitHub releases · v"+appVersion(),()->UpdateJob.check(b));
-  String ready=UpdateJob.readyVersion(b);
-  if(!ready.isEmpty())
-   link("tick","Install downloaded update","Nodi Browser "+ready,()->UpdateJob.install(b));
+  if(hasSelfUpdater()){
+   section("UPDATES",AMBER);
+   toggle("bell","Automatic update checks","Check GitHub releases in background","updates",true);
+   link("download","Check for updates","GitHub releases · v"+appVersion(),()->UpdateJob.check(b));
+   String ready=UpdateJob.readyVersion(b);
+   if(!ready.isEmpty())
+    link("tick","Install downloaded update","Nodi Browser "+ready,()->UpdateJob.install(b));
+  }
   TextView info=b.label("Nodi "+appVersion()+"   •   QR by ZXing (Apache 2.0)",12,b.muted);info.setGravity(Gravity.CENTER);info.setPadding(0,dp(20),0,0);body.addView(info);
  }
  void downloads(){
