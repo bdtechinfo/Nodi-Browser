@@ -1,4 +1,4 @@
-(function startNodiDM() {
+﻿(function startNodiDM() {
   if(!document.documentElement){
     const ready=new MutationObserver(()=>{if(document.documentElement){ready.disconnect();startNodiDM()}});
     ready.observe(document,{childList:true});return;
@@ -6,7 +6,7 @@
   if (browser.extension?.inIncognitoContext || globalThis.__nodidm025) return;
   globalThis.__nodidm025 = true;
   for(const old of document.querySelectorAll('html > div[data-nodidm-overlay], [data-nodidm-overlay]')){
-    if(old.dataset.nodidmOverlay!=='0.42')old.remove();
+    if(old.dataset.nodidmOverlay!=='0.43')old.remove();
   }
   const direct = /^video\//.test(document.contentType);
   const MAJOR_RE = /^https?:\/\/(www\.|m\.|web\.|player\.|mobile\.|clips\.)?(facebook\.com|fb\.watch|tiktok\.com|vimeo\.com|dailymotion\.com|twitch\.tv|twitter\.com|x\.com)\//i;
@@ -27,36 +27,66 @@
   let environment;
 
   const host = document.createElement('div');
-  host.dataset.nodidmOverlay='0.42';
+  host.dataset.nodidmOverlay='0.43';
   host.style.cssText='all:initial;position:fixed!important;z-index:2147483646!important;pointer-events:none!important;display:block!important;width:max-content!important;height:auto!important;margin:0!important;padding:0!important;inset:auto!important';
   const root = host.attachShadow({mode:'closed'});
   const element=(tag,parent,label='')=>{const n=document.createElement(tag);n.textContent=label;parent.append(n);return n};
   element('style',root,`
-    *{box-sizing:border-box;font:500 14px/1.35 system-ui,sans-serif;color:inherit}
+    *{box-sizing:border-box;font:500 13px/1.35 system-ui,-apple-system,sans-serif;color:inherit}
     [hidden]{display:none!important}
     section{color:#15352f;pointer-events:auto}
-    button,a{min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-weight:650;background:transparent;border:0;cursor:pointer;padding:0 10px;touch-action:manipulation;border-radius:11px}
-    button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ffbf42;outline-offset:-3px}
-    button:active,a:active{opacity:.76}
-    #badge{padding:0;position:relative;width:44px;height:44px;background:transparent}
-    #badge svg{width:27px;height:27px;border-radius:9px;border:1.5px solid rgba(161,227,207,.82);box-shadow:0 3px 10px #0008;display:block;background:#343A3F}
-    aside{width:min(296px,94vw);max-height:min(82vh,420px);overflow:auto;overscroll-behavior:contain;background:#fff;border-radius:16px;box-shadow:0 4px 22px #0005;padding:0 10px 8px}
-    header,footer{display:flex;align-items:center;justify-content:space-between;gap:5px}
-    header strong{font-size:15px;font-weight:750;padding-left:4px}
-    header button{font-size:22px}
-    p,small{display:block;overflow-wrap:anywhere;margin:0 4px 8px}
-    p{font-weight:600;max-height:38px;overflow:hidden}
-    small,#hide{font-size:12px}
-    select,textarea{width:100%;background:#eef6f3;color:#102e29;padding:8px;border:0;border-radius:8px;margin-bottom:8px}
-    #dl{background:#006957;color:white;flex:1}
-    #qlist{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
-    .qrow{justify-content:space-between;background:#eef7f4;color:#0e332c;padding:0 12px;border-radius:11px;min-height:44px;gap:8px;width:100%}
-    .qrow span{font-weight:700;text-align:left}
-    .qrow em{font-style:normal;font-size:12px;font-weight:600;opacity:.88;text-align:right;overflow-wrap:anywhere}
-    .qrow span{overflow-wrap:anywhere;min-width:0}
-    .qrow:hover{filter:brightness(.95)}
-    #hide{min-height:36px;margin:auto;color:#47625b}
-    @media(prefers-color-scheme:dark){section{color:#ebfffb}aside{background:#142725}#dl{background:#71e6bf;color:#092e26}.qrow{background:#1e3834;color:#e7fff9}#hide{color:#bfd6ce}}
+    button,a{min-height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;font-weight:650;background:transparent;border:0;cursor:pointer;padding:0 10px;touch-action:manipulation;border-radius:9px;transition:background .16s ease,color .16s ease,transform .14s ease,box-shadow .16s ease,opacity .14s ease}
+    button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #ffbf42;outline-offset:-2px}
+    button:active,a:active{transform:scale(.97);opacity:.82}
+    #badge{padding:0;position:relative;width:40px;height:40px;background:transparent}
+    #badge svg{width:27px;height:27px;border-radius:9px;border:1.5px solid rgba(161,227,207,.82);box-shadow:0 3px 10px #0008;display:block;background:#343A3F;transition:transform .16s ease,box-shadow .16s ease}
+    #badge:hover svg{transform:scale(1.07);box-shadow:0 5px 14px #000a}
+    aside{width:min(344px,94vw);max-height:min(82vh,400px);overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid rgba(15,76,65,.12);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:8px 11px 6px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+    header strong{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:750;letter-spacing:-.01em}
+    header strong svg{width:16px;height:16px;border-radius:5px;background:#102e29;padding:1px;flex-shrink:0}
+    header button{min-width:26px;min-height:26px;padding:0;font-size:17px;border-radius:7px;color:#526e67}
+    header button:hover{background:#eef6f3;color:#102e29}
+    p,small{display:block;margin:0 2px 6px}
+    p{font-size:12.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#102e29}
+    #meta{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;margin:0 2px 7px}
+    #meta::-webkit-scrollbar{display:none}
+    .chip{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:650;padding:2px 7px;border-radius:6px;background:#eef6f3;color:#0e3b32;white-space:nowrap;flex-shrink:0}
+    .chip.fmt{background:#d7f3ea;color:#005a4a}
+    small{font-size:11.5px;color:#4a6760;overflow-wrap:anywhere}
+    select,textarea{width:100%;background:#eef6f3;color:#102e29;padding:6px 8px;font-size:12px;border:0;border-radius:8px;margin-bottom:6px}
+    footer{display:flex;align-items:center;gap:6px;margin-top:2px}
+    #dl{background:#006957;color:#fff;flex:1;min-height:34px;font-size:12.5px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,105,87,.28)}
+    #dl:hover{background:#005647;transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,105,87,.35)}
+    #copy{background:#eef6f3;color:#103931;min-height:34px;font-size:12px;padding:0 10px;white-space:nowrap}
+    #copy:hover{background:#dceee8;transform:translateY(-1px)}
+    #dl svg,#copy svg{width:14px;height:14px;flex-shrink:0}
+    #qlist{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+    .qrow{justify-content:space-between;flex-wrap:nowrap;background:#f2f8f6;color:#0e332c;padding:0 10px;border-radius:9px;min-height:34px;gap:8px;width:100%;font-size:12px;border:1px solid transparent;white-space:nowrap}
+    .qrow span{font-weight:700;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+    .qrow em{font-style:normal;font-size:11px;font-weight:600;opacity:.86;text-align:right;white-space:nowrap;flex-shrink:0}
+    .qrow:hover{background:#dff2eb;border-color:rgba(0,105,87,.22);transform:translateX(1px)}
+    #hide{min-height:26px;width:100%;margin-top:4px;font-size:11px;font-weight:600;color:#5a756e;border-radius:7px}
+    #hide:hover{background:#f2f7f5;color:#15352f}
+    @media(prefers-color-scheme:dark){
+      section{color:#ebfffb}
+      aside{background:#122422;border-color:rgba(161,227,207,.16);box-shadow:0 8px 28px rgba(0,0,0,.5)}
+      p{color:#ebfffb}
+      header button{color:#9ebdb5}
+      header button:hover{background:#1d3834;color:#fff}
+      .chip{background:#1b3430;color:#c9eee4}
+      .chip.fmt{background:#17473e;color:#7ef0cb}
+      small{color:#9ebdb5}
+      select,textarea{background:#1b3430;color:#ebfffb}
+      #dl{background:#66e0b7;color:#072a22;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+      #dl:hover{background:#7ef0cb}
+      #copy{background:#1d3834;color:#d6f5ec}
+      #copy:hover{background:#274a45}
+      .qrow{background:#1a322e;color:#e7fff9}
+      .qrow:hover{background:#24453f;border-color:rgba(126,240,203,.25)}
+      #hide{color:#8eb0a7}
+      #hide:hover{background:#1b3430;color:#d6f5ec}
+    }
   `);
   const box=element('section',root);
   const badge=element('button',box);
@@ -64,28 +94,50 @@
   badge.setAttribute('aria-expanded','false');
   // Standalone video documents can block extension image URLs.
   const ns='http://www.w3.org/2000/svg';
-  const icon=document.createElementNS(ns,'svg');
-  icon.setAttribute('viewBox','12 12 84 84');
-  icon.setAttribute('aria-hidden','true');
-  const wave=document.createElementNS(ns,'path');
-  wave.setAttribute('d','M50 29 H58 V54 L68 44 L74 50 L54 70 L34 50 L40 44 L50 54 Z M31 74 H77 V81 H31 Z');
-  wave.setAttribute('fill','#A1E3CF');
-  icon.append(wave);
+  const makeSvg=(vb,d,fill='currentColor')=>{
+    const s=document.createElementNS(ns,'svg');
+    s.setAttribute('viewBox',vb);s.setAttribute('aria-hidden','true');
+    const p=document.createElementNS(ns,'path');
+    p.setAttribute('d',d);p.setAttribute('fill',fill);
+    s.append(p);return s;
+  };
+  const icon=makeSvg('12 12 84 84','M50 29 H58 V54 L68 44 L74 50 L54 70 L34 50 L40 44 L50 54 Z M31 74 H77 V81 H31 Z','#A1E3CF');
   badge.append(icon);
   if(direct)host.style.setProperty('pointer-events','auto','important');
   const detail=element('aside',box);detail.hidden=true;
   const row=element('header',detail);
-  element('strong',row,'NodiDM');
-  const close=element('button',row,'×');close.setAttribute('aria-label','Close details');
+  const brand=element('strong',row);
+  brand.append(makeSvg('12 12 84 84','M50 29 H58 V54 L68 44 L74 50 L54 70 L34 50 L40 44 L50 54 Z M31 74 H77 V81 H31 Z','#A1E3CF'),'NodiDM');
+  const close=element('button',row,'Ã—');close.setAttribute('aria-label','Close details');
   const info=element('p',detail);
+  const metaBar=element('div',detail);metaBar.id='meta';metaBar.hidden=true;
   const qlist=element('div',detail);qlist.id='qlist';qlist.hidden=true;
   const choices=element('select',detail);choices.setAttribute('aria-label','Available media');
   const message=element('small',detail);message.setAttribute('role','status');
   const actions=element('footer',detail);
-  const link=element('a',actions,'Download');link.id='dl';
-  const copy=element('button',actions,'Copy link');
+  const link=element('a',actions);link.id='dl';
+  const dlIcon=makeSvg('0 0 24 24','M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3zm-6 16h14v2H5v-2z');
+  const dlText=document.createElement('span');dlText.textContent='Download';
+  link.append(dlIcon,dlText);
+  const copy=element('button',actions);copy.id='copy';
+  copy.append(makeSvg('0 0 24 24','M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z'),'Copy');
   const manual=element('textarea',detail);manual.readOnly=true;manual.hidden=true;
   const hide=element('button',detail,'Hide on this page');hide.id='hide';
+  function renderMetaChips({format,res,dur,size,checking}){
+    metaBar.replaceChildren();
+    const pills=[];
+    if(format)pills.push({text:format,cls:'chip fmt'});
+    if(res)pills.push({text:res,cls:'chip'});
+    if(dur)pills.push({text:dur,cls:'chip'});
+    if(size)pills.push({text:size,cls:'chip'});
+    else if(checking)pills.push({text:'Checking sizeâ€¦',cls:'chip'});
+    metaBar.hidden=!pills.length;
+    for(const item of pills){
+      const sp=document.createElement('span');
+      sp.className=item.cls;sp.textContent=item.text;
+      metaBar.append(sp);
+    }
+  }
   const valid=s=>{try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password&&s.length<=8192}catch{return false}};
   const fmtSize=n=>n>0?(n<1048576?Math.ceil(n/1024)+' KiB':n<1073741824?(n/1048576).toFixed(1)+' MiB':(n/1073741824).toFixed(2)+' GiB'):'Size unknown';
   const safeFile=(title,ext)=>((title||'video').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().slice(0,80)||'video')+'.'+(/^(hls|dash|mpd|m3u8)$/i.test(ext)?'mp4':ext.toLowerCase());
@@ -116,11 +168,11 @@
   }
 
   async function sendToPc(payload){
-    message.textContent='Sending to NodiDM Desktop…';
+    message.textContent='Sending to NodiDM Desktopâ€¦';
     try{
-      const r=await browser.runtime.sendMessage({kind:'nodidm-pc-download',pageUrl:location.href,referer:location.href,...payload});
+      const r=await browser.runtime.sendMessage({kind:'nodidm-pc-download',pageUrl:location.href,referer:location.href,confirm:true,showDialog:true,...payload});
       if(r?.ok){
-        message.textContent='✓ Sent to NodiDM Desktop!';
+        message.textContent='âœ“ Sent to NodiDM Desktop!';
       }else{
         message.textContent=r?.error||'NodiDM Desktop is offline. Open NodiDM on PC.';
       }
@@ -189,7 +241,7 @@
         const tier=h>=2160?' 4K':h>=1440?' 2K':h>=720?' HD':'';
         const kbps=bw>0?Math.round(bw/1000)+' kbps':'';
         const bytes=bw>0&&dur>0?Math.round(bw*dur/8):0;
-        items.push({id:h?h+'p':'hls',h,bw,url:abs,quality:(h?h+'p'+tier:(kbps||'HLS Stream')),format:kbps?('HLS · '+kbps):'HLS',bytes,trackParam:false});
+        items.push({id:h?h+'p':'hls',h,bw,url:abs,quality:(h?h+'p'+tier:(kbps||'HLS Stream')),format:kbps?('HLS Â· '+kbps):'HLS',bytes,trackParam:false});
       }
       items.sort((a,b)=>(b.h-a.h)||(b.bw-a.bw));
       if(items.length){if(hlsParsed.size>=8)hlsParsed.delete(hlsParsed.keys().next().value);hlsParsed.set(m3u8Url,items);return items}
@@ -224,10 +276,10 @@
       rowLink.href=isAndroid
         ? ('nodidm://download/v1?url='+encodeURIComponent(rowUrl)+(item.trackParam===false?'':'&track='+encodeURIComponent(item.id))+'&title='+encodeURIComponent((title||'video').slice(0,120)))
         : '#nodidm-pc';
-      element('span',rowLink,(isAud?'🎵 ':'🎬 ')+item.quality);
+      element('span',rowLink,(isAud?'ðŸŽµ ':'ðŸŽ¬ ')+item.quality);
       const meta=element('em',rowLink);
       const updateMeta=bytes=>{
-        meta.textContent=[item.format,(bytes&&(item.estimated||item.format.startsWith('HLS'))?'≈ ':'')+fmtSize(bytes),durationText(item.duration)].filter(Boolean).join(' · ');
+        meta.textContent=[item.format,(bytes&&(item.estimated||item.format.startsWith('HLS'))?'â‰ˆ ':'')+fmtSize(bytes),durationText(item.duration)].filter(Boolean).join(' Â· ');
         if(rowLink.isConnected)position();
       };
       updateMeta(item.bytes);
@@ -254,7 +306,7 @@
   async function maybeProbeOnPc(targetUrl){
     const seq=++probeSeq;
     if(pcProbed.get(targetUrl)?.expires>Date.now())return pcProbed.get(targetUrl);
-    message.textContent='Loading available qualities from NodiDM PC…';
+    message.textContent='Loading available qualities from NodiDM PCâ€¦';
     try{
       const r=await browser.runtime.sendMessage({kind:'nodidm-pc-probe',url:targetUrl,pageUrl:location.href,referer:location.href});
       if(seq!==probeSeq)return null;
@@ -303,23 +355,30 @@
     return pending;
   }
   function mediaTitle(url){
-    let name=hints.get(url)?.filename;
+    const suffix=/(?:\.(?:mp4|mov|m4v|mkv|webm|ogg|mp3|m4a|m3u8|mpd))+$/i;
+    const clean=s=>String(s||'').replace(/\s+/g,' ').trim().replace(suffix,'');
+    const pageTitle=clean(
+      active?.getAttribute('aria-label')||
+      active?.title||
+      document.querySelector('meta[property="og:title"]')?.content||
+      document.querySelector('meta[name="twitter:title"]')?.content||
+      document.querySelector('h1')?.textContent||
+      document.title
+    );
+    let name=clean(hints.get(url)?.filename);
     if(!name && valid(url)){
       const file=new URL(url).pathname.split('/').pop();
-      try{if(/\.(mp4|mov|m4v|mkv|webm|ogg|mp3|m4a|m3u8|mpd)$/i.test(file))name=decodeURIComponent(file)}catch{}
+      try{if(/\.(mp4|mov|m4v|mkv|webm|ogg|mp3|m4a|m3u8|mpd)$/i.test(file))name=clean(decodeURIComponent(file))}catch{}
     }
-    const suffix=/(?:\.(?:mp4|mov|m4v|mkv|webm|ogg|mp3|m4a|m3u8|mpd))+$/i;
-    name=(name||'').replace(suffix,'');
-    if(!name||/^(master|index|playlist|stream|manifest|file|media|video|download|\d+|[0-9a-f_-]{20,})$/i.test(name)){
-      name=active?.title||document.querySelector('meta[property="og:title"]')?.content||document.title||name;
-    }
-    return Array.from((name||'Video').trim().replace(suffix,'')).slice(0,100).join('')||'Video';
+    const looksGeneric=!name||name.length<4||/^(master|index|playlist|stream|manifest|file|media|video|videoplayback|download|clip|output|source|hd|sd|\d+p?|[0-9a-f_-]{12,}|[a-z0-9_-]*\d{5,}[a-z0-9_-]*)$/i.test(name);
+    const chosen=(looksGeneric&&pageTitle)?pageTitle:(name||pageTitle||'Video');
+    return Array.from(chosen).slice(0,100).join('')||'Video';
   }
   function select(){
     const serial=++selection;
     probeSeq++;
     const stillOpen=()=>serial===selection&&!detail.hidden;
-    manual.value='';manual.hidden=true;
+    manual.value='';manual.hidden=true;metaBar.hidden=true;
     const yt=inspectYouTube();
     if(yt){
       choices.hidden=true;link.hidden=true;
@@ -392,30 +451,73 @@
       message.textContent=isAndroid?'Tap a file to send to Nodi Browser.':'Click a file to send to NodiDM PC.';
       return;
     }
-    const format=hint?.format||(ok?new URL(url).pathname.match(/\.(mp4|webm|mp3|m4a|m3u8|mpd|mkv)$/i)?.[1]?.toUpperCase():'Browser stream')||'Media';
-    const height=active?.videoHeight;
+    let format=hint?.format||(ok?new URL(url).pathname.match(/\.(mp4|webm|mp3|m4a|m3u8|mpd|mkv)$/i)?.[1]?.toUpperCase():'Browser stream')||'MP4';
+    const vw=active?.videoWidth||0, vh=active?.videoHeight||0;
+    const resText=(vh&&(!ok||active.currentSrc===url||active.currentSrc?.startsWith('blob:')))?(vw?`${vw}Ã—${vh} (${vh}p)`:`${vh}p`):'';
     const cleanTitle=mediaTitle(url);
-    info.textContent=[format,durationText(),height&&(!ok||active.currentSrc===url||active.currentSrc?.startsWith('blob:'))?height+'p':'',fmtSize(hint?.bytes||0)].filter(Boolean).join(' · ');
+    const outFmt=/^(hls|dash|mpd|m3u8|media)$/i.test(format)?'MP4':format.toUpperCase();
+    info.textContent=cleanTitle;
+    info.title=cleanTitle;
+    dlText.textContent='Download '+outFmt;
+    renderMetaChips({
+      format:format===outFmt?outFmt:`${format} â†’ ${outFmt}`,
+      res:resText,
+      dur:durationText(),
+      size:hint?.bytes?fmtSize(hint.bytes):'',
+      checking:!isAndroid&&ok&&!hint?.bytes
+    });
     actions.hidden=!ok;
     if(ok){
       link.href=isAndroid?('nodidm://download/v1?url='+encodeURIComponent(url)+'&title='+encodeURIComponent(cleanTitle)):'#nodidm-pc';
-      const filename=safeFile(cleanTitle,format==='Media'?'mp4':format);
-      const showFile=bytes=>{
+      const applyDetails=(bytes,detectedFmt,detectedHeight,detectedDur)=>{
         if(!stillOpen()||choices.value!==url)return;
-        info.textContent=[filename,format,durationText(),height&&active.currentSrc===url?height+'p':'',fmtSize(bytes)].filter(Boolean).join(' · ');
+        const fmt=(detectedFmt||format||'MP4').toUpperCase();
+        const targetExt=/^(HLS|DASH|MPD|M3U8|MEDIA)$/i.test(fmt)?'MP4':fmt;
+        const filename=safeFile(cleanTitle,targetExt);
+        const h=detectedHeight||vh;
+        const res=h?(vw&&h===vh?`${vw}Ã—${vh} (${h}p)`:`${h}p`):'';
+        info.textContent=cleanTitle;
         info.title=filename;
-        bindAction(link,url,{url,filename,formatId:'',totalBytes:bytes,sizeEstimated:false});
+        dlText.textContent='Download '+targetExt;
+        renderMetaChips({
+          format:fmt===targetExt?targetExt:`${fmt} â†’ ${targetExt}`,
+          res,
+          dur:durationText(detectedDur||active?.duration),
+          size:bytes>0?fmtSize(bytes):'Size unknown'
+        });
+        bindAction(link,url,{url,filename,formatId:'',totalBytes:bytes||0,sizeEstimated:false});
         position();
       };
-      bindAction(link,url,{url,filename,formatId:'',totalBytes:hint?.bytes||0,sizeEstimated:false});
-      if(active.currentSrc===url&&/^(mp4|webm|mkv|mov|m4v|ogg)$/i.test(format)){
-        showFile(hint?.bytes||0);
-        if(!hint?.bytes&&new URL(url).origin===location.origin)readLength(url).then(showFile);
+      bindAction(link,url,{url,filename:safeFile(cleanTitle,outFmt),formatId:'',totalBytes:hint?.bytes||0,sizeEstimated:false});
+      if(!isAndroid&&!hint?.bytes){
+        browser.runtime.sendMessage({kind:'nodidm-pc-probe',url,pageUrl:location.href,referer:location.href}).then(result=>{
+          if(!stillOpen()||choices.value!==url)return;
+          if(result?.ok&&Array.isArray(result.data?.formats)&&result.data.formats.length>1){
+            const items=result.data.formats.map(f=>({
+              id:String(f.id||''),pcFormat:String(f.id||''),
+              quality:String(f.quality||f.label||(f.height?f.height+'p':'Best')),
+              format:String(f.ext||(f.isAudio?'M4A':'MP4')).toUpperCase(),
+              bytes:Number(f.size)||0,estimated:!!f.estimated,duration:Number(result.data.duration)||undefined,trackParam:false
+            }));
+            metaBar.hidden=true;
+            link.hidden=true;
+            renderQualityRows(url,result.data.title||cleanTitle,items);
+            message.textContent='Click any quality to download in NodiDM PC.';
+            position();
+            return;
+          }
+          const f=result?.ok?result.data?.formats?.[0]:null;
+          applyDetails(Number(f?.size)||0,f?.ext||format,Number(f?.height)||vh,Number(result?.data?.duration)||0);
+        }).catch(()=>applyDetails(0,format,vh,0));
+      }else if(active.currentSrc===url&&/^(mp4|webm|mkv|mov|m4v|ogg)$/i.test(format)){
+        applyDetails(hint?.bytes||0,format,vh,0);
+        if(!hint?.bytes&&new URL(url).origin===location.origin)readLength(url).then(b=>applyDetails(b,format,vh,0));
       }
       if(format==='HLS'||/\.m3u8(?:$|[?#&/])/i.test(url)){
         parseHlsMaster(url).then(hlsItems=>{
           if(hlsItems&&hlsItems.length&&stillOpen()){
             info.textContent=cleanTitle;
+            metaBar.hidden=true;
             renderQualityRows(url,cleanTitle,hlsItems);
             link.hidden=true;
             message.textContent=isAndroid?'Tap any quality to download in NodiDM.':'Click any quality to download in NodiDM PC.';
@@ -544,7 +646,7 @@
       choices.replaceChildren();
       for(const url of urls){
         const u=new URL(url);
-        const opt=element('option',choices,(hints.get(url)?.format||'Media')+' · '+u.hostname+' · '+u.pathname.split('/').pop().slice(0,42));
+        const opt=element('option',choices,(hints.get(url)?.format||'Media')+' Â· '+u.hostname+' Â· '+u.pathname.split('/').pop().slice(0,42));
         opt.value=url;
       }
       if(urls.includes(old))choices.value=old;
