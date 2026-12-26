@@ -590,13 +590,20 @@ public class Browser extends Activity {
   h.setPadding(0,Math.max(dp(24),getResources().getDisplayMetrics().heightPixels/10),0,dp(32));
   TextView brand=label("Nodi",31,ink);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));brand.setLetterSpacing(.035f);
   brand.setCompoundDrawables(icon("waves",31,blue),null,null,null);brand.setCompoundDrawablePadding(dp(9));h.addView(brand,-2,-2);h.setFocusableInTouchMode(true);h.requestFocus();
-  LinearLayout searchBox=box(true);searchBox.setBackground(bg(0xff43474e,24));
+  LinearLayout searchBox=box(true);searchBox.setBackground(bg(0xff43474e,24));searchBox.setPadding(0,0,dp(6),0);
   EditText search=input(largeText()?"Search":"Search or enter URL");homeSearch=search;search.setBackground(control(0,24));search.setInputType(17);
   search.setCompoundDrawables(icon("search",18,ink),null,null,null);search.setCompoundDrawablePadding(dp(10));
   search.setImeOptions(EditorInfo.IME_ACTION_GO);search.setOnEditorActionListener((v,a,k)->{go(search.getText().toString());return true;});
   searchBox.addView(search,new LinearLayout.LayoutParams(0,-2,1));
-  ImageButton submit=glyph("go","Go",()->{if(search.length()>0)go(search.getText().toString());else search.requestFocus();});
-  submit.setImageDrawable(icon("go",18,blue));searchBox.addView(submit);
+  ImageButton submit=bars.roundGoButton(()->{if(search.length()>0)go(search.getText().toString());});
+  submit.setVisibility(View.GONE);
+  Runnable syncHomeGo=()->{
+   boolean show=search.hasFocus()&&search.getText()!=null&&search.getText().toString().trim().length()>0;
+   submit.setVisibility(show?View.VISIBLE:View.GONE);
+  };
+  search.setOnFocusChangeListener((v,f)->syncHomeGo.run());
+  search.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable s){syncHomeGo.run();}});
+  searchBox.addView(submit,new LinearLayout.LayoutParams(dp(33),dp(33)));
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(24);h.addView(searchBox,p);
   LinearLayout groups=box(false);h.addView(groups,width,-2);
   shortcuts(groups,"LIBRARY",blue,
