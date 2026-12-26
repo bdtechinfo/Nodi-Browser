@@ -73,7 +73,7 @@ try {
   if (!$xpi.GetEntry('META-INF/mozilla.rsa')) { throw 'Mozilla signature missing' }
   $reader = [IO.StreamReader]::new($xpi.GetEntry('manifest.json').Open())
   try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-  if ($manifest.browser_specific_settings.gecko.id -ne 'nodidm@bdtechinfo.github.io') { throw 'Firefox ID mismatch' }
+  if ($manifest.browser_specific_settings.gecko.id -notin @('nodidm@bdtechinfo.github.io','nodidm-addon@bdtechinfo.github.io')) { throw 'Firefox ID mismatch' }
  } finally { $xpi.Dispose() }
 
  $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(

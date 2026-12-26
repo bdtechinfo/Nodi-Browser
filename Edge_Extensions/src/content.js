@@ -7,7 +7,7 @@ var browser = chrome;
   if (browser.extension?.inIncognitoContext || globalThis.__nodidm025) return;
   globalThis.__nodidm025 = true;
   for(const old of document.querySelectorAll('html > div[data-nodidm-overlay], [data-nodidm-overlay]')){
-    if(old.dataset.nodidmOverlay!=='0.43')old.remove();
+    if(old.dataset.nodidmOverlay!=='0.44')old.remove();
   }
   const direct = /^video\//.test(document.contentType);
   const MAJOR_RE = /^https?:\/\/(www\.|m\.|web\.|player\.|mobile\.|clips\.)?(facebook\.com|fb\.watch|tiktok\.com|vimeo\.com|dailymotion\.com|twitch\.tv|twitter\.com|x\.com)\//i;

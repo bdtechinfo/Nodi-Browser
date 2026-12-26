@@ -10,7 +10,7 @@ $json = [ordered]@{
   description = 'NodiDM Windows'
   path = $hostPath
   type = 'stdio'
-  allowed_extensions = @('nodidm@bdtechinfo.github.io')
+  allowed_extensions = @('nodidm@bdtechinfo.github.io', 'nodidm-addon@bdtechinfo.github.io')
 } | ConvertTo-Json -Depth 3
 [System.IO.File]::WriteAllText($manifest, $json + "`n", (New-Object System.Text.UTF8Encoding($false)))
 $key = 'HKCU:\Software\Mozilla\NativeMessagingHosts\io.nodi.dm'

@@ -231,7 +231,8 @@ static class SetupEngine {
     +"  \"path\": \""+escapedHost+"\",\n"
     +"  \"type\": \"stdio\",\n"
     +"  \"allowed_extensions\": [\n"
-    +"    \"nodidm@bdtechinfo.github.io\"\n"
+    +"    \"nodidm@bdtechinfo.github.io\",\n"
+    +"    \"nodidm-addon@bdtechinfo.github.io\"\n"
     +"  ]\n"
     +"}\n";
    File.WriteAllText(manifestPath,json,new UTF8Encoding(false));

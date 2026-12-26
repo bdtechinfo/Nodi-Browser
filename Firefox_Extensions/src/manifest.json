@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NodiDM Video Downloader",
-  "version": "0.43",
+  "version": "0.44",
   "homepage_url": "https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html",
   "icons": {
     "16": "icon16.png",
@@ -22,7 +22,7 @@
   "description": "Video quality and size selector for NodiDM Windows and Nodi Browser Android.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "nodidm@bdtechinfo.github.io",
+      "id": "nodidm-addon@bdtechinfo.github.io",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": [

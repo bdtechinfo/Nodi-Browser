@@ -3,11 +3,11 @@ using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Reflection;
-[assembly: AssemblyVersion("0.43.0.0")]
-[assembly: AssemblyFileVersion("0.43.0.0")]
-[assembly: AssemblyInformationalVersion("0.43")]
+[assembly: AssemblyVersion("0.44.0.0")]
+[assembly: AssemblyFileVersion("0.44.0.0")]
+[assembly: AssemblyInformationalVersion("0.44")]
 static class Shared {
- public const string Version="0.43";
+ public const string Version="0.44";
  public const string PrivacyUrl="https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html";
  public static readonly string Inbox=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NodiDM","Inbox");
  public static void ConfigureNetwork(){
