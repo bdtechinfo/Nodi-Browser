@@ -41,7 +41,7 @@ browser.webRequest.onHeadersReceived.addListener(d => {
   const bytes = ['HLS','DASH'].includes(format) || header('content-encoding') ? 0 : Number(size)||0;
   if (d.type !== 'media' && !['HLS','DASH','MP3','M4A'].includes(format) && bytes > 0 && bytes < 1048576) return;
   browser.tabs.sendMessage(d.tabId, {
-    kind:'nodidm-media', page, url:d.url, format, bytes, filename:responseName(header('content-disposition'))
+    kind:'nodidm-media', page, originOnly:!d.documentUrl, documentId:d.documentId, url:d.url, format, bytes, filename:responseName(header('content-disposition'))
   }, {frameId:d.frameId}).catch(()=>{});
 }, {urls:['https://*/*','http://*/*'], types:['media','xmlhttprequest','other']}, ['responseHeaders']);
 

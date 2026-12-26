@@ -1,22 +1,15 @@
 ID,Priority,Status,Task,Acceptance
-01,P0,Device test,Android ফোনে আপডেট,0.30 থেকে 0.31 আপডেটে বুকমার্ক ও সেটিংস যাচাই। দুই APK-এর সনদ মিলেছে
-02,P0,Device test,HLS ও সরাসরি ফাইল,১৬টি সরাসরি ফরম্যাট ও HLS রেঞ্জ এবং ZIP স্থানীয়ভাবে পাস। ফোনে শব্দসহ ভিডিও ও বাস্তব উৎস পরীক্ষা বাকি
-03,P0,Partial,HTTP 410 ও মেয়াদোত্তীর্ণ URL,স্থানীয় HTTP 410 পরীক্ষায় নতুন কপি ও পুরোনো অংশ অক্ষত। ফোনে নতুন বৈধ লিংক দিয়ে আবার পরীক্ষা
-04,P0,Partial,রিলিজ সাইনিং,০.৯ এর সনদ মিলেছে। মালিক কী ব্যাকআপ যাচাই করবেন এবং রিলিজ কী নীতি নির্ধারণ করবেন
-05,P1,Partial,মিডিয়া তথ্য,নমুনার সময় ও রেজোলিউশন যাচাই। বাস্তব উৎস ও আনুমানিক সাইজের পার্থক্য পরিমাপ বাকি
-06,P1,Device test,Back ও Forward,সমর্থিত WebView-তে স্ক্রল ও cache hit এবং পুনরায় লোডের সময় রেকর্ড
-07,P1,Partial,পাসওয়ার্ড ও ঠিকানার অটোফিল,ডামি ফর্মে Android সেবার সেভ ও ফিল এবং প্রাইভেট মোডে বন্ধ যাচাই
-08,P1,Device test,ডাউনলোড পুনরুদ্ধার,বিচ্ছিন্নতা ও কম জায়গা এবং পুনরুদ্ধারের সিমুলেশন পাস। বাস্তব নেটওয়ার্ক ও প্রসেস বন্ধ পরীক্ষা বাকি
-09,P1,Partial,গোপনীয়তা,পরিচিত টোকেনযুক্ত লিংক স্বয়ংক্রিয় ইতিহাস ও ট্যাব থেকে বাদ। পুরোনো রেকর্ড ও কাজের URL সংরক্ষণ পর্যালোচনা বাকি
-10,P2,Not implemented,নিজস্ব পাসওয়ার্ড ভল্ট,নিরাপত্তা নকশা ও ব্যবহারকারীর সম্মতি যাচাইয়ের পর সিদ্ধান্ত
-12,P2,Not implemented,VPN AI টরেন্ট,পরিষেবা ও প্রকল্পের পরিধি আলাদাভাবে নির্ধারণ করতে হবে
-11,P1,Partial,ক্লাউড ব্যাকআপ ও আপডেট,বাস্তব ফোনে দুই অ্যাকাউন্ট ও ইনস্টলার পরীক্ষা বাকি
-13,P1,Partial,Windows NodiDM,বাস্তব Firefox সংযোগ ও বহু অংশে ডাউনলোড যাচাই
-14,P1,Partial,Firefox Android,মোজিলা সাইনিং ও ফোনে হ্যান্ডঅফ পরীক্ষা
-15,P2,Planned,Nodi Connect ও Pro,ডিভাইস সংযোগ এবং মাসিক ও বার্ষিক সাবস্ক্রিপশন
-16,P1,Partial,Windows আপডেট,পরবর্তী GitHub রিলিজে বাস্তব ইনস্টল পরীক্ষা
-17,P0,Device test,Combined Windows and Android 0.37 release,Windows legacy upgrade and rollback verified; Android physical device in-place upgrade pending.
-18,P0,Device test,Android 0.40,Install over 0.37 or 0.38 and verify in-app Google sign-in, compact tabs, and Firefox handoff on a physical device
-19,P1,Verified,Windows browser bridge 0.40,Chrome MV3 PNA, Edge and Firefox local bridge + 3-tab progress popup + 8-segment dynamic engine verified
-20,P1,Pending,Firefox distribution,Obtain Mozilla signature for Android and permanent Firefox installation
-21,P1,Partial,Windows streams,yt-dlp 8-fragment fallback wired for non-direct media when yt-dlp.exe is installed
+01,P0,Verified,In-place Android signed update chain,Same SHA-256 signing certificate verified across 0.37-0.41; stale cached APK auto-purge verified
+02,P0,Device test,HLS and direct media formats,16 containers and HLS byte-range/ZIP verified locally; physical phone audible playback check remaining
+03,P0,Partial,HTTP 410 and expired stream recovery,Local HTTP 410 preserves partial data safely; live expiring CDN re-link test on phone remaining
+04,P0,Verified,Release signing verification,Android APK and Windows RSA-3072 DPAPI release signatures verified before packaging
+05,P1,Verified,Extension media metadata 0.41,Multi-source resolution, byte size, format, and duration extraction verified across Chrome, Edge & Firefox
+06,P1,Verified,Back/Forward navigation & exit guard 0.41,History back-to-home, Forward button, URL Clear button, and exit prompt verified in 51/51 UI suite
+07,P1,Partial,Android Autofill integration,Standard Android Autofill framework enabled in normal tabs and disabled in isolated Private Window
+08,P1,Verified,Multi-segment download recovery,HTTP 206 validator check, HTTP 416 recovery, and 8-segment work-stealing verified (7/7 EngineTest)
+09,P1,Verified,Privacy & token filtering,Tokenized URLs excluded from automatic history/cloud backup; Private Window isolated in :private process
+10,P1,Device test,Cloud account & Google Sign-In 0.41,Firebase email backup/restore + Android 14+ CredentialManager wired; physical phone Google login check remaining
+11,P1,Verified,Firefox signed distribution & Android handoff 0.41,Mozilla-signed XPI verified in Firefox 162; nodidm://download/v1 handoff verified on Android 16 emulator-5554
+12,P1,Verified,Windows offline Setup Wizard & HD muxing 0.41,UAC Setup EXE with FFmpeg 9.0.2 Opus-to-MP4 muxing, bundled extensions, and auto-open Connect.html verified
+13,P2,Planned,Chrome Web Store & Edge Add-ons listing,Submit 0.41 MV3 packages using PRIVACY.md / docs/privacy.html disclosure URL
+14,P2,Planned,Nodi Connect cross-device queue,Direct phone-to-PC authenticated transfer queue planned for future milestone

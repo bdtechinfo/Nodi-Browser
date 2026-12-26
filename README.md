@@ -1,71 +1,115 @@
 <div align="center">
 
-<img src="docs/screens/launcher.png" width="88" alt="Nodi">
+<img src="docs/screens/launcher.png" width="84" alt="Nodi logo">
 
-# Nodi Browser · NodiDM
+# Nodi Browser & NodiDM
 
-**Android ব্রাউজার · Windows ডাউনলোড ম্যানেজার · Firefox, Chrome ও Edge এক্সটেনশন**
+**Fast Android Browser · 8-Segment Windows Download Accelerator · Chrome, Edge & Firefox Video Bridge**
 
-[![Release](https://img.shields.io/badge/Release-v0.40-448A7A?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/tag/android-v0.40)
-[![Android](https://img.shields.io/badge/Android-10%2B-35645D?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.40/Nodi-Browser-0.40.apk)
-[![Windows](https://img.shields.io/badge/Windows-NodiDM-435E80?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.40/NodiDM-Windows-0.40.zip)
-[![Firefox](https://img.shields.io/badge/Firefox-142%2B-735889?style=for-the-badge)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.40/NodiDM-Firefox-0.40.zip)
+[![Release v0.41](https://img.shields.io/badge/Release-v0.41-1E7361?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B%20APK-2A8570?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.41/Nodi-Browser-0.41.apk)
+[![Windows 10/11](https://img.shields.io/badge/Windows-Setup%20EXE-3A6EA5?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.41/NodiDM-Setup-0.41.exe)
+[![Firefox Signed XPI](https://img.shields.io/badge/Firefox-Signed%20XPI-6E5494?style=flat-square&labelColor=1D2229)](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.41/NodiDM-Firefox-0.41-signed.xpi)
+[![License Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-495C57?style=flat-square&labelColor=1D2229)](LICENSE)
 
-[সব রিলিজ](https://github.com/bdtechinfo/Nodi-Browser/releases) · [পরীক্ষার ফল](TESTS-0.40.md) · [সমস্যা জানান](https://github.com/bdtechinfo/Nodi-Browser/issues)
+[Official Releases](https://github.com/bdtechinfo/Nodi-Browser/releases) · [Browser Connect Guide](docs/index.html) · [Privacy Policy & User Guide](PRIVACY.md) · [Verification Report](TESTS-0.41.md) · [Report an Issue](https://github.com/bdtechinfo/Nodi-Browser/issues)
 
 </div>
 
-## কোনটি ব্যবহার করবেন?
+---
 
-| পণ্য | কাজ | ডাউনলোড |
-|:--|:--|:--|
-| **Nodi Browser** | মোবাইলে ব্রাউজিং, ভিডিও, ফাইল ও ক্লাউড ব্যাকআপ | [APK](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.40/Nodi-Browser-0.40.apk) |
-| **NodiDM Windows** | ডেস্কটপে ৮-সেগমেন্ট ডাউনলোড, ৩-ট্যাব পপআপ, বিরতি ও পুনরুদ্ধার | [Windows ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.40/NodiDM-Windows-0.40.zip) |
-| **NodiDM Firefox** | পৃষ্ঠার ভিডিও থেকে ফোন বা পিসিতে ডাউনলোড পাঠান | [Firefox ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.40/NodiDM-Firefox-0.40.zip) |
-| **NodiDM Chrome** | Windows-এ ভিডিও পাঠান | [Chrome ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.40/NodiDM-Chrome-0.40.zip) |
-| **NodiDM Edge** | Windows-এ ভিডিও পাঠান | [Edge ZIP](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.40/NodiDM-Edge-0.40.zip) |
+## Product Suite & Direct Downloads (v0.41)
 
-**০.৩৭ থেকে আপডেট** — একবার উপরের APK ইনস্টল করুন এবং Windows অ্যাপ বন্ধ করে নতুন ZIP থেকে দুটি EXE প্রতিস্থাপন করুন। ০.৩৮ থেকে প্রতিটি অ্যাপ নিজের রিলিজ খুঁজবে।
+Each package in the Nodi ecosystem has a dedicated role and independent signed update channel:
 
-## Android · Nodi Browser
+| Product | Platform | What It Does | Direct Download |
+|:--|:--|:--|:--|
+| **Nodi Browser** | Android 10+ (`API 29+`) | Minimal, privacy-focused mobile browser with 2-column tab previews, ad/tracker filtering, built-in MP4/WebM/HLS downloader, isolated Private Window, and optional Firebase cloud backup | [**Nodi-Browser-0.41.apk**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.41/Nodi-Browser-0.41.apk) |
+| **NodiDM Setup** | Windows 10 / 11 | Full offline Windows installer with UAC setup wizard, 8-segment dynamic HTTP engine, 3-tab progress window, bundled `FFmpeg 9.0.2` + `yt-dlp`, and pre-extracted browser extensions | [**NodiDM-Setup-0.41.exe**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.41/NodiDM-Setup-0.41.exe) |
+| **NodiDM Firefox** | Firefox Desktop & Android | **Mozilla-signed XPI** that detects page videos, resolutions, durations & sizes, sending downloads to NodiDM Windows (`127.0.0.1:17891`) or Nodi Browser Android (`nodidm://`) | [**NodiDM-Firefox-0.41-signed.xpi**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.41/NodiDM-Firefox-0.41-signed.xpi) |
+| **NodiDM Chrome** | Google Chrome / Chromium | Manifest V3 extension placing a compact `27px` download badge on HTML5 & streaming video players for instant desktop handoff | [**NodiDM-Chrome-0.41.zip**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.41/NodiDM-Chrome-0.41.zip) |
+| **NodiDM Edge** | Microsoft Edge | Manifest V3 extension for Edge on Windows with multi-source detection and HD video+audio stream selection | [**NodiDM-Edge-0.41.zip**](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.41/NodiDM-Edge-0.41.zip) |
 
-<p align="center"><img src="docs/screens/home.png" width="230" alt="হোম"> <img src="docs/screens/settings.png" width="230" alt="সেটিংস"> <img src="docs/screens/downloads.png" width="230" alt="ডাউনলোড"></p>
+---
 
-1. Android 10 বা নতুন সংস্করণে APK খুলুন। আগের অফিসিয়াল সংস্করণ থাকলে সেটির ওপর আপডেট ইনস্টল করুন।
-2. ভিডিও চালিয়ে ডাউনলোড আইকন চাপুন। একাধিক উৎস থাকলে সঠিকটি বেছে নিন। Downloads থেকে বিরতি, পুনরায় শুরু বা ফাইল খোলার অপশন পাবেন।
-3. Settings থেকে ট্যাব ফেরানোর সময়, থিম, গতি, Wi-Fi ও চার্জিং শর্ত নির্ধারণ করুন। অ্যাকাউন্টে ঢুকে বুকমার্ক, হিস্ট্রি, Watch later, নোট ও সেটিংস ব্যাকআপ বা রিস্টোর করুন।
-4. Settings → Check for updates থেকে GitHub রিলিজ দেখুন। Android ইনস্টল নিশ্চিত করতে বলবে।
+## 1. NodiDM for Windows (`EXE`)
+
+<p align="center">
+  <img src="docs/screens/desktop.png" width="49%" alt="NodiDM 0.41 Main Window">
+  <img src="docs/screens/desktop-popup.png" width="49%" alt="NodiDM 0.41 3-Tab Live Download Popup">
+</p>
+
+NodiDM is a native Windows `.NET Framework 4.8` download manager built for high-speed transfers and near-zero background footprint:
+
+- **8-Segment Dynamic Work-Stealing Engine:** Splits large HTTPS files across up to 8 concurrent `HTTP 206` connections, dynamically subdividing slow segments down to `128 KB` blocks with `256 KB` write-coalescing disk buffers.
+- **3-Tab Minimizable Progress Dialog:** Live transfer window with **Download status** (speed, ETA, resume capability, and expandable *Show details >>* per-segment table), **Speed Limiter**, and **Options on completion**.
+- **Offline HD Video & Opus Audio Muxing:** Ships with `yt-dlp` and `FFmpeg 9.0.2` inside `bin\` to download and merge separate 144p–1080p+ video and Opus/AAC audio tracks into clean `.mp4` files offline.
+- **Real Windows Installer + Instant Browser Onboarding:** Running `NodiDM-Setup-0.41.exe` requests Windows UAC permission, installs program files & browser extensions, registers in Windows *Installed Apps* with a clean uninstaller, and automatically opens the local **Browser Setup Guide (`Connect.html`)** in your default browser.
+- **Signed In-App Updates:** Checks GitHub Releases automatically and verifies `SHA-256` digests plus `RSA-3072` cryptographic signatures (`NodiDM-Windows-0.41.zip` + `.sig`) before updating `NodiDM.exe` and `NodiDM-Host.exe`.
 
 <details>
-<summary>প্রাইভেট সেশন, ভিডিও প্লেয়ার ও মিডিয়া উৎস</summary>
-<p align="center"><img src="docs/screens/private.png" width="220" alt="প্রাইভেট সেশন"> <img src="docs/screens/player.png" width="220" alt="প্লেয়ার"> <img src="docs/screens/media.png" width="220" alt="মিডিয়া"></p>
-প্রাইভেট সেশনে কুকি, অটোফিল ও ডাউনলোড বন্ধ থাকে। ভিডিও প্লেয়ারে গতি, লুপ, সিক ও সমর্থিত ডিভাইসে Picture-in-Picture আছে। সমর্থিত HLS থেকে TS বা ZIP এবং নির্দিষ্ট DASH থেকে ZIP পাওয়া যায়।
+<summary><strong>View Windows Setup Wizard Preview</strong></summary>
+<p align="center">
+  <img src="docs/screens/setup.png" width="520" alt="NodiDM 0.41 Setup Wizard">
+</p>
 </details>
 
-## Windows · NodiDM
+---
 
-![NodiDM ডাউনলোড তালিকা](docs/screens/desktop.png)
+## 2. Nodi Browser for Android (`APK`)
 
-Windows ZIP খুলে `build/NodiDM.exe` চালান। .NET Framework 4.8 প্রয়োজন। সরাসরি HTTPS ভিডিও URL দিয়ে **Download** চাপুন। ফাইল পাওয়া যাবে `Downloads/NodiDM` ফোল্ডারে।
+<p align="center">
+  <img src="docs/screens/home.png" width="23%" alt="Nodi Browser 0.41 Home">
+  <img src="docs/screens/tabs.png" width="23%" alt="Nodi Browser 0.41 Compact 2-Column Tabs">
+  <img src="docs/screens/downloads.png" width="23%" alt="Nodi Browser 0.41 Downloads">
+  <img src="docs/screens/settings.png" width="23%" alt="Nodi Browser 0.41 Settings">
+</p>
 
-- **Updates** থেকে GitHub-এর নতুন সংস্করণ দেখুন। চালুর সময় ও প্রতি দুই ঘণ্টায় স্বয়ংক্রিয়ভাবে পরীক্ষা হয়। অনুমোদন দিলে EXE ও Firefox হোস্ট একসঙ্গে আপডেট হয়।
-- তিনটি কাজ একসঙ্গে চলে। বাকি কাজ কিউতে অপেক্ষা করে। সার্চ দিয়ে ফাইল খুঁজুন।
-- Pause, Resume, Cancel, Open ও Folder ব্যবহার করুন। Resume-এর জন্য সার্ভারের শক্তিশালী ETag ও সঠিক Range উত্তর প্রয়োজন।
-- নতুন কাজের জন্য গতি সীমা বেছে নিন। কিউ Windows ব্যবহারকারীর সুরক্ষায় সংরক্ষিত থাকে। আবার চালু করলে অসমাপ্ত কাজ Pause অবস্থায় পাওয়া যায়।
-- Firefox সংযোগের জন্য [Windows নির্দেশনা](DexTop-File/README.md) অনুসরণ করুন। এক্সটেনশনে সরাসরি ভিডিও ফাইল সমর্থিত। Windows EXE-তে Authenticode সাইনিং বাকি।
+Designed for Android 10 and newer (`minSdkVersion 29`), Nodi Browser delivers fast daily browsing without bloat:
 
-## Firefox, Chrome ও Edge · ভিডিও থেকে ডাউনলোড
+- **Compact 2-Column Visual Tabs:** Clean preview grid showing page thumbnails, favicons, titles, and domains with smooth open/close motion and one-tap cleanup.
+- **Predictable Navigation & Exit Guard:** Smart Back/Forward history traversal that returns cleanly to the start page and asks before exiting the browser.
+- **Built-In Media & HLS Downloader:** Detects playable HTML5 MP4/WebM sources and finite HLS (`.m3u8`) streams (saving as merged `.ts` or `.zip` archive) with pause, validator-checked resume, speed limits, and Wi-Fi/charging rules.
+- **Isolated Private Window:** Runs in a dedicated Android `:private` process with separate WebView storage—cookies, history, autofill, and downloads stay off and wipe cleanly on close.
+- **Optional Cloud Account & Backup:** Sign in with Email/Password (Android 10+) or system Google Sign-In via Credential Manager (Android 14+) to back up and restore bookmarks, history, Watch Later items, notes, and settings to your private Firebase node.
+- **Verified In-App Updates:** Checks `android-v*` releases on GitHub, purges stale cached APKs automatically, and verifies SHA-256 checksums before prompting Android package installation.
 
-<p align="center"><img src="docs/screens/firefox.png" width="290" alt="ভিডিও উৎস"> <img src="docs/screens/firefox-about.png" width="290" alt="ভার্সন ও লিংক"></p>
+---
 
-**Windows** — NodiDM চালু রেখে ZIP খুলুন। Firefox-এর `about:debugging` → This Firefox → Load Temporary Add-on থেকে `manifest.json` বেছে নিন। Chrome ও Edge-এ Extensions → Developer mode → Load unpacked থেকে ফোল্ডারটি বেছে নিন। ভিডিওর ওপর বাটন চাপুন, তারপর Download নির্বাচন করুন।
+## 3. Browser Extensions (`Firefox`, `Chrome` & `Edge`)
 
-**Android** — Nodi Browser ইনস্টল করুন। Firefox-এ এক্সটেনশন চালু করে ভিডিওর ওপর ↓ চাপুন। প্রথমবার বাইরের অ্যাপ খুলতে ও সরাসরি ডাউনলোডের অনুমতি দিন। Settings → Downloads থেকে অনুমতি নিয়ন্ত্রণ করুন। এই অনুমতি অন্যান্য অ্যাপ ও ওয়েবসাইটের NodiDM লিংকেও প্রযোজ্য।
+<p align="center">
+  <img src="docs/screens/extension-popup.png" width="310" alt="NodiDM 0.41 Extension Quality & Duration Picker">
+</p>
 
-**ইনস্টল সীমা** — Firefox ZIP ডেভেলপার পরীক্ষার জন্য। সাধারণ Firefox Android-এ ইনস্টলের জন্য Mozilla-এর স্বাক্ষর প্রয়োজন। Windows-এর অস্থায়ী এক্সটেনশন Firefox বন্ধ করলে সরে যায়। [বিস্তারিত নির্দেশনা](Firefox_Extensions/README.md)
+Each browser extension shares the unified Nodi mint wave branding (`16px–128px`) and a compact **`27px` on-video download badge**, while targeting its browser's native security model:
 
-## সমর্থন ও যাচাই
+### NodiDM for Mozilla Firefox (`Signed XPI`)
+- **Mozilla Approved & Signed:** `NodiDM-Firefox-0.41-signed.xpi` installs permanently in regular Firefox 142+ releases without temporary debug mode.
+- **Dual-Platform Handoff:** On Windows, connects directly to NodiDM Desktop over loopback `127.0.0.1:17891`. On Android, hands off video downloads directly into Nodi Browser's download queue via `nodidm://download/v1`.
 
-শুধু অনুমোদিত মিডিয়া ব্যবহার করুন। DRM, এনক্রিপ্টেড বা লাইভ স্ট্রিম এবং লগইননির্ভর উৎসে সীমাবদ্ধতা আছে। Windows এক্সটেনশনে সরাসরি HTTPS মিডিয়া সমর্থিত। HLS/DASH-এর জন্য Android ব্যবহার করুন। আন্তঃডিভাইস সংযোগ ও Pro সাবস্ক্রিপশন পরিকল্পনায় আছে।
+### NodiDM for Google Chrome (`Manifest V3`)
+- **MV3 Service Worker Architecture:** Inspects multiple `<video>` / `<source>` candidates, direct `.mp4`/`.webm` tabs, and response headers (`Content-Type`, `Content-Length`) to display exact resolution, format, file size, and duration.
+- **Local Desktop Bridge:** Communicates exclusively with `http://127.0.0.1:17891` using `X-Nodi-Bridge: 1` and Private Network Access headers. Never active in Incognito tabs.
+- **Quick Load:** Bundled automatically at `C:\Program Files\NodiDM\Extensions\Chrome` when you run `NodiDM-Setup-0.41.exe` (load via `chrome://extensions` → *Developer mode* → *Load unpacked*).
 
-ছবিগুলো Android সিমুলেশন, Windows ফর্ম ও পরীক্ষামূলক Firefox পপআপ থেকে নেওয়া। [পারফরম্যান্স ও পরীক্ষা](TESTS-0.40.md) · [বিল্ড](DEVELOPMENT.md) · [পরিবর্তন](CHANGELOG.md) · [লাইসেন্স](LICENSE)
+### NodiDM for Microsoft Edge (`Manifest V3`)
+- **Native Edge Integration:** Tailored MV3 package pre-extracted to `C:\Program Files\NodiDM\Extensions\Edge` during Windows installation (load via `edge://extensions` → *Developer mode* → *Load unpacked*).
+- **Multi-Resolution Stream Picker:** Queries NodiDM's local `yt-dlp` + `FFmpeg 9.0.2` engine on supported watch pages so you can pick `144p`, `360p`, `720p`, `1080p`, or audio-only output in one click.
+
+---
+
+## Privacy, Scope & Responsible Use
+
+- **Zero Telemetry & Zero Ads:** No browsing analytics, tracking pixels, or cookies are collected or transmitted to third-party servers. Read the full [**Privacy Policy & Complete User Guide**](PRIVACY.md).
+- **Authorized Media Only:** Use Nodi Browser and NodiDM exclusively for public or user-authorized HTTPS files and streams. DRM-protected media, encrypted live streams, and cookie-authenticated paywalls are intentionally unsupported.
+
+---
+
+## Build From Source & Verification
+
+- **Android (`Project/`):** Built with JDK 17 and Android SDK 35 (`./build.ps1 -Unsigned`, `./test-ui.ps1 -Unsigned`).
+- **Windows (`DexTop-File/`):** Built with `.NET Framework 4.8` C# compiler (`./DexTop-File/build.ps1`, `./DexTop-File/Build-Setup.ps1`).
+- **Extensions (`Firefox_Extensions/`):** Built and synchronized via `python Firefox_Extensions/package.py` and validated with `web-ext lint`.
+
+See [**DEVELOPMENT.md**](DEVELOPMENT.md) for reproducible build steps, [**TESTS-0.41.md**](TESTS-0.41.md) for verification benchmarks, [**CHANGELOG.md**](CHANGELOG.md) for version history, and [**LICENSE**](LICENSE) for Apache License 2.0 terms.

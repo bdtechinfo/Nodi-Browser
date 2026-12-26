@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("nodi-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Privacy Policy &amp; Complete User Guide · Nodi Browser &amp; NodiDM 0.41</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg-light: #f4f7f6;
+      --bg-dark: #13171c;
+      --surface-light: #ffffff;
+      --surface-dark: #1c2128;
+      --surface-alt-light: #ebf2f0;
+      --surface-alt-dark: #242b34;
+      --border-light: #d2dfdb;
+      --border-dark: #333d49;
+      --ink-light: #13201d;
+      --ink-dark: #f2f6f5;
+      --muted-light: #495c57;
+      --muted-dark: #9eb0ac;
+      --brand-light: #1e7361;
+      --brand-dark: #9fe2ce;
+      --brand-on-light: #ffffff;
+      --brand-on-dark: #10211c;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --border: var(--border-light);
+      --ink: var(--ink-light);
+      --muted: var(--muted-light);
+      --brand: var(--brand-light);
+      --brand-on: var(--brand-on-light);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --border: var(--border-dark);
+        --ink: var(--ink-dark);
+        --muted: var(--muted-dark);
+        --brand: var(--brand-dark);
+        --brand-on: var(--brand-on-dark);
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --ink: light-dark(var(--ink-light), var(--ink-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --brand-on: light-dark(var(--brand-on-light), var(--brand-on-dark));
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      accent-color: var(--brand);
+      scroll-behavior: smooth;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body { margin: 0; }
+
+    .container {
+      max-inline-size: 1040px;
+      margin-inline: auto;
+      padding: 24px 20px 64px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-block-end: 18px;
+      border-block-end: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .logo {
+      inline-size: 42px;
+      block-size: 42px;
+      border-radius: 11px;
+      background: #23282e;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+    }
+
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-pill, .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-block-size: 38px;
+      padding: 6px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .nav-pill:hover, .theme-btn:hover {
+      border-color: var(--brand);
+      background: var(--surface-alt);
+    }
+
+    .hero {
+      margin-block-start: 22px;
+      padding: 26px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+      line-height: 1.25;
+    }
+
+    .meta-line {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-block-end: 12px;
+    }
+
+    .hero p { margin: 0; color: var(--muted); max-inline-size: 76ch; }
+
+    section.block {
+      margin-block-start: 22px;
+      padding: 24px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    section.block h2 {
+      margin: 0 0 14px;
+      font-size: 1.25rem;
+      color: var(--brand);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    section.block h3 {
+      margin: 18px 0 8px;
+      font-size: 1.02rem;
+    }
+
+    p, li { font-size: 0.94rem; }
+    ul, ol { padding-inline-start: 22px; margin-block: 8px; }
+    li + li { margin-block-start: 6px; }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-block-start: 14px;
+    }
+
+    .prod-card {
+      padding: 18px;
+      border-radius: 13px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+      align-content: space-between;
+    }
+
+    .prod-card h3 { margin: 0; font-size: 1.02rem; }
+    .prod-card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+
+    .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-block-size: 40px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: var(--brand);
+      color: var(--brand-on);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.86rem;
+    }
+
+    .dl-btn:hover { opacity: 0.92; }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-block-start: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-block-end: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-block-end: 0; }
+
+    code {
+      font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+      font-size: 0.84em;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+    }
+
+    footer {
+      margin-block-start: 28px;
+      padding-block-start: 18px;
+      border-block-start: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    footer a { color: var(--brand); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="https://github.com/bdtechinfo/Nodi-Browser">
+        <span class="logo" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+            <path d="M5 18.5C8.5 11.5 13 11.5 16 16C19 20.5 23.5 20.5 27 13.5" stroke="#9FE2CE" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div>
+          <strong>Nodi Browser &amp; NodiDM</strong><br>
+          <span style="font-size:0.82rem;color:var(--muted)">Privacy Policy &amp; Complete User Guide · v0.41</span>
+        </div>
+      </a>
+      <nav class="nav-pills" aria-label="Section navigation">
+        <a class="nav-pill" href="#downloads">Downloads</a>
+        <a class="nav-pill" href="#how-it-works">How It Works</a>
+        <a class="nav-pill" href="#install-connect">Install &amp; Connect</a>
+        <a class="nav-pill" href="#account-benefits">Account &amp; Sync</a>
+        <a class="nav-pill" href="#privacy">Privacy Policy</a>
+        <button type="button" class="theme-btn" id="theme-toggle">Theme</button>
+      </nav>
+    </header>
+
+    <div class="hero">
+      <div class="meta-line">Effective &amp; Last Updated: December 26, 2026 · Release v0.41 · Open Source (Apache License 2.0)</div>
+      <h1>Privacy Policy, Official Downloads &amp; User Guide</h1>
+      <p>
+        Nodi is an open-source ecosystem comprising <strong>Nodi Browser for Android</strong>, <strong>NodiDM Download Manager for Windows</strong>, and <strong>NodiDM Browser Extensions for Chrome, Edge, and Firefox</strong>. Everything runs locally on your device with zero tracking, zero ads, and optional user-controlled cloud backup.
+      </p>
+    </div>
+
+    <!-- 1. Official Downloads -->
+    <section class="block" id="downloads">
+      <h2>1. Official Downloads &amp; Product Roles (v0.41)</h2>
+      <p>Download each official signed package directly from GitHub Releases:</p>
+      <div class="products-grid">
+        <div class="prod-card">
+          <div>
+            <h3>Nodi Browser for Android (APK)</h3>
+            <p>Fast, privacy-first Android 10+ browser with compact 2-column tab previews, built-in video detector, HLS/MP4 downloader, isolated private window, and optional Firebase cloud backup.</p>
+          </div>
+          <a class="dl-btn" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.41/Nodi-Browser-0.41.apk">Download Nodi-Browser-0.41.apk</a>
+        </div>
+
+        <div class="prod-card">
+          <div>
+            <h3>NodiDM for Windows (Full Setup EXE)</h3>
+            <p>Desktop 8-segment dynamic download accelerator with 3-tab live progress dialog, speed limiter, local browser bridge (<code>127.0.0.1:17891</code>), bundled FFmpeg 9.0.2 + yt-dlp HD muxer, and bundled browser extensions.</p>
+          </div>
+          <a class="dl-btn" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.41/NodiDM-Setup-0.41.exe">Download NodiDM-Setup-0.41.exe</a>
+        </div>
+
+        <div class="prod-card">
+          <div>
+            <h3>NodiDM Portable / In-App Update ZIP</h3>
+            <p>RSA-SHA256 signed lightweight core binary archive used by NodiDM's built-in updater and portable deployments.</p>
+          </div>
+          <a class="dl-btn" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.41/NodiDM-Windows-0.41.zip">Download NodiDM-Windows-0.41.zip</a>
+        </div>
+
+        <div class="prod-card">
+          <div>
+            <h3>NodiDM Firefox Extension (Signed XPI)</h3>
+            <p>Mozilla-approved and signed add-on for Firefox Desktop &amp; supported Firefox Android builds. Detects page video streams, resolution, duration &amp; size, and hands off downloads to NodiDM Windows or Nodi Browser Android.</p>
+          </div>
+          <a class="dl-btn" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.41/NodiDM-Firefox-0.41-signed.xpi">Download Signed Firefox XPI</a>
+        </div>
+
+        <div class="prod-card">
+          <div>
+            <h3>NodiDM Chrome Extension (MV3 ZIP)</h3>
+            <p>Manifest V3 companion for Google Chrome &amp; Chromium. Displays a compact 27px download badge on HTML5 and streaming players and sends selected qualities directly to NodiDM Windows.</p>
+          </div>
+          <a class="dl-btn" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.41/NodiDM-Chrome-0.41.zip">Download Chrome ZIP (0.41)</a>
+        </div>
+
+        <div class="prod-card">
+          <div>
+            <h3>NodiDM Edge Extension (MV3 ZIP)</h3>
+            <p>Manifest V3 companion tailored for Microsoft Edge on Windows, supporting multi-source MP4/WebM detection and HD video+audio stream muxing via NodiDM.</p>
+          </div>
+          <a class="dl-btn" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.41/NodiDM-Edge-0.41.zip">Download Edge ZIP (0.41)</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. How Each Component Works -->
+    <section class="block" id="how-it-works">
+      <h2>2. How Each Component Works</h2>
+      <ul>
+        <li><strong>NodiDM Windows 8-Segment Engine:</strong> Splits large HTTPS files across up to 8 concurrent HTTP Range connections with dynamic work-stealing (splitting slow segments down to 128 KB chunks) and 256 KB write-coalescing buffers for smooth, low-CPU transfers. When a stream has separate video and Opus/AAC audio tracks, NodiDM automatically invokes the bundled <code>yt-dlp</code> + <code>FFmpeg 9.0.2</code> engine to mux a clean MP4 container.</li>
+        <li><strong>3-Tab Live Download Window:</strong> Every active transfer can open a non-modal, minimizeable status window featuring <em>Download status</em> (real-time speed, ETA, resume capability, and <em>Show details &gt;&gt;</em> per-segment progress), <em>Speed Limiter</em>, and <em>Options on completion</em>.</li>
+        <li><strong>Browser Extensions (Chrome, Edge &amp; Firefox):</strong> Content scripts inspect active <code>&lt;video&gt;</code> and <code>&lt;source&gt;</code> elements plus media response headers (<code>Content-Type</code>, <code>Content-Length</code>) in non-private tabs only. Clicking the 27px video overlay badge or toolbar icon lists all detected resolutions, file sizes, durations, and formats, then sends only your chosen URL to <code>http://127.0.0.1:17891</code> on Windows (or <code>nodidm://</code> on Android).</li>
+        <li><strong>Nodi Browser Android:</strong> Combines fast daily browsing with ad/tracker host filtering, compact 2-column visual tab switcher, smooth back/forward history restoration, built-in media stream detector (MP4, WebM, HLS <code>.m3u8</code> to <code>.ts</code> or <code>.zip</code>), QR sharing, local notes, and isolated Private Window mode.</li>
+      </ul>
+    </section>
+
+    <!-- 3. Step-by-Step Installation & Browser Connection -->
+    <section class="block" id="install-connect">
+      <h2>3. Step-by-Step Installation &amp; Connecting Browsers</h2>
+      <h3>A. Installing NodiDM on Windows</h3>
+      <ol>
+        <li>Download and run <code>NodiDM-Setup-0.41.exe</code>. Approve the Windows UAC prompt and accept the Apache 2.0 license terms.</li>
+        <li>Choose your destination folder (defaults to <code>C:\Program Files\NodiDM</code>) and keep <em>Bundled HD Video &amp; Stream Engine (yt-dlp + FFmpeg)</em> checked.</li>
+        <li>Click <strong>Install</strong>, then <strong>Finish</strong>. NodiDM starts in your system tray and automatically opens the local <strong>Browser Setup Guide (<code>Connect.html</code>)</strong> in your default browser.</li>
+      </ol>
+
+      <h3>B. Connecting Chrome, Edge, and Firefox</h3>
+      <ul>
+        <li><strong>Google Chrome:</strong> Open <code>chrome://extensions</code> → enable <strong>Developer mode</strong> → click <strong>Load unpacked</strong> → select <code>C:\Program Files\NodiDM\Extensions\Chrome</code> (or extract <code>NodiDM-Chrome-0.41.zip</code>).</li>
+        <li><strong>Microsoft Edge:</strong> Open <code>edge://extensions</code> → enable <strong>Developer mode</strong> → click <strong>Load unpacked</strong> → select <code>C:\Program Files\NodiDM\Extensions\Edge</code> (or extract <code>NodiDM-Edge-0.41.zip</code>).</li>
+        <li><strong>Mozilla Firefox (Desktop &amp; Android):</strong> Click <em>Install Bundled Firefox XPI</em> in <code>Connect.html</code>, or open <code>about:addons</code> → Gear icon → <strong>Install Add-on From File…</strong> → select <code>C:\Program Files\NodiDM\Extensions\Firefox\NodiDM-Firefox.xpi</code> (Mozilla-signed; stays installed permanently).</li>
+      </ul>
+
+      <h3>C. Installing &amp; Updating Nodi Browser on Android</h3>
+      <ol>
+        <li>Download <code>Nodi-Browser-0.41.apk</code> on Android 10 or newer and install directly (if upgrading from v0.37–v0.40, install directly on top without uninstalling to keep all bookmarks and data).</li>
+        <li>Future updates can be checked anytime inside <strong>Settings → Check for updates</strong> (Android) or the <strong>Updates</strong> toolbar button (Windows).</li>
+      </ol>
+    </section>
+
+    <!-- 4. Benefits of Signing In (Optional Cloud Account) -->
+    <section class="block" id="account-benefits">
+      <h2>4. Benefits of User Sign-In &amp; Cloud Backup</h2>
+      <p>Both Nodi Browser (Android) and NodiDM (Windows) work 100% without an account. Signing in is completely optional and unlocks:</p>
+      <ul>
+        <li><strong>Encrypted Cross-Device Backup &amp; Restore (Android):</strong> Back up your bookmarks (with titles &amp; timestamps), browsing history, Watch Later queue, local notes, and browser settings to your personal owner-only Firebase Realtime Database slot (<code>backups/{uid}</code>).</li>
+        <li><strong>Easy Phone Upgrade / Reinstall Recovery:</strong> Sign in with Email/Password (Android 10+) or one-tap system Google Sign-In (Android 14+ Credential Manager) on a new device and tap <strong>Restore from cloud</strong> to merge your saved workspace immediately.</li>
+        <li><strong>Strict Private Mode Isolation:</strong> Private browsing tabs, cookies, credentials, and temporary signed media URLs are <strong>never</strong> included in cloud backups.</li>
+        <li><strong>One-Tap Cloud Deletion:</strong> Delete your stored cloud backup anytime from <strong>Account &amp; Cloud → Delete cloud backup</strong> while keeping your local device data intact.</li>
+      </ul>
+    </section>
+
+    <!-- 5. Privacy Policy & Permissions Disclosure -->
+    <section class="block" id="privacy">
+      <h2>5. Privacy Policy &amp; Data Disclosure</h2>
+      <p><strong>Core Principle:</strong> Nodi Browser, NodiDM Windows, and NodiDM Browser Extensions do <strong>not</strong> collect telemetry, analytics, ad identifiers, or background browsing history. We never sell, rent, or share user data with third parties.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Component / Permission</th>
+              <th>What Data Is Accessed</th>
+              <th>How &amp; Where It Is Stored / Transmitted</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Browser Extensions</strong><br><code>webRequest</code>, <code>activeTab</code>, <code>scripting</code>, <code>http://127.0.0.1/*</code></td>
+              <td>Detects <code>&lt;video&gt;</code>/<code>&lt;source&gt;</code> URLs and media response headers (MIME type &amp; byte length) on active non-incognito tabs.</td>
+              <td>Held only in ephemeral tab memory to populate the quality popup. When you click Download, only the selected media URL, title, and page referer are sent to <code>127.0.0.1:17891</code> on your own PC (or <code>nodidm://</code> on Android). Incognito/Private tabs are disabled (<code>incognito: not_allowed</code>). No cookies or remote servers are contacted.</td>
+            </tr>
+            <tr>
+              <td><strong>NodiDM Windows</strong></td>
+              <td>URLs you explicitly add or send from the browser extension, download queue state, and optional account profile.</td>
+              <td>Saved locally in <code>%USERPROFILE%\Downloads\NodiDM</code> and <code>%LOCALAPPDATA%\NodiDM</code> (protected with Windows user-scoped DPAPI where applicable). Periodic update checks query only <code>api.github.com/repos/bdtechinfo/Nodi-Browser/releases</code> over HTTPS and verify RSA-SHA256 signatures before applying updates.</td>
+            </tr>
+            <tr>
+              <td><strong>Nodi Browser Android (Local)</strong></td>
+              <td>Tabs, bookmarks, history, Watch Later items, notes, and downloaded files.</td>
+              <td>Stored exclusively inside Android app-private storage and system <code>MediaStore</code> Downloads. Closing a Private Window wipes all private WebView cookies, cache, storage, and history.</td>
+            </tr>
+            <tr>
+              <td><strong>Optional Cloud Account</strong><br>(Google Firebase Auth &amp; Realtime DB)</td>
+              <td>Email address, authentication token, and—only when you tap <em>Back up now</em>—bookmarks, non-private history, Watch Later, notes, and app preferences.</td>
+              <td>Transmitted over HTTPS to Google Firebase Authentication (<code>identitytoolkit.googleapis.com</code>) and stored under your authenticated UID at <code>nodi-browser-default-rtdb.asia-southeast1.firebasedatabase.app/backups/{uid}</code>, enforced by owner-only Firebase Security Rules (<code>auth.uid === $uid</code>).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Data Retention, User Controls &amp; Deletion</h3>
+      <ul>
+        <li><strong>Local Data:</strong> Clear browsing history, cookies, cache, or downloads anytime inside the app, or check <em>Also delete saved download queue history &amp; local settings</em> when running <code>Uninstall-NodiDM.exe</code> on Windows.</li>
+        <li><strong>Cloud Backup Data:</strong> Retained only until you tap <strong>Delete cloud backup</strong> inside the app or request account removal.</li>
+        <li><strong>Authorized Media Policy:</strong> Nodi tools are designed solely for public or user-authorized HTTPS files and streams. DRM-encrypted streams and unauthorized copyrighted downloads are not supported.</li>
+      </ul>
+
+      <h3>Changes &amp; Contact</h3>
+      <p>
+        Updates to this Privacy Policy are published in the official repository alongside new version releases. For privacy questions or support, open an issue at
+        <a href="https://github.com/bdtechinfo/Nodi-Browser/issues">github.com/bdtechinfo/Nodi-Browser/issues</a>.
+      </p>
+    </section>
+
+    <footer>
+      <span>Nodi Browser &amp; NodiDM v0.41 · Copyright (c) 2026 jABER-IT · Apache License 2.0</span>
+      <span>
+        <a href="index.html" id="connect-back-link">Browser Connect Guide</a> ·
+        <a href="https://github.com/bdtechinfo/Nodi-Browser">GitHub Source</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      if (location.protocol === "file:") {
+        const back = document.getElementById("connect-back-link");
+        if (back) back.setAttribute("href", "Connect.html");
+      }
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const btn = document.getElementById("theme-toggle");
+      if (btn && meta) {
+        btn.addEventListener("click", () => {
+          const sysDark = matchMedia("(prefers-color-scheme: dark)").matches;
+          const stored = (() => { try { return localStorage.getItem("nodi-color-scheme"); } catch { return null; } })();
+          const currentDark = stored ? stored === "dark" : sysDark;
+          const target = currentDark ? "light" : "dark";
+          const matchesSys = (target === "dark") === sysDark;
+          try {
+            if (matchesSys) localStorage.removeItem("nodi-color-scheme");
+            else localStorage.setItem("nodi-color-scheme", target);
+          } catch {}
+          meta.content = matchesSys ? "light dark" : target;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

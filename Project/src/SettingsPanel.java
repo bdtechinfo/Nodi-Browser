@@ -50,7 +50,7 @@ final class SettingsPanel {
   w.setWindowAnimations(b.panelAnimStyle());
   select(downloads?1:0);
   b.openFullPanel(dialog);
-  dialog.show();w.setLayout(-1,-1);
+
  }
  void select(int selected){
   if(selected==index)return;

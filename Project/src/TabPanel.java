@@ -92,13 +92,28 @@ final class TabPanel {
   footerHost.addView(footer);
   root.addView(footerHost);
 
+  scroll.addOnLayoutChangeListener((view,l,t,r,bottom,ol,ot,or,ob)->{
+   if(bottom-t<=0||bottom-t==ob-ot)return;
+   int rowHeight=(bottom-t-group.getPaddingTop()-group.getPaddingBottom())/2;
+   for(int i=0;i<group.getChildCount();i++){
+    LinearLayout row=(LinearLayout)group.getChildAt(i);
+    for(int j=0;j<row.getChildCount();j++){
+     LinearLayout card=(LinearLayout)row.getChildAt(j);
+     View preview=card.getChildAt(1);
+     if(preview==null||row.getMeasuredHeight()==0)continue;
+     android.view.ViewGroup.LayoutParams params=preview.getLayoutParams();
+     params.height=Math.max(b.dp(74),preview.getMeasuredHeight()+rowHeight-row.getMeasuredHeight());
+     preview.setLayoutParams(params);
+    }
+   }
+  });
   dialog.setContentView(root);
   Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
   w.setWindowAnimations(b.panelAnimStyle());
   b.snapshot();
   refresh(true);
   b.openFullPanel(dialog);
-  dialog.show();w.setLayout(-1,-1);
+
  }
 
  void refresh(boolean locate){
@@ -107,7 +122,7 @@ final class TabPanel {
   int screenW=b.getResources().getDisplayMetrics().widthPixels;
   int screenH=b.getResources().getDisplayMetrics().heightPixels;
   int cardW=Math.max(b.dp(128),(screenW-b.dp(36))/2);
-  int previewH=Math.max(b.dp(74),Math.min(cardW*56/100,screenH/5));
+  int previewH=Math.max(b.dp(74),((b.root.getHeight()>0?b.root.getHeight():screenH)-b.dp(268))/2);
 
   LinearLayout pair=null;
   for(int i=0;i<b.tabs.size();i++){
@@ -118,7 +133,7 @@ final class TabPanel {
    }
    final WebView tab=b.tabs.get(i);
    boolean active=tab==b.web;
-   String link=b.url(tab),host=Uri.parse(link).getHost(),title=tab.getTitle();
+   String link=b.homeOverlay.contains(tab)?"":b.url(tab),host=Uri.parse(link).getHost(),title=tab.getTitle();
    if(link.isEmpty())title="Home";
    else if(TextUtils.isEmpty(title)||title.equals(link))title=host==null?"Web page":host;
 

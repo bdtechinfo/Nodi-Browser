@@ -93,7 +93,7 @@ public final class UpdateJob extends JobService {
    String v=c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;
    if(v!=null)installed=v;
   }catch(Exception ignored){}
-  if(!apk.exists()||!newer(ready,installed)){
+  if(!apk.isFile()||!newer(ready,installed)){
    state(c).edit().remove("ready").apply();
    if(apk.exists())apk.delete();
    return "";
@@ -138,7 +138,8 @@ public final class UpdateJob extends JobService {
    boolean found=false;
    for(int j=0;j<assets.length();j++){JSONObject a=assets.optJSONObject(j);if(a!=null&&name.equals(a.optString("name")))found=true;}
    if(!found)continue;
-   if(best==null||newer(version,apkVersion(best.getString("tag_name"))))best=data;
+   if(best==null||newer(version,apkVersion(best.getString("tag_name")))||
+      (version.equals(apkVersion(best.getString("tag_name")))&&tag.startsWith("android-v")))best=data;
   }
   return best;
  }

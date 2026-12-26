@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("nodi-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>Connect Your Browser · NodiDM 0.41</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-light: #f4f7f6;
+      --bg-dark: #14181d;
+      --surface-light: #ffffff;
+      --surface-dark: #1d2229;
+      --surface-alt-light: #edf3f1;
+      --surface-alt-dark: #252c35;
+      --border-light: #d3e0dc;
+      --border-dark: #333d49;
+      --ink-light: #13201d;
+      --ink-dark: #f2f6f5;
+      --muted-light: #4a5d58;
+      --muted-dark: #9fb0ac;
+      --brand-light: #1e7361;
+      --brand-dark: #9fe2ce;
+      --brand-on-light: #ffffff;
+      --brand-on-dark: #10211c;
+      --ok-light: #177245;
+      --ok-dark: #57d68d;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --border: var(--border-light);
+      --ink: var(--ink-light);
+      --muted: var(--muted-light);
+      --brand: var(--brand-light);
+      --brand-on: var(--brand-on-light);
+      --ok: var(--ok-light);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --border: var(--border-dark);
+        --ink: var(--ink-dark);
+        --muted: var(--muted-dark);
+        --brand: var(--brand-dark);
+        --brand-on: var(--brand-on-dark);
+        --ok: var(--ok-dark);
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --ink: light-dark(var(--ink-light), var(--ink-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --brand-on: light-dark(var(--brand-on-light), var(--brand-on-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      accent-color: var(--brand);
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.55;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-block-size: 100dvh;
+    }
+
+    .wrap {
+      max-inline-size: 980px;
+      margin-inline: auto;
+      padding: 24px 20px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-block-end: 20px;
+      border-block-end: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-mark {
+      inline-size: 44px;
+      block-size: 44px;
+      border-radius: 12px;
+      background: #23282e;
+      display: grid;
+      place-items: center;
+      flex: none;
+      border: 1px solid var(--border);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 1.125rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill-link, .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-block-size: 40px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.875rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+
+    .pill-link:hover, .theme-btn:hover {
+      background: var(--surface-alt);
+      border-color: var(--brand);
+    }
+
+    .pill-link:focus-visible, .theme-btn:focus-visible,
+    .cta-btn:focus-visible, .copy-button:focus-visible, [role="tab"]:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .hero {
+      margin-block-start: 24px;
+      padding: 24px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 14px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      inline-size: fit-content;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ok);
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      max-inline-size: 72ch;
+    }
+
+    .tabs-shell {
+      margin-block-start: 22px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .tablist {
+      display: flex;
+      overflow-x: auto;
+      border-block-end: 1px solid var(--border);
+      background: var(--surface-alt);
+      padding-inline: 12px;
+      gap: 4px;
+    }
+
+    [role="tab"] {
+      position: relative;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-block-size: 48px;
+      padding: 12px 18px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 150ms ease;
+    }
+
+    [role="tab"]:hover {
+      color: var(--ink);
+    }
+
+    [role="tab"][aria-selected="true"] {
+      color: var(--brand);
+    }
+
+    [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 8px 0;
+      border-block-end: 3px solid var(--brand);
+    }
+
+    .panel-inner {
+      padding: 24px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .card h2, .card h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .steps {
+      margin: 0;
+      padding-inline-start: 20px;
+      display: grid;
+      gap: 10px;
+      font-size: 0.925rem;
+    }
+
+    .steps li {
+      padding-inline-start: 4px;
+    }
+
+    .code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .code-val {
+      font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+      font-size: 0.84rem;
+      word-break: break-all;
+      color: var(--ink);
+    }
+
+    .copy {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+
+    .copy-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-inline-size: 36px;
+      min-block-size: 36px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .copy-button:hover {
+      border-color: var(--brand);
+    }
+
+    .copy-button[data-copied] {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .tip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ok);
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+
+    .copy-button[data-copied] + .tip,
+    .copy-button[data-failed] + .tip {
+      opacity: 1;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-block-size: 44px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: var(--brand);
+      color: var(--brand-on);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+      transition: opacity 150ms ease;
+    }
+
+    .cta-btn:hover { opacity: 0.92; }
+
+    .cta-btn.secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .downloads-bar {
+      margin-block-start: 22px;
+      padding: 20px 24px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 14px;
+    }
+
+    .downloads-bar h2 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .dl-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: border-color 150ms ease;
+    }
+
+    .dl-item:hover {
+      border-color: var(--brand);
+    }
+
+    .dl-item span.sub {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-block-start: 28px;
+      padding-block-start: 18px;
+      border-block-start: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.83rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--brand);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    footer a:hover { text-decoration: underline; }
+
+    svg.ico {
+      inline-size: 18px;
+      block-size: 18px;
+      flex: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="https://github.com/bdtechinfo/Nodi-Browser">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+            <path d="M5 18.5C8.5 11.5 13 11.5 16 16C19 20.5 23.5 20.5 27 13.5" stroke="#9FE2CE" stroke-width="3.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">NodiDM 0.41 · Browser Setup</span><br>
+          <span class="brand-sub">8-Segment Accelerator &amp; HD Stream Bridge</span>
+        </span>
+      </a>
+      <div class="top-actions">
+        <a class="pill-link" href="Privacy.html" id="privacy-link">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Privacy Policy &amp; User Guide
+        </a>
+        <a class="pill-link" href="https://github.com/bdtechinfo/Nodi-Browser/releases">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          GitHub Releases
+        </a>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Switch color theme">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <span>Theme</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="status-badge">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        NodiDM 0.41 Installed · Local Bridge Ready on 127.0.0.1:17891
+      </div>
+      <h1 id="hero-heading">Connect NodiDM to Your Browser in 30 Seconds</h1>
+      <p>
+        Your NodiDM installer has already extracted the verified browser extensions directly onto your PC—including the Mozilla-signed Firefox add-on and unpacked Chrome &amp; Edge extensions—and configured the local bridge. Pick your browser below to activate one-click video &amp; file downloads.
+      </p>
+    </section>
+
+    <section class="tabs-shell" aria-label="Browser installation instructions">
+      <div class="tablist" role="tablist" aria-label="Select your web browser">
+        <button type="button" role="tab" id="tab-chrome" aria-selected="true">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="21.17" y1="8" x2="12" y2="8"/><line x1="3.95" y1="6.06" x2="8.54" y2="14"/><line x1="10.88" y1="21.94" x2="15.46" y2="14"/></svg>
+          Google Chrome
+        </button>
+        <button type="button" role="tab" id="tab-edge" aria-selected="false">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a10 10 0 1 0 9.5 13.1A6 6 0 0 1 10 14c0-3.3 2.7-6 6-6 2.2 0 4.1 1.2 5.2 3A10 10 0 0 0 12 2z"/></svg>
+          Microsoft Edge
+        </button>
+        <button type="button" role="tab" id="tab-firefox" aria-selected="false">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M15 9a4 4 0 0 0-6 3.5c0 2.5 2 4.5 4.5 4.5 2.1 0 3.9-1.4 4.4-3.4"/></svg>
+          Mozilla Firefox (Signed XPI)
+        </button>
+      </div>
+
+      <!-- Chrome Panel -->
+      <div role="tabpanel" id="panel-chrome" aria-labelledby="tab-chrome" tabindex="0">
+        <div class="panel-inner">
+          <div class="grid-2">
+            <div class="card">
+              <h2>Option A · Load Bundled Extension (Instant Offline)</h2>
+              <ol class="steps">
+                <li>Copy and open Chrome's extension page in a new tab:</li>
+              </ol>
+              <div class="code-row">
+                <code class="code-val" id="url-chrome-ext">chrome://extensions</code>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="url-chrome-ext">Copy URL</button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+              <ol class="steps" start="2">
+                <li>Enable <strong>Developer mode</strong> (top-right switch).</li>
+                <li>Click <strong>Load unpacked</strong> and paste this local folder installed on your PC:</li>
+              </ol>
+              <div class="code-row">
+                <code class="code-val" id="path-chrome">{{INSTALL_DIR}}\Extensions\Chrome</code>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="path-chrome">Copy Path</button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Option B · Web Store &amp; Official Package</h2>
+              <p>Prefer downloading a fresh package or installing from the store listing once published?</p>
+              <div class="cta-row">
+                <a class="cta-btn" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.41/NodiDM-Chrome-0.41.zip">
+                  Download Chrome ZIP (0.41)
+                </a>
+                <a class="cta-btn secondary" href="https://github.com/bdtechinfo/Nodi-Browser/releases/tag/chrome-v0.41">
+                  Release &amp; Store Status
+                </a>
+              </div>
+              <p>Once loaded, pin <strong>NodiDM Video Downloader</strong> to your Chrome toolbar. Play any video and click the compact <strong>27px Nodi badge</strong> to pick resolution, format, and start 8-segment downloading.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Edge Panel -->
+      <div role="tabpanel" id="panel-edge" aria-labelledby="tab-edge" hidden="until-found">
+        <div class="panel-inner">
+          <div class="grid-2">
+            <div class="card">
+              <h2>Option A · Load Bundled Extension (Instant Offline)</h2>
+              <ol class="steps">
+                <li>Copy and paste Edge's extension manager address into a new tab:</li>
+              </ol>
+              <div class="code-row">
+                <code class="code-val" id="url-edge-ext">edge://extensions</code>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="url-edge-ext">Copy URL</button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+              <ol class="steps" start="2">
+                <li>Turn on <strong>Developer mode</strong> in the left sidebar.</li>
+                <li>Click <strong>Load unpacked</strong> and select this installed folder:</li>
+              </ol>
+              <div class="code-row">
+                <code class="code-val" id="path-edge">{{INSTALL_DIR}}\Extensions\Edge</code>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="path-edge">Copy Path</button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Option B · Edge Add-ons &amp; Official Package</h2>
+              <p>Download the standalone Edge MV3 package or check the Microsoft Edge Add-ons release link:</p>
+              <div class="cta-row">
+                <a class="cta-btn" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.41/NodiDM-Edge-0.41.zip">
+                  Download Edge ZIP (0.41)
+                </a>
+                <a class="cta-btn secondary" href="https://github.com/bdtechinfo/Nodi-Browser/releases/tag/edge-v0.41">
+                  Release &amp; Store Status
+                </a>
+              </div>
+              <p>Keep NodiDM running in your Windows system tray—Edge connects automatically over loopback <code>127.0.0.1:17891</code> without extra configuration.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Firefox Panel -->
+      <div role="tabpanel" id="panel-firefox" aria-labelledby="tab-firefox" hidden="until-found">
+        <div class="panel-inner">
+          <div class="grid-2">
+            <div class="card">
+              <h2>Option A · Install Bundled Mozilla-Signed XPI</h2>
+              <p>NodiDM 0.41 includes the official <strong>Mozilla-approved &amp; signed XPI</strong> permanently installable in regular Firefox releases (no temporary debugging mode needed):</p>
+              <div class="cta-row">
+                <a class="cta-btn" id="local-xpi-link" href="Extensions/Firefox/NodiDM-Firefox.xpi">
+                  Install Bundled Firefox XPI
+                </a>
+              </div>
+              <ol class="steps">
+                <li>Or open <code>about:addons</code>, click the gear icon → <strong>Install Add-on From File…</strong>, and choose:</li>
+              </ol>
+              <div class="code-row">
+                <code class="code-val" id="path-firefox">{{INSTALL_DIR}}\Extensions\Firefox\NodiDM-Firefox.xpi</code>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="path-firefox">Copy Path</button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Option B · Download Signed XPI from GitHub / AMO</h2>
+              <p>Works on Firefox Desktop (connects to NodiDM Windows) and supported Firefox Android builds (hands off to Nodi Browser APK via <code>nodidm://</code>):</p>
+              <div class="cta-row">
+                <a class="cta-btn" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.41/NodiDM-Firefox-0.41-signed.xpi">
+                  Download Signed XPI (0.41)
+                </a>
+                <a class="cta-btn secondary" href="https://github.com/bdtechinfo/Nodi-Browser/releases/tag/firefox-v0.41">
+                  Firefox Release Notes
+                </a>
+              </div>
+              <div class="code-row">
+                <code class="code-val" id="url-fx-addons">about:addons</code>
+                <span class="copy">
+                  <button type="button" class="copy-button" command="--copy" commandfor="url-fx-addons">Copy URL</button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="downloads-bar" aria-labelledby="all-dl-heading">
+      <h2 id="all-dl-heading">All Nodi 0.41 Official Downloads</h2>
+      <div class="dl-grid">
+        <a class="dl-item" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.41/Nodi-Browser-0.41.apk">
+          <span>Nodi Browser APK<span class="sub">Android 10+ · v0.41 Signed</span></span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </a>
+        <a class="dl-item" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.41/NodiDM-Setup-0.41.exe">
+          <span>NodiDM Setup EXE<span class="sub">Windows Full Offline Installer</span></span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </a>
+        <a class="dl-item" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.41/NodiDM-Firefox-0.41-signed.xpi">
+          <span>Firefox Signed XPI<span class="sub">Mozilla Verified · v0.41</span></span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </a>
+        <a class="dl-item" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.41/NodiDM-Chrome-0.41.zip">
+          <span>Chrome Extension<span class="sub">Manifest V3 ZIP · v0.41</span></span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </a>
+        <a class="dl-item" href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.41/NodiDM-Edge-0.41.zip">
+          <span>Edge Extension<span class="sub">Manifest V3 ZIP · v0.41</span></span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <footer>
+      <span>Nodi Browser &amp; NodiDM v0.41 · Apache License 2.0 · Built by jABER-IT</span>
+      <span>
+        <a href="Privacy.html" id="footer-privacy-link">Privacy Policy &amp; Complete Guide</a> ·
+        <a href="https://github.com/bdtechinfo/Nodi-Browser">GitHub Repository</a> ·
+        <a href="https://github.com/bdtechinfo/Nodi-Browser/issues">Report an Issue</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      // Resolve install directory dynamically if opened from disk or hosted on GitHub Pages
+      let baseDir = "C:\\Program Files\\NodiDM";
+      if (location.protocol === "file:") {
+        let p = decodeURIComponent(location.pathname).replace(/^\/([A-Za-z]:)/, "$1").replace(/\//g, "\\");
+        const idx = p.lastIndexOf("\\");
+        if (idx > 0) baseDir = p.slice(0, idx);
+      }
+      for (const [id, suffix] of [
+        ["path-chrome", "\\Extensions\\Chrome"],
+        ["path-edge", "\\Extensions\\Edge"],
+        ["path-firefox", "\\Extensions\\Firefox\\NodiDM-Firefox.xpi"]
+      ]) {
+        const el = document.getElementById(id);
+        if (el && el.textContent.includes("{{INSTALL_DIR}}")) {
+          el.textContent = baseDir + suffix;
+        }
+      }
+
+      // If hosted on GitHub Pages (docs/index.html), point Privacy link to privacy.html
+      if (location.protocol !== "file:") {
+        for (const id of ["privacy-link", "footer-privacy-link"]) {
+          const a = document.getElementById(id);
+          if (a) a.setAttribute("href", "privacy.html");
+        }
+        const xpi = document.getElementById("local-xpi-link");
+        if (xpi) xpi.setAttribute("href", "https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.41/NodiDM-Firefox-0.41-signed.xpi");
+      }
+
+      // Accessible Tabs (selection follows focus + auto-detect user's current browser)
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = [
+        document.getElementById("panel-chrome"),
+        document.getElementById("panel-edge"),
+        document.getElementById("panel-firefox")
+      ];
+
+      function selectTab(index, moveFocus) {
+        tabs.forEach((tab, i) => {
+          const active = i === index;
+          tab.setAttribute("aria-selected", active ? "true" : "false");
+          tab.tabIndex = active ? 0 : -1;
+          if (active) {
+            panels[i].removeAttribute("hidden");
+            panels[i].tabIndex = 0;
+          } else {
+            panels[i].setAttribute("hidden", "until-found");
+            panels[i].removeAttribute("tabindex");
+          }
+        });
+        if (moveFocus) tabs[index].focus();
+      }
+
+      tabs.forEach((tab, i) => {
+        tab.addEventListener("click", () => selectTab(i, false));
+        tab.addEventListener("keydown", (e) => {
+          let next = -1;
+          if (e.key === "ArrowRight") next = (i + 1) % tabs.length;
+          else if (e.key === "ArrowLeft") next = (i - 1 + tabs.length) % tabs.length;
+          else if (e.key === "Home") next = 0;
+          else if (e.key === "End") next = tabs.length - 1;
+          if (next >= 0) {
+            e.preventDefault();
+            selectTab(next, true);
+          }
+        });
+        panels[i].addEventListener("beforematch", () => selectTab(i, false));
+      });
+
+      const ua = navigator.userAgent || "";
+      if (/Firefox\//i.test(ua)) selectTab(2, false);
+      else if (/Edg\//i.test(ua)) selectTab(1, false);
+      else selectTab(0, false);
+
+      // Copy button with Invoker Commands + file:// fallback + live status announcement
+      const timers = new WeakMap();
+      let lastMessage = "";
+
+      function legacyCopy(text) {
+        const prev = document.activeElement;
+        const field = Object.assign(document.createElement("textarea"), { value: text });
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand("copy");
+        } finally {
+          field.remove();
+          if (prev && prev.focus) prev.focus({ preventScroll: true });
+        }
+      }
+
+      function report(button, ok) {
+        const tip = button.nextElementSibling;
+        clearTimeout(timers.get(button));
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+        let message = ok ? "Copied" : "Copy failed";
+        if (message === lastMessage) message += "\u00A0";
+        lastMessage = message;
+        if (tip) tip.textContent = "";
+        void button.offsetWidth;
+        button.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (tip) requestAnimationFrame(() => { tip.textContent = message; });
+        timers.set(button, setTimeout(() => {
+          button.removeAttribute("data-copied");
+          button.removeAttribute("data-failed");
+          if (tip) tip.textContent = "";
+        }, 2000));
+      }
+
+      async function copyTarget(button, target) {
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          report(button, true);
+        } catch {
+          report(button, legacyCopy(text));
+        }
+      }
+
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (event) => {
+          if (event.command && event.command.startsWith("--copy")) {
+            copyTarget(event.source, event.target);
+          }
+        }, true);
+      } else {
+        document.addEventListener("click", (event) => {
+          if (event.defaultPrevented) return;
+          const btn = event.target.closest('button[command^="--copy"]');
+          if (!btn) return;
+          const target = document.getElementById(btn.getAttribute("commandfor"));
+          if (target) copyTarget(btn, target);
+        });
+      }
+
+      // Two-state color-scheme override toggle (reverts to system when matching OS default)
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const themeBtn = document.getElementById("theme-toggle");
+      if (themeBtn && meta) {
+        themeBtn.addEventListener("click", () => {
+          const sysDark = matchMedia("(prefers-color-scheme: dark)").matches;
+          const stored = (() => { try { return localStorage.getItem("nodi-color-scheme"); } catch { return null; } })();
+          const currentDark = stored ? stored === "dark" : sysDark;
+          const target = currentDark ? "light" : "dark";
+          const matchesSys = (target === "dark") === sysDark;
+          try {
+            if (matchesSys) localStorage.removeItem("nodi-color-scheme");
+            else localStorage.setItem("nodi-color-scheme", target);
+          } catch {}
+          meta.content = matchesSys ? "light dark" : target;
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,16 +1,18 @@
-# NodiDM Windows 0.40
+# NodiDM for Windows · 0.41
 
-Windows .NET Framework 4.8 · PowerShell 7
+Native Windows `.NET Framework 4.8` 8-segment download accelerator and local browser bridge (`127.0.0.1:17891`).
 
-- build/NodiDM.exe চালিয়ে HTTPS ভিডিও ফাইলের লিংক দিন। ফাইল Downloads/NodiDM-এ সেভ হয়।
-- NodiDM চালু রাখুন। Firefox, Chrome ও Edge স্থানীয় 127.0.0.1:17891 ঠিকানায় সংযোগ করে। আলাদা নিবন্ধন লাগে না। [ইনস্টল নির্দেশনা](../Firefox_Extensions/README.md)
-- সরাসরি HTTPS ফাইল, কিউ, বিরতি, শক্তিশালী ETag থাকলে Resume, গতি সীমা, সার্চ, অ্যাকাউন্ট ও About আছে। অন্য উৎসের জন্য আলাদাভাবে যাচাই করা yt-dlp প্রয়োজন হতে পারে। Windows EXE-তে Authenticode সাইনিং বাকি।
+## Installation & Usage
 
-## আপডেট
+- **Full Offline Installer (`NodiDM-Setup-0.41.exe`):** Prompts for Windows UAC permission, installs `NodiDM.exe`, `NodiDM-Host.exe`, `Uninstall-NodiDM.exe`, bundled `bin\ffmpeg.exe` (`9.0.2`) + `bin\yt-dlp.exe`, and pre-extracted Chrome, Edge, and Mozilla-signed Firefox extensions under `<InstallDir>\Extensions\`. On completion, launches `Connect.html` in your default browser with one-click copy paths.
+- **Downloads & Streaming:** Saves files to `Downloads\NodiDM` by category. Supports up to 8 concurrent HTTP Range segments with dynamic work-stealing, 3-tab live progress dialog (*Download status*, *Speed Limiter*, *Options on completion*), pause/resume with validator verification, and automatic video+Opus/AAC audio MP4 muxing.
+- **Browser Connection:** Keep NodiDM running in the system tray. Chrome, Edge, and Firefox extensions connect automatically to `127.0.0.1:17891` using `X-Nodi-Bridge: 1`.
 
-চালুর সময় ও অ্যাপ খোলা থাকলে প্রতি দুই ঘণ্টায় GitHub-এর সর্বশেষ স্থিতিশীল রিলিজ দেখা হয়। Updates চাপলে সঙ্গে সঙ্গে পরীক্ষা হয়। ডাউনলোড শেষ হলে অনুমোদন দিয়ে অ্যাপ ও Firefox হোস্ট একসঙ্গে আপডেট করুন। ZIP ও স্বাক্ষরের SHA-256, প্রকাশনার স্বাক্ষর এবং দুটি EXE-এর সংস্করণ যাচাই হয়। লেখার অনুমতি আছে এমন ফোল্ডারে রাখুন।
+## In-App Updates & Release Packaging
 
-রিলিজ তৈরির সময় মালিকের পিসিতে Sign-Update.ps1 দিয়ে Windows ZIP-এর স্বাক্ষর তৈরি করুন। ব্যক্তিগত কী বর্তমান Windows অ্যাকাউন্টের DPAPI সুরক্ষায় History/NodiDM-Signing-এ থাকে। অন্য পিসিতে প্রকাশের আগে সুরক্ষিতভাবে একই কী স্থানান্তর করতে হবে। স্বাক্ষর ফাইলটি ZIP-এর পাশে GitHub-এ দিন।
+NodiDM checks GitHub Releases (`windows-v*` / `v*`) at startup, every two hours while open, or immediately when clicking **Updates**. Before applying an update, `Updater.cs` verifies both `SHA-256` digests and the `RSA-3072` signature (`NodiDM-Windows-<version>.zip.sig`) against embedded `UpdatePublic.xml`.
 
-
-Run build.ps1 and Package-Release.ps1 with a new NodiDM-Windows-0.40.zip path. Publish the verified ZIP and signature under windows-v0.40. [Tests](../TESTS-0.40.md)
+Maintainer build commands:
+- `./DexTop-File/build.ps1` — Builds `build\NodiDM.exe` and `build\NodiDM-Host.exe`.
+- `./DexTop-File/Build-Setup.ps1` — Verifies FFmpeg Opus-to-MP4 muxing, Mozilla XPI signature, and extension versions, then compiles `build\NodiDM-Setup-0.41.exe`.
+- `./DexTop-File/Package-Release.ps1 -OutputZip Releases\0.41\NodiDM-Windows-0.41.zip` — Packages and signs the in-app update archive using the owner's DPAPI-protected private key.

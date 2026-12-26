@@ -508,6 +508,25 @@ public class BrowserTest {
   }
   return null;
  }
+ @Test public void homeForwardAndClearSelection(){
+  Browser b=Robolectric.buildActivity(Browser.class).setup().get();
+  b.go("https://example.org/test");
+  b.bar.requestFocus();b.bar.selectAll();
+  View clear=byDesc(b.top,"Clear address");
+  assertEquals(View.VISIBLE,clear.getVisibility());
+  b.bar.setSelection(0);assertEquals(View.GONE,clear.getVisibility());
+  b.bar.selectAll();clear.performClick();assertEquals("",b.bar.getText().toString());
+  b.root.requestFocus();b.onBackPressed();
+  assertTrue(b.homeOverlay.contains(b.web));assertFalse(b.isFinishing());
+  byDesc(b.nav,"Forward").performClick();
+  assertEquals(b.frame,b.web.getParent());assertFalse(b.homeOverlay.contains(b.web));
+  b.onBackPressed();b.onBackPressed();assertFalse(b.isFinishing());
+  assertTrue(ShadowDialog.getLatestDialog() instanceof Prompt);
+  Prompt exit=(Prompt)ShadowDialog.getLatestDialog();
+  assertTrue(exit.isShowing());
+  exit.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick();
+  assertFalse(b.isFinishing());
+ }
  @Test public void menusCloseAndPanelsTransitionCleanly(){
   Browser b=Robolectric.buildActivity(Browser.class).setup().get();
   // 1) Tools -> Settings replaces active full panel without stacking
@@ -546,22 +565,11 @@ public class BrowserTest {
   byDesc(notes.getWindow().getDecorView(),"Close").performClick();
   assertFalse(notes.isShowing());
 
-  // 3) Google OAuth callback isolation: normal tabs do NOT intercept firebaseapp handler, CloudAccount sheet response is valid HTML
-  String cleanUa=CloudAccount.cleanOAuthUserAgent("Mozilla/5.0 (Linux; Android 15; SM-S928B; wv) AppleWebKit/537.36 Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36");
-  assertFalse(cleanUa.contains("; wv"));
-  assertFalse(cleanUa.contains("Version/4.0"));
-  FilteredClient fc=new FilteredClient(true);
-  android.webkit.WebResourceResponse normalTabResp=fc.shouldInterceptRequest(b.web,new android.webkit.WebResourceRequest(){
-   public android.net.Uri getUrl(){return android.net.Uri.parse("https://nodi-browser.firebaseapp.com/__/auth/handler");}
-   public boolean isForMainFrame(){return true;}
-   public boolean isRedirect(){return false;}
-   public boolean hasGesture(){return false;}
-   public String getMethod(){return "GET";}
-   public java.util.Map<String,String> getRequestHeaders(){return java.util.Collections.emptyMap();}
-  });
-  assertNull(normalTabResp);
-  android.webkit.WebResourceResponse authSheetResp=CloudAccount.callbackResponse();
-  assertNotNull(authSheetResp);
-  assertEquals("text/html",authSheetResp.getMimeType());
+  assertEquals("client",CloudAccount.googleOptions("client").getString(CloudAccount.GOOGLE+"siwg.BUNDLE_KEY_SERVER_CLIENT_ID"));
+  try{
+   org.json.JSONObject request=CloudAccount.googleRequest("a+b&c");
+   assertEquals("id_token=a%2Bb%26c&providerId=google.com",request.getString("postBody"));
+   assertFalse(request.has("sessionId"));
+  }catch(org.json.JSONException e){throw new AssertionError(e);}
  }
 }

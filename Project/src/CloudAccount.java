@@ -6,7 +6,8 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.text.InputType;
 import android.view.*;
-import android.webkit.*;
+import android.credentials.*;
+import android.os.*;
 import android.widget.*;
 import org.json.*;
 import java.io.*;
@@ -22,11 +23,9 @@ final class CloudAccount {
  static final String DB="https://nodi-browser-default-rtdb.asia-southeast1.firebasedatabase.app/backups/";
  static final String AUTH="https://identitytoolkit.googleapis.com/v1/accounts:";
  static final String TOKEN="https://securetoken.googleapis.com/v1/token";
- static final String GOOGLE_CALLBACK="https://nodi-browser.firebaseapp.com/__/auth/handler";
- static final String GOOGLE_CALLBACK_ALT="https://nodi-browser.web.app/__/auth/handler";
  static final int MAX_BACKUP_CHARS=1900000;
  static final ExecutorService worker=Executors.newSingleThreadExecutor();
- static WeakReference<Runnable> pendingCallback;
+
 
  static SharedPreferences store(Context c){return c.getSharedPreferences("cloud_account",0);}
  static boolean signedIn(Context c){
@@ -62,7 +61,7 @@ final class CloudAccount {
   Button googleBtn=b.btn(UiText.local(b,register?"Sign up with Google":"Continue with Google"),()->{});
   googleBtn.setBackground(b.control(0xff394944,13));
   googleBtn.setTextColor(b.blue);
-  b.line(form,googleBtn);
+  if(Build.VERSION.SDK_INT>=34)b.line(form,googleBtn);
   TextView note=b.label("You stay signed in until you tap Sign out. Private browsing tabs are never backed up.",12,b.muted);
   b.line(form,note);
 
@@ -90,172 +89,64 @@ final class CloudAccount {
   googleBtn.setOnClickListener(v->{dialog.dismiss();startGoogleSignIn(b,onChanged);});
  }
 
+ static final String GOOGLE="com.google.android.libraries.identity.googleid.";
+ static final String GOOGLE_TYPE=GOOGLE+"TYPE_GOOGLE_ID_TOKEN_CREDENTIAL";
+ static Bundle googleOptions(String clientId){
+  Bundle data=new Bundle();
+  data.putString(GOOGLE+"siwg.BUNDLE_KEY_SERVER_CLIENT_ID",clientId);
+  data.putString(GOOGLE+"BUNDLE_KEY_GOOGLE_ID_TOKEN_SUBTYPE",GOOGLE+"TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL");
+  data.putBoolean(GOOGLE+"siwg.BUNDLE_KEY_AUTO_SELECT_ENABLED",true);
+  return data;
+ }
+ static JSONObject googleRequest(String token)throws JSONException{
+  return new JSONObject().put("requestUri","https://nodi-browser.firebaseapp.com/")
+   .put("postBody","id_token="+Uri.encode(token)+"&providerId=google.com")
+   .put("returnSecureToken",true);
+ }
  static void startGoogleSignIn(Browser b,Runnable onChanged){
-  pendingCallback=onChanged==null?null:new WeakReference<>(onChanged);
-  b.toast("Opening Google Sign-In…");
-  final Context app=b.getApplicationContext();
-  final WeakReference<Browser> ref=new WeakReference<>(b);
-  worker.execute(()->{
-   try{
-    JSONObject body=new JSONObject()
-     .put("providerId","google.com")
-     .put("continueUri",GOOGLE_CALLBACK);
-    JSONObject res=postJson(AUTH+"createAuthUri?key="+Uri.encode(apiKey(app)),body.toString());
-    String authUri=res.getString("authUri");
-    String sessionId=res.getString("sessionId");
-    store(app).edit().putString("googleSession",sessionId).apply();
-    Browser ui=ref.get();
-    if(ui==null)return;
-    ui.runOnUiThread(()->{
-     if(ui.isDestroyed()||ui.isFinishing())return;
-     openGoogleSheet(ui,authUri,onChanged);
-    });
-   }catch(Exception e){
-    String msg=friendlyError(e.getMessage());
-    Browser ui=ref.get();
-    if(ui!=null)ui.runOnUiThread(()->{if(!ui.isDestroyed())ui.toast(msg);});
-   }
-  });
- }
-
- static String cleanOAuthUserAgent(String ua){
-  if(ua==null||ua.isEmpty())return "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
-  return ua.replace("; wv","").replace(" wv)"," )").replace(" )",")").replaceFirst("Version/\\d+\\.\\d+\\s+","");
- }
-
- static WebResourceResponse callbackResponse(){
-  String html="<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>"
-   +"<body style=\"background:#202226;color:#a1e3cf;font:500 15px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0\">"
-   +"Completing Google sign-in…<script>window.prompt('nodi:google-auth',window.location.href);</script></body></html>";
+  if(Build.VERSION.SDK_INT<34||b.googleRequest!=null)return;
+  int resource=b.getResources().getIdentifier("google_web_client_id","string",b.getPackageName());
+  CredentialManager manager=b.getSystemService(CredentialManager.class);
+  if(resource==0||manager==null){b.toast("Google sign-in unavailable. Use email instead.");return;}
+  Bundle data=googleOptions(b.getString(resource));
+  CredentialOption option=new CredentialOption.Builder(GOOGLE_TYPE,data,new Bundle(data)).build();
+  GetCredentialRequest request=new GetCredentialRequest.Builder(new Bundle()).addCredentialOption(option).build();
+  CancellationSignal signal=new CancellationSignal();
+  b.googleRequest=signal;
   try{
-   return new WebResourceResponse("text/html","UTF-8",200,"OK",
-    Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(html.getBytes("UTF-8")));
-  }catch(UnsupportedEncodingException e){throw new IllegalStateException(e);}
- }
-
- static void openGoogleSheet(Browser b,String authUri,Runnable onChanged){
-  Dialog dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
-  LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
-  LinearLayout head=b.box(true);head.setPadding(b.dp(6),b.dp(4),b.dp(12),b.dp(4));
-  head.addView(b.glyph("close",UiText.local(b,"Cancel"),dialog::dismiss));
-  TextView title=b.label(UiText.local(b,"Continue with Google"),19,b.ink);
-  title.setTypeface(Typeface.create("sans-serif-medium",0));
-  b.cell(head,title);root.addView(head);
-
-  ProgressBar bar=new ProgressBar(b,null,android.R.attr.progressBarStyleHorizontal);
-  bar.setProgressTintList(ColorStateList.valueOf(b.blue));
-  root.addView(bar,-1,b.dp(2));
-
-  WebView authWeb=new WebView(b);
-  authWeb.setBackgroundColor(b.base);
-  WebSettings s=authWeb.getSettings();
-  s.setJavaScriptEnabled(true);
-  s.setDomStorageEnabled(true);
-  s.setAllowFileAccess(false);
-  s.setAllowContentAccess(false);
-  s.setUserAgentString(cleanOAuthUserAgent(s.getUserAgentString()));
-  android.webkit.CookieManager.getInstance().setAcceptCookie(true);
-  android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(authWeb,true);
-
-  final boolean[] completed={false};
-  authWeb.setWebViewClient(new FilteredClient(false){
-   public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest req){
-    if(req.isForMainFrame()&&isGoogleCallback(req.getUrl().toString()))
-     return callbackResponse();
-    return super.shouldInterceptRequest(v,req);
-   }
-   public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
-    String next=r.getUrl().toString();
-    if(isGoogleCallback(next)&&hasOAuthPayload(next)){
-     if(completed[0])return true;
-     completed[0]=true;dialog.dismiss();completeGoogleSignIn(b,next,onChanged);return true;
+   manager.getCredential(b,request,signal,b.getMainExecutor(),new OutcomeReceiver<GetCredentialResponse,GetCredentialException>(){
+    public void onResult(GetCredentialResponse result){
+     if(b.googleRequest!=signal||b.isDestroyed()||b.isFinishing())return;
+     b.googleRequest=null;
+     Credential credential=result.getCredential();
+     String token=GOOGLE_TYPE.equals(credential.getType())?credential.getData().getString("idToken"):null;
+     if(token==null||token.isEmpty()){b.toast("Google sign-in unavailable. Use email instead.");return;}
+     completeGoogleSignIn(b,token,onChanged);
     }
-    return !(next.startsWith("https://")||next.startsWith("http://"));
-   }
-  });
-  authWeb.setWebChromeClient(new WebChromeClient(){
-   public void onProgressChanged(WebView v,int p){
-    bar.setVisibility(p>=100?View.INVISIBLE:View.VISIBLE);
-    bar.setProgress(p);
-   }
-   public boolean onJsPrompt(WebView v,String url,String message,String defaultValue,JsPromptResult result){
-    if(!"nodi:google-auth".equals(message))return false;
-    result.cancel();
-    if(completed[0]||!isGoogleCallback(url)||!isGoogleCallback(defaultValue))return true;
-    completed[0]=true;
-    v.post(()->{
-     if(dialog.isShowing())dialog.dismiss();
-     completeGoogleSignIn(b,defaultValue,onChanged);
-    });
-    return true;
-   }
-  });
-
-  root.addView(authWeb,new LinearLayout.LayoutParams(-1,0,1));
-  dialog.setContentView(root);
-  dialog.setOnKeyListener((d,keyCode,event)->{
-   if(keyCode==KeyEvent.KEYCODE_BACK&&event.getAction()==KeyEvent.ACTION_UP&&authWeb.canGoBack()){
-    authWeb.goBack();return true;
-   }
-   return false;
-  });
-  dialog.setOnDismissListener(d->{
-   b.unregisterDialog(dialog);
-   if(!completed[0]){
-    pendingCallback=null;
-    store(b).edit().remove("googleSession").apply();
-   }
-   try{
-    authWeb.stopLoading();
-    authWeb.onPause();
-    root.removeView(authWeb);
-    authWeb.destroy();
-   }catch(Exception ignored){}
-  });
-  Window w=dialog.getWindow();
-  w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
-  w.setWindowAnimations(b.motion()?b.getResources().getIdentifier("Slide","style",b.getPackageName()):0);
-  b.registerDialog(dialog);
-  dialog.show();w.setLayout(-1,-1);
-  authWeb.loadUrl(authUri);
- }
-
- static boolean isGoogleCallback(String url){
-  return url!=null&&(url.startsWith(GOOGLE_CALLBACK)||url.startsWith(GOOGLE_CALLBACK_ALT));
- }
-
- static boolean hasOAuthPayload(String url){
-  return url!=null&&(url.contains("id_token=")||url.contains("code=")||url.contains("access_token=")||url.contains("error="));
- }
-
- static void completeGoogleSignIn(Browser b,String callbackUrl){
-  Runnable cb=pendingCallback==null?null:pendingCallback.get();
-  completeGoogleSignIn(b,callbackUrl,cb);
- }
-
- static void completeGoogleSignIn(Browser b,String callbackUrl,Runnable onChanged){
-  if(!hasOAuthPayload(callbackUrl)){
-   b.toast("Google sign-in state was empty. Tap Continue with Google again.");
-   return;
+    public void onError(GetCredentialException error){
+     if(b.googleRequest!=signal)return;
+     b.googleRequest=null;
+     if(!b.isDestroyed()&&!b.isFinishing()&&!GetCredentialException.TYPE_USER_CANCELED.equals(error.getType()))
+      b.toast("Google sign-in unavailable. Use email instead.");
+    }
+   });
+  }catch(RuntimeException error){
+   b.googleRequest=null;
+   b.toast("Google sign-in unavailable. Use email instead.");
   }
-  String sessionId=store(b).getString("googleSession","");
-  if(sessionId.isEmpty()){b.toast("Google sign-in session expired. Try again.");return;}
+ }
+ static void completeGoogleSignIn(Browser b,String token,Runnable onChanged){
   b.toast("Completing Google sign-in…");
   final Context app=b.getApplicationContext();
   final WeakReference<Browser> ref=new WeakReference<>(b);
   final WeakReference<Runnable> cbRef=onChanged==null?null:new WeakReference<>(onChanged);
   worker.execute(()->{
    try{
-    JSONObject body=new JSONObject()
-     .put("requestUri",callbackUrl)
-     .put("sessionId",sessionId)
-     .put("returnSecureToken",true)
-     .put("returnIdpCredential",true);
+    JSONObject body=googleRequest(token);
     JSONObject res=postJson(AUTH+"signInWithIdp?key="+Uri.encode(apiKey(app)),body.toString());
     saveSession(app,res.getString("localId"),res.optString("email","Google account"),
      res.getString("idToken"),res.getString("refreshToken"),res.optLong("expiresIn",3600));
-    store(app).edit().remove("googleSession").apply();
-    pendingCallback=null;
+
     Browser ui=ref.get();
     Runnable cb=cbRef==null?null:cbRef.get();
     if(ui!=null)ui.runOnUiThread(()->{

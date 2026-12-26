@@ -7,7 +7,7 @@ var browser = chrome;
   if (browser.extension?.inIncognitoContext || globalThis.__nodidm025) return;
   globalThis.__nodidm025 = true;
   for(const old of document.querySelectorAll('html > div[data-nodidm-overlay], [data-nodidm-overlay]')){
-    if(old.dataset.nodidmOverlay!=='0.40')old.remove();
+    if(old.dataset.nodidmOverlay!=='0.41')old.remove();
   }
   const direct = /^video\//.test(document.contentType);
   const MAJOR_RE = /^https?:\/\/(www\.|m\.|web\.|player\.|mobile\.|clips\.)?(facebook\.com|fb\.watch|tiktok\.com|vimeo\.com|dailymotion\.com|twitch\.tv|twitter\.com|x\.com)\//i;
@@ -28,7 +28,7 @@ var browser = chrome;
   let environment;
 
   const host = document.createElement('div');
-  host.dataset.nodidmOverlay='0.40';
+  host.dataset.nodidmOverlay='0.41';
   host.style.cssText='all:initial;position:fixed!important;z-index:2147483646!important;pointer-events:none!important;display:block!important;width:max-content!important;height:auto!important;margin:0!important;padding:0!important;inset:auto!important';
   const root = host.attachShadow({mode:'closed'});
   const element=(tag,parent,label='')=>{const n=document.createElement(tag);n.textContent=label;parent.append(n);return n};
@@ -40,7 +40,7 @@ var browser = chrome;
     button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #ffbf42;outline-offset:-3px}
     button:active,a:active{opacity:.76}
     #badge{padding:0;position:relative;width:44px;height:44px;background:transparent}
-    #badge img{width:38px;height:38px;border-radius:12px;border:1.5px solid rgba(161,227,207,.82);box-shadow:0 3px 10px #0008;display:block;background:#343A3F}
+    #badge svg{width:27px;height:27px;border-radius:9px;border:1.5px solid rgba(161,227,207,.82);box-shadow:0 3px 10px #0008;display:block;background:#343A3F}
     aside{width:min(296px,94vw);max-height:min(82vh,420px);overflow:auto;overscroll-behavior:contain;background:#fff;border-radius:16px;box-shadow:0 4px 22px #0005;padding:0 10px 8px}
     header,footer{display:flex;align-items:center;justify-content:space-between;gap:5px}
     header strong{font-size:15px;font-weight:750;padding-left:4px}
@@ -63,9 +63,17 @@ var browser = chrome;
   const badge=element('button',box);
   badge.id='badge';badge.setAttribute('aria-label','NodiDM download options');
   badge.setAttribute('aria-expanded','false');
-  const bimg=element('img',badge);
-  bimg.alt='';bimg.setAttribute('aria-hidden','true');
-  if(typeof browser?.runtime?.getURL==='function')bimg.src=browser.runtime.getURL('icon48.png');
+  // Standalone video documents can block extension image URLs.
+  const ns='http://www.w3.org/2000/svg';
+  const icon=document.createElementNS(ns,'svg');
+  icon.setAttribute('viewBox','12 12 84 84');
+  icon.setAttribute('aria-hidden','true');
+  const wave=document.createElementNS(ns,'path');
+  wave.setAttribute('d','M50 29 H58 V54 L68 44 L74 50 L54 70 L34 50 L40 44 L50 54 Z M31 74 H77 V81 H31 Z');
+  wave.setAttribute('fill','#A1E3CF');
+  icon.append(wave);
+  badge.append(icon);
+  if(direct)host.style.setProperty('pointer-events','auto','important');
   const detail=element('aside',box);detail.hidden=true;
   const row=element('header',detail);
   element('strong',row,'NodiDM');
@@ -101,7 +109,10 @@ var browser = chrome;
     const id=parseYtId(location.href);
     if(!id)return null;
     const watchUrl='https://www.youtube.com/watch?v='+id;
-    return {id,watchUrl,error:'Choose an authorized direct media file. Watch pages are not downloadable files.'};
+    if(document.querySelector('#movie_player.ad-showing'))return null;
+    if(isAndroid)return null;
+    return {id,watchUrl,title:document.title||'Video',fallback:true,
+      items:[{quality:'Best available',format:'MP4',pcFormat:'bestvideo+bestaudio/best',trackParam:false}]};
 
   }
 
@@ -187,9 +198,9 @@ var browser = chrome;
     return null;
   }
 
-  function durationText(){
-    if(!Number.isFinite(active?.duration)||active.duration<=0)return '';
-    const seconds=Math.round(active.duration);
+  function durationText(value=active?.duration){
+    if(!Number.isFinite(value)||value<=0)return '';
+    const seconds=Math.round(value);
     const time=[Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
     return seconds>=3600?Math.floor(seconds/3600)+':'+time:time;
   }
@@ -198,9 +209,9 @@ var browser = chrome;
     return urls.map(url=>{
       const source=sources.find(s=>s.src===url);
       const label=[source?.dataset.quality,source?.getAttribute('label'),source?.getAttribute('res'),new URL(url).pathname].join(' ');
-      const height=url===active?.currentSrc&&active.videoHeight||Number(label.match(/(?:^|[^\d])(\d{3,4})p(?:\b|_)/i)?.[1])||Number(source?.dataset.height)||0;
-      const format=hints.get(url)?.format||new URL(url).pathname.split('.').pop().toUpperCase();
-      return {url,format,quality:height?height+'p':mediaTitle(url),bytes:hints.get(url)?.bytes||0,trackParam:false};
+      const height=url===active?.currentSrc&&active.videoHeight||Number(label.match(/(?:^|[^\d])(\d{3,4})p(?:\b|_)/i)?.[1])||Number(source?.dataset.height)||Number(label.match(/\d{3,5}x(\d{2,4})/i)?.[1])||0;
+      const format=hints.get(url)?.format||new URL(url).pathname.match(/\.([a-z0-9]{2,5})$/i)?.[1].toUpperCase()||'Media';
+      return {url,format,duration:source||url===active?.currentSrc?active?.duration:0,quality:height?height+'p':mediaTitle(url),bytes:hints.get(url)?.bytes||0,trackParam:false};
     });
   }
   function renderQualityRows(targetUrl,title,items){
@@ -217,11 +228,11 @@ var browser = chrome;
       element('span',rowLink,(isAud?'🎵 ':'🎬 ')+item.quality);
       const meta=element('em',rowLink);
       const updateMeta=bytes=>{
-        meta.textContent=[item.format,(bytes&&item.format.startsWith('HLS')?'≈ ':'')+fmtSize(bytes),durationText()].filter(Boolean).join(' · ');
+        meta.textContent=[item.format,(bytes&&(item.estimated||item.format.startsWith('HLS'))?'≈ ':'')+fmtSize(bytes),durationText(item.duration)].filter(Boolean).join(' · ');
         if(rowLink.isConnected)position();
       };
       updateMeta(item.bytes);
-      if(!item.bytes&&!item.format.startsWith('HLS')&&!isAndroid){
+      if(item.url&&!item.bytes&&!item.format.startsWith('HLS')&&!isAndroid){
         browser.runtime.sendMessage({kind:'nodidm-pc-probe',url:rowUrl,pageUrl:location.href,referer:location.href}).then(result=>{
           if(!rowLink.isConnected||detail.hidden)return;
           if(result?.offline)message.textContent='Open NodiDM on your computer.';
@@ -232,10 +243,10 @@ var browser = chrome;
       }
       bindAction(rowLink,rowUrl,{
         url:rowUrl,
-        filename:safeFile(title,isAud?'m4a':'mp4'),
+        filename:safeFile(item.url?mediaTitle(rowUrl):title,isAud?'m4a':item.format.split(' ')[0]),
         formatId:item.pcFormat||'',
         totalBytes:item.bytes||0,
-        sizeEstimated:true
+        sizeEstimated:!!item.estimated||item.format.startsWith('HLS')
       });
       qlist.append(rowLink);
     }
@@ -256,7 +267,7 @@ var browser = chrome;
             pcFormat:String(f.id||''),
             quality:String(f.quality||f.label||(f.height?f.height+'p':'Best')),
             format:String(f.ext||(f.isAudio?'M4A':'MP4')).toUpperCase(),
-            bytes:Number(f.size)||0,
+            bytes:Number(f.size)||0,estimated:!!f.estimated,duration:Number(r.data.duration)||undefined,
             trackParam:false
           }))
         };
@@ -344,7 +355,7 @@ var browser = chrome;
       const probeTarget=ok?url:location.href;
       const cached=pcProbed.get(probeTarget);
       if(cached?.expires>Date.now()){
-        choices.hidden=true;link.hidden=true;actions.hidden=false;
+        choices.hidden=choices.options.length<2;link.hidden=true;actions.hidden=false;
         info.textContent=cached.title;
         renderQualityRows(probeTarget,cached.title,cached.items);
         message.textContent='Click any quality to download in NodiDM PC.';
@@ -359,7 +370,7 @@ var browser = chrome;
       maybeProbeOnPc(probeTarget).then(probed=>{
         if(!stillOpen())return;
         if(probed){
-          choices.hidden=true;link.hidden=true;actions.hidden=false;
+          choices.hidden=choices.options.length<2;link.hidden=true;actions.hidden=false;
           info.textContent=probed.title;
           renderQualityRows(probeTarget,probed.title,probed.items);
           message.textContent='Click any quality to download in NodiDM PC.';
@@ -373,7 +384,7 @@ var browser = chrome;
       return;
     }
     const urls=Array.from(choices.options,o=>o.value).slice(0,12);
-    if(ok&&urls.length&&urls.every(u=>/\.(mp4|m4v|webm|mkv|mov|avi|3gp|ogv|ogg|flv|mpg|mpeg|mp3|m4a)(?:$|[?#])/i.test(u))){
+    if(ok&&urls.length&&urls.every(u=>/^(mp4|webm|mkv|mov|ogg|m4a|mp3)$/i.test(hints.get(u)?.format)||/\.(mp4|m4v|webm|mkv|mov|avi|3gp|ogv|ogg|flv|mpg|mpeg|mp3|m4a)(?:$|[?#])/i.test(u))){
       choices.hidden=true;
       link.hidden=true;
       actions.hidden=false;
@@ -385,14 +396,14 @@ var browser = chrome;
     const format=hint?.format||(ok?new URL(url).pathname.match(/\.(mp4|webm|mp3|m4a|m3u8|mpd|mkv)$/i)?.[1]?.toUpperCase():'Browser stream')||'Media';
     const height=active?.videoHeight;
     const cleanTitle=mediaTitle(url);
-    info.textContent=[format,height&&(!ok||active.currentSrc===url||active.currentSrc?.startsWith('blob:'))?height+'p':'',fmtSize(hint?.bytes||0)].filter(Boolean).join(' · ');
+    info.textContent=[format,durationText(),height&&(!ok||active.currentSrc===url||active.currentSrc?.startsWith('blob:'))?height+'p':'',fmtSize(hint?.bytes||0)].filter(Boolean).join(' · ');
     actions.hidden=!ok;
     if(ok){
       link.href=isAndroid?('nodidm://download/v1?url='+encodeURIComponent(url)+'&title='+encodeURIComponent(cleanTitle)):'#nodidm-pc';
       const filename=safeFile(cleanTitle,format==='Media'?'mp4':format);
       const showFile=bytes=>{
         if(!stillOpen()||choices.value!==url)return;
-        info.textContent=[filename,format,height&&active.currentSrc===url?height+'p':'',fmtSize(bytes)].filter(Boolean).join(' · ');
+        info.textContent=[filename,format,durationText(),height&&active.currentSrc===url?height+'p':'',fmtSize(bytes)].filter(Boolean).join(' · ');
         info.title=filename;
         bindAction(link,url,{url,filename,formatId:'',totalBytes:bytes,sizeEstimated:false});
         position();
@@ -473,7 +484,7 @@ var browser = chrome;
       const width=Math.min(r.right,innerWidth)-Math.max(0,r.left);
       const height=Math.min(r.bottom,innerHeight)-Math.max(0,r.top);
       const area=width*height;
-      if(width<Math.min(185,innerWidth*.7)||height<96||area<r.width*r.height*.48)continue;
+      if(width<Math.min(128,innerWidth*.6)||height<72||area<r.width*r.height*.35)continue;
       const css=getComputedStyle(v);
       if(css.visibility!=='visible'||+css.opacity===0||v.closest('[hidden],[aria-hidden="true"]'))continue;
       const primary=!!v.closest('#movie_player,.html5-video-player:not(.ytp-inline-preview-ui),[data-main-player],.video-js,.plyr')||direct||!!full;
@@ -510,10 +521,11 @@ var browser = chrome;
       position();return;
     }
     const urls=valid(src)?[src]:[];
-    if(!best.src&&!best.srcObject)for(const s of best.querySelectorAll('source[src]')){
+    if(valid(best.src)&&!urls.includes(best.src))urls.push(best.src);
+    if(!best.srcObject)for(const s of best.querySelectorAll('source[src]')){
       if(valid(s.src)&&!urls.includes(s.src))urls.push(s.src);
     }
-    if(src?.startsWith('blob:')||!urls.length){
+    if(hints.size){
       const others=new Set(Array.from(document.querySelectorAll('video'),v=>v.currentSrc||v.src));
       const detected=[...hints].filter(([url,h])=>!others.has(url)&&valid(url)&&(['HLS','DASH','MP4','WEBM','MKV'].includes(h.format.toUpperCase())||/\.(m3u8|mpd|mp4|webm|mkv)(?:$|\?)/i.test(url)));
       detected.sort((a,b)=>{
@@ -541,7 +553,7 @@ var browser = chrome;
       if(!detail.hidden)select();
     }
     const full=document.fullscreenElement;
-    const parent=full&&full!==best?full:document.documentElement;
+    const parent=full&&full!==best?full:direct&&document.body?document.body:document.documentElement;
     if(host.parentNode!==parent)parent.append(host);
     position();
   }
@@ -638,9 +650,10 @@ var browser = chrome;
       });
       return true;
     }
-    if(m.kind!=='nodidm-media'||!valid(m.url)||m.page.split('#')[0]!==location.href.split('#')[0])return;
+    if(m.kind!=='nodidm-media'||!valid(m.url)||(m.originOnly?m.page!==location.origin:m.page.split('#')[0]!==location.href.split('#')[0]))return;
     if(page!==location.href){cancelAnimationFrame(frame);update()}
     const old=hints.get(m.url);
+    if(old&&!m.bytes)m.bytes=old.bytes;
     if(old&&old.format===m.format&&old.bytes===m.bytes&&old.filename===m.filename)return;
     if(!old&&hints.size>=12)hints.delete(hints.keys().next().value);
     hints.set(m.url,m);revision++;schedule();

@@ -48,7 +48,7 @@ final class ToolsPanel {
   Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
   w.setWindowAnimations(b.panelAnimStyle());
   b.openFullPanel(dialog);
-  dialog.show();w.setLayout(-1,-1);
+
  }
  void section(String name,int tint){color=tint;group=ListUi.section(b,body,name,tint);}
  void page(String icon,String name,Runnable run){action(icon,name,()->b.withPage(run));}

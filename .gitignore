@@ -34,6 +34,7 @@ keystore.properties
 
 google-services*.json
 /Project/res/values/firebase_local.xml
+/Project/res/values/google_sign_in.xml
 
 /DexTop-File/build/
 /Firefox_Extensions/build/

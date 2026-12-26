@@ -1,38 +1,38 @@
-# 0.40 · পপআপ, গতি, ট্যাব ও Google সাইন-ইন
+# Changelog
 
-- Android: পুরোনো ক্যাশে থাকা ইনস্টলার স্বয়ংক্রিয় পরিষ্কার, ইন-অ্যাপ Google সাইন-ইন (`missing initial state` সমাধান), স্মুথ প্যানেল ট্রানজিশন, কমপ্যাক্ট ট্যাব ভিউ ও ব্যাকগ্রাউন্ড WebView/টাইমার বিরতি।
-- Windows: ৩-ট্যাব মিনিমাইজযোগ্য প্রগ্রেস উইন্ডো (`Download status`, `Speed Limiter`, `Options on completion` + `Show details >>` লাইভ সেগমেন্ট তালিকা), ৮-সেগমেন্ট ডাইনামিক ওয়ার্ক-স্টিলিং ইঞ্জিন, ২৫৬ KB বাফার্ড I/O এবং ০% আইডল ট্রে CPU।
-- ব্রাউজার ব্রিজ ও আইকন: Chrome MV3 Private Network Access ও এক্সটেনশনবিহীন CDN URL সমর্থন; APK-এর মূল ঢেউ আইকন সকল এক্সটেনশন (`16–128px`) ও Windows EXE/ট্রেতে সংযুক্ত। [পরীক্ষা](TESTS-0.40.md)
+## 0.41 · Offline Setup Wizard, Signed Firefox XPI, FFmpeg 9.0.2 & Navigation Polish
 
-# 0.38 · পৃথক রিলিজ
+- **Windows NodiDM (`0.41`):**
+  - Added full offline Windows Setup Wizard (`NodiDM-Setup-0.41.exe`) with UAC permission prompt, Apache 2.0 license agreement, component selection, real-time extraction progress, Windows *Installed Apps* uninstaller (`Uninstall-NodiDM.exe`), and bundled Chrome/Edge/Firefox extensions.
+  - Added automatic post-install **Browser Setup Guide (`Connect.html`)** and responsive **Privacy Policy & User Guide (`Privacy.html` / `PRIVACY.md`)** with dynamic light/dark theme support and one-click path copying.
+  - Set default main window size to `920×565` (maximizable), widened and unified the 3-tab download progress popup palette, and eliminated redundant buffer copies to lower CPU usage.
+  - Upgraded bundled muxer to **FFmpeg 9.0.2** (fixing MP4 + Opus audio muxing on HD streams) and added automated Opus mux verification to `Build-Setup.ps1`.
+- **Browser Extensions (`0.41` — Firefox, Chrome & Edge):**
+  - **Mozilla-approved & signed `NodiDM-Firefox-0.41-signed.xpi`** for permanent installation in standard Firefox builds.
+  - Refined on-video download badge from `38px` to `27px`, fixed multi-`<source>` detection when `<video src>` is present, fixed direct `.mp4` tab icon/click handling, and improved resolution, file size, format, and duration metadata collection.
+- **Android Nodi Browser (`0.41`):**
+  - Improved panel close/open transitions, enlarged 2-column tab preview cards, smoothed new-tab animation, added Back-through-history to Home with exit confirmation, Forward button, and URL Clear button.
+  - Switched Android 14+ Google Sign-In to system `CredentialManager` account picker while keeping email/password sign-in across Android 10+.
+  - Passed 51/51 UI simulation tests and live Android 16 Device Hub verification (`nodidm://download/v1` handoff, settings, and 2-column tabs). [Verification](TESTS-0.41.md)
 
-- Android ও Windows নিজস্ব রিলিজ শনাক্ত করে। পুরোনো যৌথ ট্যাগও পড়তে পারে। [পরীক্ষা](docs/history/TESTS-0.38.md)।
-- FastDM-এর ভিডিও পপআপ থেকে Firefox, Chrome ও Edge প্যাকেজ তৈরি। Windows-এ স্থানীয় সংযোগ, Android-এ Nodi Browser লিংক।
-- Android-এ অতিরিক্ত অডিও ও ভিডিও ফরম্যাটের লিংক। Windows-এ নেটিভ হোস্ট নিবন্ধন ছাড়াই সংযোগ।
+## 0.40 · 3-Tab Progress Dialog, 8-Segment Work-Stealing Engine & Compact Tabs
 
-- 0.37 — Windows ও Android যৌথ রিলিজ; স্বাক্ষরিত ZIP ও APK ডাইজেস্ট যাচাই। [পরীক্ষা](docs/history/TESTS-0.37.md)।
+- **Android:** Automatic purge of stale cached update APKs, isolated OAuth flow fix, smooth panel slide transitions, compact 2-column tab switcher, and background WebView/timer pause.
+- **Windows:** Non-modal 3-tab download progress window (*Download status*, *Speed Limiter*, *Options on completion* + per-segment table), 8-segment HTTP 206 dynamic work-stealing engine, 256 KB buffered writes, and 0% idle tray CPU.
+- **Extensions & Branding:** Chrome MV3 Private Network Access headers, extensionless CDN URL detection, and unified mint wave branding (`16–256px`).
 
-# সংস্করণের ইতিহাস
+## 0.38 · Independent Platform Release Channels
 
-- 0.31 — Windows-এ স্বাক্ষর যাচাইসহ সরাসরি আপডেট, EXE ও Firefox হোস্ট একসঙ্গে বদলানো। [পরীক্ষা](docs/history/TESTS-0.31.md)।
-- 0.30 — Android, Firefox ও Windows একসঙ্গে। ডাউনলোড কিউ, সংযোগের বার্তা, কম ব্যাকগ্রাউন্ড কাজ ও একই আইকন। [পরীক্ষা](docs/history/TESTS-0.30.md)।
-- 0.29 — স্থানীয় পরীক্ষায় Firefox থেকে Android ডাউনলোড এবং Windows Native Messaging।
-- 0.28 — দুই কলামে ট্যাব প্রিভিউ, নতুন ট্যাবের অ্যানিমেশন, ডাউনলোডের অবশিষ্ট সময় ও ক্লাউড রিস্টোরের সংশোধন। [পরীক্ষা](docs/history/TESTS-0.28.md)।
-- 0.17 — HLS বাইট রেঞ্জ, ZIP, ডাউনলোড পুনরুদ্ধার, মিডিয়া তথ্য ও URL গোপনীয়তা। [পরীক্ষা](docs/history/TESTS-0.17.md)।
-- 0.16 — UI অডিটের ১৬টি বিষয়ে পরিবর্তন। [ফলাফল](docs/history/TESTS-0.16.md)।
-- 0.15 — একসঙ্গে ডাউনলোড বাছাই ও মুছা, মিডিয়া তালিকা ও ফাইল সেভের পপআপ, একবার ধীর ঢেউ। [পরীক্ষা ও নির্দেশনা](docs/history/TESTS-0.15.md)।
-- 0.14 — পূর্ণ ব্যাকগ্রাউন্ডে মিন্ট ঢেউ, অ্যানিমেটেড স্প্ল্যাশ, অনুমতি নিয়ে ট্যাব ফিরিয়ে আনা ও মেয়াদ নির্বাচন। [পরীক্ষা ও নির্দেশনা](docs/history/TESTS-0.14.md)।
-- 0.13 — ঠিকানা বার ও নেভিগেশন, ট্যাব কাউন্টার, প্রাইভেট হোম ও ভিডিও নিয়ন্ত্রণ। [পরীক্ষা ও নির্দেশনা](docs/history/TESTS-0.13.md)।
-- 0.12 — হোম, মেনু, ট্যাব ও অ্যাপের পপআপে Settings-এর ডিজাইন। সক্রিয় ট্যাব চিহ্নিত করা ও প্রতিটি ট্যাব বন্ধ করার সুবিধা। [পরীক্ষা ও পরিবর্তন](docs/history/TESTS-0.12.md)।
-- 0.11 — Settings-এর তালিকার নকশায় Tools, মিডিয়া, ডাউনলোড, বুকমার্ক, হিস্ট্রি ও অপশন পিকার। [পরীক্ষা ও মেনুর মানচিত্র](docs/history/TESTS-0.11.md)।
-- 0.10 — ধাপে ধাপে MP4 ডাউনলোড, এক্সটেনশনবিহীন HLS, সেভ পুনরায় চেষ্টা, নতুন লিংকে আলাদা কপি ও হিস্ট্রি নিয়ন্ত্রণ। [পরীক্ষা](docs/history/TESTS-0.10.md)।
-- 0.9 — HLS ফরম্যাট বাছাইয়ের বাংলা ও ইংরেজি কার্ড, .ts ও .zip ব্যাখ্যা, সেটিংসে ডিফল্ট নির্বাচন। Android সিমুলেশনে ১৬টি পরীক্ষা।
-- 0.8 — মিডিয়া সাইজ, সময়, রেজোলিউশন, ব্যর্থ লিংকের বিকল্প, বুকমার্ক ফোল্ডার, ভিডিও নিয়ন্ত্রণ ও Android অটোফিল। নির্দেশিকা Releases/0.8-এ।
-- 0.7 — নেভিগেশন ক্যাশ, ইতিহাস পুনরুদ্ধার ও মোশন নিয়ন্ত্রণ। ৩৫ বিভাগের অডিট Releases/0.7-এ।
-- 0.6 — একাধিক মিডিয়া উৎস, নতুন সেটিংস ও সুইচ।
-- 0.5 — প্রাইভেট উইন্ডো ও ব্রাউজার টুলসের নোট Releases/0.5-এ।
-- 0.1–0.4 — সংরক্ষিত APK এবং সোর্স। 0.3 ও 0.4-এর টেস্ট রিপোর্ট আছে। 0.1 ও 0.2-এর আলাদা রিপোর্ট পাওয়া যায়নি।
+- Split Android (`android-v*`) and Windows (`windows-v*`) update channels while maintaining backward compatibility with combined `v*` tags.
+- Introduced Chrome, Edge, and Firefox video overlay packages talking directly to `127.0.0.1:17891` on Windows and `nodidm://download/v1` on Android.
 
-## পরবর্তী রিলিজের জন্য
+## 0.37 · Cryptographically Verified Updates
 
-[বিল্ড ও রিলিজের ধাপ](DEVELOPMENT.md) অনুসরণ করুন।
+- Combined Windows and Android signed update verification (`RSA-3072` `.sig` + `SHA-256` digests on Windows; APK signing certificate & digest checks on Android).
+
+## Earlier Milestones (0.1 – 0.35)
+
+- **0.35:** Multi-segment HTTP Range download engine, categories sidebar, transfer ETA, Remove vs. Delete, and `EngineTest` acceptance suite.
+- **0.30–0.31:** Cross-platform Nodi Browser + Firefox + Windows desktop release with signed self-updater.
+- **0.14–0.28:** Two-column tab previews, cloud backup/restore with Firebase Auth, HLS byte-range & ZIP archiving, URL token privacy filtering, and animated mint wave splash.
+- **0.1–0.13:** Core Android browser, isolated `:private` window, ad/tracker host filter, ZXing QR tools, local notes, and media stream inspector.

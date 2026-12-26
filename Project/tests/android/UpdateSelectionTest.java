@@ -26,6 +26,12 @@ public class UpdateSelectionTest {
   assertEquals("0.38",UpdateJob.parse(candidate,"0.37").version);
   assertTrue(UpdateJob.parse(candidate,"0.37").url.contains("/android-v0.38/"));
  }
+ @Test public void preferAndroidTagForEqualVersion()throws Exception{
+  JSONObject android=release("android-v0.40",true);
+  JSONObject legacy=release("v0.40",true);
+  assertSame(android,UpdateJob.select(new JSONArray().put(legacy).put(android),"0.37",null));
+  assertSame(android,UpdateJob.select(new JSONArray().put(android).put(legacy),"0.37",null));
+ }
  @Test public void choosesApkAcrossPages() throws Exception {
   JSONArray first=new JSONArray().put(release("v0.35",false)).put(release("v0.34",true)).put(release("v0.30",true));
   JSONObject best=UpdateJob.select(first,"0.27",null);

@@ -302,8 +302,6 @@ sealed class SegmentEngine {
         using(var output=new FileStream(d.Partial,FileMode.Open,FileAccess.Write,FileShare.ReadWrite,FlushThreshold,FileOptions.None)){
          output.Seek(segStart,SeekOrigin.Begin);
          var readBuf=new byte[ReadBufSize];
-         var writeBuf=new byte[FlushThreshold];
-         int buffered=0;
          long got=0;
          while(!d.Paused&&!d.Cancelled&&!fallback.Value){
           long liveEnd=Volatile.Read(ref slot.End);
@@ -318,12 +316,7 @@ sealed class SegmentEngine {
           if(clampAllow<=0)break;
           if(n>clampAllow)n=(int)clampAllow;
 
-          if(buffered+n>writeBuf.Length){
-           output.Write(writeBuf,0,buffered);
-           buffered=0;
-          }
-          Buffer.BlockCopy(readBuf,0,writeBuf,buffered,n);
-          buffered+=n;
+          output.Write(readBuf,0,n);
 
           got+=n;
           long slotDone=Interlocked.Add(ref slot.Done,n);
@@ -360,7 +353,6 @@ sealed class SegmentEngine {
            }
           }
          }
-         if(buffered>0)output.Write(writeBuf,0,buffered);
          output.Flush();
         }
         if(d.Paused||d.Cancelled||fallback.Value){
@@ -427,18 +419,11 @@ sealed class SegmentEngine {
    using(var input=resp.GetResponseStream())
    using(var output=new FileStream(d.Partial,FileMode.Create,FileAccess.Write,FileShare.Read,FlushThreshold,FileOptions.None)){
     var readBuf=new byte[ReadBufSize];
-    var writeBuf=new byte[FlushThreshold];
-    int buffered=0;
     while(!d.Paused&&!d.Cancelled){
      int n=input.Read(readBuf,0,readBuf.Length);
      if(n==0)break;
      if(d.Total>=0&&d.Done+n>d.Total)throw new IOException("Unexpected size.");
-     if(buffered+n>writeBuf.Length){
-      output.Write(writeBuf,0,buffered);
-      buffered=0;
-     }
-     Buffer.BlockCopy(readBuf,0,writeBuf,buffered,n);
-     buffered+=n;
+     output.Write(readBuf,0,n);
      d.Done+=n;
      if(d.SpeedLimit>0){
       long rem=(d.Done-prev)*1000/d.SpeedLimit-watch.ElapsedMilliseconds;
@@ -450,7 +435,6 @@ sealed class SegmentEngine {
       prev=d.Done;watch.Restart();
      }
     }
-    if(buffered>0)output.Write(writeBuf,0,buffered);
     output.Flush();
    }
    if(d.Paused||d.Cancelled){if(d.SegStatus!=null)d.SegStatus[0]="Paused";return;}

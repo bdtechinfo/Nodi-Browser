@@ -183,7 +183,7 @@ sealed class BrowserBridge : IDisposable {
   try{
    Shared.CheckAddress(url);
    string extPath=Path.GetExtension(url.AbsolutePath).ToLowerInvariant();
-   bool looksStream=extPath==".m3u8"||extPath==".mpd";
+   bool looksStream=extPath==".m3u8"||extPath==".mpd"||(url.Host=="www.youtube.com"&&url.AbsolutePath=="/watch");
 
    // 1) Try direct byte-0 HTTP probe (follows HTTPS redirects and handles non-.mp4 CDN paths!)
    if(!looksStream){
@@ -192,7 +192,7 @@ sealed class BrowserBridge : IDisposable {
      using(var resp=SegmentEngine.GetFollowingRedirects(url,0,0,null,referer,out finalUri)){
       string ct=(resp.ContentType??"").Split(';')[0].Trim().ToLowerInvariant();
       bool isHtml=ct.StartsWith("text/html")||ct.StartsWith("application/xhtml")||ct.StartsWith("text/plain");
-      if(!isHtml&&(resp.StatusCode==HttpStatusCode.PartialContent||resp.StatusCode==HttpStatusCode.OK)){
+      if(!isHtml&&ct.IndexOf("mpegurl")<0&&ct!="application/dash+xml"&&(resp.StatusCode==HttpStatusCode.PartialContent||resp.StatusCode==HttpStatusCode.OK)){
        long bytes=0;
        if(resp.StatusCode==HttpStatusCode.PartialContent){
         var m=RangeTotalRe.Match(resp.Headers["Content-Range"]??"");
@@ -237,7 +237,7 @@ sealed class BrowserBridge : IDisposable {
 
  static object ProbeWithYtDlp(string ytdlp,Uri url,string referer){
   try{
-   var args=new StringBuilder("-J --no-playlist --no-warnings ");
+   var args=new StringBuilder("--ignore-config -J --no-playlist --no-warnings ");
    if(!String.IsNullOrEmpty(referer))args.Append("--referer \"").Append(referer.Replace("\"","").TrimEnd('\\')).Append("\" ");
    args.Append("-- \"").Append(url.AbsoluteUri).Append("\"");
    var psi=new ProcessStartInfo(ytdlp,args.ToString()){
@@ -260,27 +260,34 @@ sealed class BrowserBridge : IDisposable {
     string title=root.ContainsKey("title")?Convert.ToString(root["title"]):"Video";
     var list=new List<object>();
     var seen=new HashSet<int>();
+    bool canMerge=Download.FindTool("ffmpeg.exe")!=null;
+    object duration=root.ContainsKey("duration")?root["duration"]:null;
     var rawFormats=root.ContainsKey("formats")?(root["formats"] as System.Collections.ArrayList):null;
     if(rawFormats!=null){
-     for(int i=rawFormats.Count-1;i>=0&&list.Count<6;i--){
+     for(int i=rawFormats.Count-1;i>=0&&list.Count<12;i--){
       var f=rawFormats[i] as Dictionary<string,object>;
-      if(f==null)continue;
+      if(f==null||(f.ContainsKey("has_drm")&&Convert.ToString(f["has_drm"])=="True"))continue;
       string vcodec=f.ContainsKey("vcodec")?Convert.ToString(f["vcodec"]):"";
-      if(vcodec=="none")continue;
+      if(String.IsNullOrEmpty(vcodec)||vcodec=="none")continue;
+      bool needsAudio=f.ContainsKey("acodec")&&Convert.ToString(f["acodec"])=="none";
+      if(needsAudio&&!canMerge)continue;
       int h=0;
       if(f.ContainsKey("height")&&f["height"]!=null)int.TryParse(Convert.ToString(f["height"]),out h);
       if(h<=0||seen.Contains(h))continue;
+      string track=f.ContainsKey("format_id")?Convert.ToString(f["format_id"]):"";
+      if(!Regex.IsMatch(track,@"^[A-Za-z0-9_.-]{1,64}$"))continue;
       seen.Add(h);
       long sz=0;
       if(f.ContainsKey("filesize")&&f["filesize"]!=null)long.TryParse(Convert.ToString(f["filesize"]),out sz);
       else if(f.ContainsKey("filesize_approx")&&f["filesize_approx"]!=null)long.TryParse(Convert.ToString(f["filesize_approx"]),out sz);
-      string fid=f.ContainsKey("format_id")?Convert.ToString(f["format_id"]):"";
+
       string ext=f.ContainsKey("ext")?Convert.ToString(f["ext"]):"mp4";
-      list.Add(new {id=h>0?("bestvideo[height<="+h+"]+bestaudio/best[height<="+h+"]"):fid,quality=h+"p",ext=ext,size=sz});
+      list.Add(new {id=needsAudio?track+"+bestaudio/best[height<="+h+"]":track,
+       quality=h+"p",ext=needsAudio?"mp4":ext,size=sz,estimated=needsAudio||!f.ContainsKey("filesize")||f["filesize"]==null});
      }
     }
-    if(list.Count==0)list.Add(new {id="",quality="Best MP4",ext="mp4",size=0L});
-    return new {title=title,formats=list.ToArray()};
+    if(list.Count==0)return null;
+    return new {title=title,duration=duration,formats=list.ToArray()};
    }
   }catch{return null;}
  }

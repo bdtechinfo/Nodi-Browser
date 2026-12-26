@@ -211,7 +211,7 @@ class Download {
   SegStatus=new[]{"Streaming via media engine..."};
   string dir=Path.GetDirectoryName(FileName);
   string ffmpeg=FindTool("ffmpeg.exe");
-  var args=new StringBuilder("--newline --no-playlist --concurrent-fragments 8 --buffer-size 64K --merge-output-format mp4 --print \"after_move:__NODI_DEST__:%(filepath)s\" ");
+  var args=new StringBuilder("--ignore-config --newline --progress --no-playlist --concurrent-fragments 4 --buffer-size 64K --merge-output-format mp4 --print \"after_move:__NODI_DEST__:%(filepath)s\" ");
   if(ffmpeg!=null)args.Append("--ffmpeg-location \"").Append(Path.GetDirectoryName(ffmpeg).TrimEnd('\\')).Append("\" ");
   if(!String.IsNullOrEmpty(Referer))args.Append("--referer \"").Append(Referer.Replace("\"","").TrimEnd('\\')).Append("\" ");
   if(!String.IsNullOrEmpty(FormatId)&&FormatId!="direct"&&SafeFormatRe.IsMatch(FormatId))
@@ -718,7 +718,7 @@ sealed class DownloadProgressForm : Form {
  bool completionHandled;
 
  static readonly Color BaseBg=Color.FromArgb(32,34,38);
- static readonly Color CardBg=Color.FromArgb(40,43,49);
+ static readonly Color CardBg=BaseBg;
  static readonly Color TabActiveBg=Color.FromArgb(57,73,68);
  static readonly Color TabIdleBg=Color.FromArgb(36,39,45);
  static readonly Color BorderCol=Color.FromArgb(62,67,78);
@@ -744,13 +744,13 @@ sealed class DownloadProgressForm : Form {
   ForeColor=TextPrimary;
   Font=new Font("Segoe UI",9f);
   Icon=winIcon;
-  ClientSize=new Size(564,CollapsedClientH);
+  ClientSize=new Size(624,CollapsedClientH);
   KeyPreview=true;
 
   // Top 3-tab strip matching screenshot ("Download status" | "Speed Limiter" | "Options on completion")
   string[] titles={"Download status","Speed Limiter","Options on completion"};
   int tx=14;
-  int[] tw={132,114,166};
+  int[] tw={190,172,230};
   for(int i=0;i<3;i++){
    int idx=i;
    var b=new Button{
@@ -766,15 +766,15 @@ sealed class DownloadProgressForm : Form {
   }
 
   // Bordered tab container box
-  var card=new Panel{Location=new Point(14,38),Size=new Size(536,184),BackColor=CardBg};
+  var card=new Panel{Location=new Point(14,38),Size=new Size(596,184),BackColor=CardBg};
   card.Paint+=(s,e)=>{
    using(var p=new Pen(BorderCol))e.Graphics.DrawRectangle(p,0,0,card.Width-1,card.Height-1);
   };
   Controls.Add(card);
 
   // --- TAB 0: Download status ---
-  var p0=new Panel{Location=new Point(2,2),Size=new Size(532,180),BackColor=CardBg};
-  urlVal.Location=new Point(12,8);urlVal.Size=new Size(508,19);urlVal.ForeColor=Mint;urlVal.AutoEllipsis=true;urlVal.Text=d.Url.AbsoluteUri;
+  var p0=new Panel{Location=new Point(2,2),Size=new Size(592,180),BackColor=CardBg};
+  urlVal.Location=new Point(12,8);urlVal.Size=new Size(568,19);urlVal.ForeColor=Mint;urlVal.AutoEllipsis=true;urlVal.Text=d.Url.AbsoluteUri;
   var tip=new ToolTip();tip.SetToolTip(urlVal,d.Url.AbsoluteUri);
   p0.Controls.Add(urlVal);
 
@@ -793,7 +793,7 @@ sealed class DownloadProgressForm : Form {
   tabPages[0]=p0;card.Controls.Add(p0);
 
   // --- TAB 1: Speed Limiter ---
-  var p1=new Panel{Location=new Point(2,2),Size=new Size(532,180),BackColor=CardBg,Visible=false};
+  var p1=new Panel{Location=new Point(2,2),Size=new Size(592,180),BackColor=CardBg,Visible=false};
   limitChk=new CheckBox{
    Text="Use speed limiter for this download",Checked=d.SpeedLimit>0,
    Location=new Point(16,18),AutoSize=true,ForeColor=TextPrimary
@@ -818,7 +818,7 @@ sealed class DownloadProgressForm : Form {
   tabPages[1]=p1;card.Controls.Add(p1);
 
   // --- TAB 2: Options on completion ---
-  var p2=new Panel{Location=new Point(2,2),Size=new Size(532,180),BackColor=CardBg,Visible=false};
+  var p2=new Panel{Location=new Point(2,2),Size=new Size(592,180),BackColor=CardBg,Visible=false};
   autoCloseChk=new CheckBox{
    Text="Close this progress window automatically when download completes",
    Checked=d.ClosePopupOnComplete,Location=new Point(16,20),AutoSize=true,ForeColor=TextPrimary
@@ -843,7 +843,7 @@ sealed class DownloadProgressForm : Form {
 
   // Full-width green/mint progress bar (matching screenshot)
   mainBar.Location=new Point(14,230);
-  mainBar.Size=new Size(536,18);
+  mainBar.Size=new Size(596,18);
   mainBar.BackColor=Color.FromArgb(220,224,230);
   mainBar.Paint+=(s,e)=>{
    e.Graphics.SmoothingMode=SmoothingMode.None;
@@ -860,13 +860,13 @@ sealed class DownloadProgressForm : Form {
 
   // Bottom buttons: "Show details >>" on left; "Pause/Start" and "Cancel" on right
   detailsBtn=new SoftButton("Show details >>",false,ToggleDetails){Location=new Point(14,256),Size=new Size(134,30)};
-  toggleBtn=new SoftButton("Pause",true,OnToggleAction){Location=new Point(352,256),Size=new Size(96,30)};
-  cancelBtn=new SoftButton("Cancel",SoftBtnStyle.Secondary,OnCancelAction){Location=new Point(456,256),Size=new Size(94,30)};
+  toggleBtn=new SoftButton("Pause",true,OnToggleAction){Location=new Point(412,256),Size=new Size(96,30)};
+  cancelBtn=new SoftButton("Cancel",SoftBtnStyle.Secondary,OnCancelAction){Location=new Point(516,256),Size=new Size(94,30)};
   Controls.AddRange(new Control[]{detailsBtn,toggleBtn,cancelBtn});
 
   // Expandable live segment connections panel ("Show details >>")
   detailsBox.Location=new Point(14,296);
-  detailsBox.Size=new Size(536,168);
+  detailsBox.Size=new Size(596,168);
   detailsBox.BackColor=CardBg;
   detailsBox.Visible=false;
 
@@ -934,7 +934,7 @@ sealed class DownloadProgressForm : Form {
   expanded=!expanded;
   detailsBox.Visible=expanded;
   detailsBtn.Text=expanded?"<< Hide details":"Show details >>";
-  ClientSize=new Size(564,expanded?ExpandedClientH:CollapsedClientH);
+  ClientSize=new Size(624,expanded?ExpandedClientH:CollapsedClientH);
  }
 
  void SelectTab(int index){
@@ -1433,7 +1433,9 @@ class Nodi : Form {
   ForeColor=textPrimary;
   Font=new Font("Segoe UI",9.5f);
   Icon=waveIcons.GetTaskbarFrame(0,false);
-  Size=new Size(1020,625);
+  WindowState=FormWindowState.Normal;
+  Size=new Size(920,565);
+  Shown+=(s,e)=>{if(WindowState==FormWindowState.Maximized)WindowState=FormWindowState.Normal;};
   MinimumSize=new Size(840,490);
   StartPosition=FormStartPosition.CenterScreen;
   Opacity=0;
@@ -1650,7 +1652,7 @@ class Nodi : Form {
   trayIcon.Visible=true;
   trayIcon.DoubleClick+=(s,e)=>RestoreFromTray();
 
-  waveTimer.Interval=220;
+  waveTimer.Interval=350;
   waveTimer.Tick+=(s,e)=>{
    if(IsDisposed)return;
    bool active=downloads.Exists(d=>d.Running);
@@ -1677,11 +1679,12 @@ class Nodi : Form {
   SyncButtons();
   UpdateStatusBar();
   timer.Interval=400;
-  timer.Tick+=(s,e)=>RefreshQueue();
+  int ticks=0;
+  timer.Tick+=(s,e)=>RefreshQueue(++ticks%25==0);
   watcher.Path=Shared.Inbox;watcher.Filter="*.job";watcher.SynchronizingObject=this;
   watcher.Created+=(s,e)=>RefreshQueue();
   watcher.Renamed+=(s,e)=>RefreshQueue();
-  watcher.Error+=(s,e)=>timer.Start();
+  watcher.Error+=(s,e)=>RefreshQueue();
   var updateTimer=new System.Windows.Forms.Timer{Interval=7200000};
   updateTimer.Tick+=(s,e)=>{if(settings.AutoCheckUpdates)CheckUpdates(false);};
   Shown+=(s,e)=>{
@@ -1914,10 +1917,10 @@ class Nodi : Form {
   }
  }
 
- void RefreshQueue(){
+ void RefreshQueue(bool scan=true){
   if(IsDisposed||closing)return;
   string[] pending;
-  try{pending=Directory.GetFiles(Shared.Inbox,"*.job");}
+  try{pending=scan?Directory.GetFiles(Shared.Inbox,"*.job"):new string[0];}
   catch(IOException){pending=new string[0];}
   foreach(string file in pending){
    try{
@@ -1926,6 +1929,7 @@ class Nodi : Form {
    }catch(IOException){}catch(CryptographicException){Text="NodiDM · Invalid request";}
   }
   foreach(var d in downloads){
+   if(!scan&&!d.Running)continue;
    string dispName=Path.GetFileName(d.FileName);
    if(!String.IsNullOrEmpty(dispName)&&d.Row.Text!=dispName)d.Row.Text=dispName;
    d.Row.SubItems[1].Text=d.Total>100?FormatSize(d.Total):(d.Done>100?FormatSize(d.Done):"—");
@@ -1942,7 +1946,7 @@ class Nodi : Form {
    d.Row.SubItems[4].Text=spd;
    d.Row.SubItems[5].Text=d.AddedAt.ToString("dd MMM, HH:mm");
   }
-  list.Invalidate();
+  if(Visible&&WindowState!=FormWindowState.Minimized)list.Invalidate();
   SyncButtons();
   UpdateStatusBar();
   if(!downloads.Exists(d=>d.Running))timer.Stop();
