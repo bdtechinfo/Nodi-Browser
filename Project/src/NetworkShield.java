@@ -51,7 +51,7 @@ final class NetworkShield {
     NetworkCapabilities caps=cm.getNetworkCapabilities(active);
     if(caps!=null){
      st.connected=caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
-     st.vpnActive=caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)||!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN);
+     st.vpnActive=isVpnRoute(caps);
      st.wifi=caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
      st.cellular=caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR);
     }
@@ -69,33 +69,20 @@ final class NetworkShield {
      st.dnsServers=dns.toString();
     }
    }
-   if(!st.vpnActive){
-    for(Network n:cm.getAllNetworks()){
-     NetworkCapabilities nc=cm.getNetworkCapabilities(n);
-     if(nc!=null&&nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)&&nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)){
-      st.vpnActive=true;
-      LinkProperties vlp=cm.getLinkProperties(n);
-      if(vlp!=null&&vlp.getInterfaceName()!=null)st.interfaceName=vlp.getInterfaceName();
-      break;
-     }
-    }
-   }
-   if(!st.vpnActive){
-    Enumeration<NetworkInterface> ifs=NetworkInterface.getNetworkInterfaces();
-    while(ifs!=null&&ifs.hasMoreElements()){
-     NetworkInterface nif=ifs.nextElement();
-     String nm=nif.getName()==null?"":nif.getName().toLowerCase(Locale.ROOT);
-     if(nif.isUp()&&(nm.startsWith("tun")||nm.startsWith("wg")||nm.startsWith("ppp")||nm.startsWith("tap"))){
-      st.vpnActive=true;if(st.interfaceName.isEmpty())st.interfaceName=nif.getName();break;
-     }
-    }
-   }
   }catch(Exception ignored){}
   return st;
  }
 
+ static boolean isVpnRoute(NetworkCapabilities caps){
+  return caps!=null&&caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+   &&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+   &&!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN);
+ }
  static boolean isVpnActive(Context c){
-  return inspect(c).vpnActive;
+  try{
+   ConnectivityManager cm=c.getSystemService(ConnectivityManager.class);
+   return cm!=null&&isVpnRoute(cm.getNetworkCapabilities(cm.getActiveNetwork()));
+  }catch(RuntimeException e){return false;}
  }
 
  static boolean shouldBlockWithoutVpn(Context c){

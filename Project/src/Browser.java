@@ -291,8 +291,10 @@ public class Browser extends Activity {
    addContentView(intro,new ViewGroup.LayoutParams(-1,-1));
    intro.start(()->{intro=null;session.ready();});
   }else session.ready();
-  UpdateJob.schedule(this);
-  if(state==null)UpdateJob.permission(this,false);
+  if(getPackageManager().resolveContentProvider(getPackageName()+".update",0)!=null){
+   UpdateJob.schedule(this);
+   if(state==null)UpdateJob.permission(this,false);
+  }
  }
  protected void onNewIntent(Intent i){super.onNewIntent(i);session.incoming(i);}
  void openInNewTab(String target){

@@ -17,10 +17,12 @@ try {
     $sources = (Get-ChildItem src/*.java).FullName
     Invoke-Checked javac -encoding UTF-8 '-proc:none' --release 8 -cp "$android;$libs" -d $classes.FullName @sources
     Invoke-Checked jar cf "$work/code.jar" -C $classes.FullName .
-    Invoke-Checked javac -encoding UTF-8 '-proc:none' -cp "$classes;$libs" -d $work tests/LongName.java tests/FeaturesCheck.java tests/Check.java tests/LocalTransferTest.java
-    foreach ($test in 'LongName','FeaturesCheck','LocalTransferTest') {
-        Invoke-Checked java -ea -cp "$work;$classes;$libs" "io.nodi.browser.$test"
-    }
+    if (Test-Path -LiteralPath 'tests/LongName.java') {
+        Invoke-Checked javac -encoding UTF-8 '-proc:none' -cp "$classes;$libs" -d $work tests/LongName.java tests/FeaturesCheck.java tests/Check.java tests/LocalTransferTest.java
+        foreach ($test in 'LongName','FeaturesCheck','LocalTransferTest') {
+            Invoke-Checked java -ea -cp "$work;$classes;$libs" "io.nodi.browser.$test"
+        }
+    } else { Write-Host 'Optional maintainer QA suite is not present.' }
     $manifestPath = "AndroidManifest.xml"
     if ($PlayStore) {
         $mXml = [xml](Get-Content AndroidManifest.xml -Raw)

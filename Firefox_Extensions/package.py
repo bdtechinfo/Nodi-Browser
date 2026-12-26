@@ -1,10 +1,10 @@
 from pathlib import Path
-import json,zipfile,shutil
+import json,zipfile
 root=Path(__file__).resolve().parents[1]
 src=root/'Firefox_Extensions'/'src'
 base=json.loads((src/'manifest.json').read_text(encoding='utf8'))
 for target in ('Firefox','Chrome','Edge'):
-    files={f.name:f.read_bytes() for f in src.iterdir() if f.is_file()}
+    files={f.name:f.read_bytes() for f in src.iterdir() if f.is_file() and f.suffix in ('.js','.html','.png','.json')}
     manifest=json.loads(json.dumps(base))
     if target!='Firefox':
         manifest.pop('browser_specific_settings')
@@ -25,5 +25,4 @@ for target in ('Firefox','Chrome','Edge'):
     with zipfile.ZipFile(archive) as z:
         assert not z.testzip() and set(z.namelist())==set(files)
         assert all(z.read(name)==data for name,data in files.items())
-    if target=='Firefox':shutil.copy2(archive,root/f"NodiDM-Firefox-{manifest['version']}-unsigned.xpi")
     print(archive.name)

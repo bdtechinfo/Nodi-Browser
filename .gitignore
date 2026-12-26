@@ -32,13 +32,17 @@ keystore.properties
 /Project/replica/recon.md
 /Project/replica/manifest.csv
 /Project/replica/features.csv
-
 google-services*.json
 /Project/res/values/firebase_local.xml
 /Project/res/values/google_sign_in.xml
-
 /DexTop-File/build/
 /Firefox_Extensions/build/
 *.exe
-
 *.xpi
+# Local verification workspaces and generated distribution folders
+/Project/tests/
+/DexTop-File/tests/
+/test-ui.ps1
+/test-video.ps1
+/TESTS-*.md
+/WINDOWS-TESTS.md

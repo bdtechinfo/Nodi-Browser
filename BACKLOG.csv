@@ -10,6 +10,10 @@ ID,Priority,Status,Task,Acceptance
 09,P1,Verified,Privacy & token filtering,Tokenized URLs excluded from automatic history/cloud backup; Private Window isolated in :private process
 10,P1,Device test,Cloud account & Google Sign-In 0.41,Firebase email backup/restore + Android 14+ CredentialManager wired; physical phone Google login check remaining
 11,P1,Verified,Firefox signed distribution & Android handoff 0.41,Mozilla-signed XPI verified in Firefox 162; nodidm://download/v1 handoff verified on Android 16 emulator-5554
-12,P1,Verified,Windows offline Setup Wizard & HD muxing 0.41,UAC Setup EXE with FFmpeg 9.0.2 Opus-to-MP4 muxing, bundled extensions, and auto-open Connect.html verified
-13,P2,Planned,Chrome Web Store & Edge Add-ons listing,Submit 0.41 MV3 packages using PRIVACY.md / docs/privacy.html disclosure URL
+12,P1,Verified,Historical Windows offline Setup Wizard & HD muxing 0.41,UAC Setup EXE with FFmpeg 9.0.2 Opus-to-MP4 muxing, bundled extensions, and auto-open Connect.html verified
+13,P2,Planned,Chrome Web Store & Edge Add-ons listing,Owner submits the current MV3 packages after reviewing hosted privacy text
 14,P2,Planned,Nodi Connect cross-device queue,Direct phone-to-PC authenticated transfer queue planned for future milestone
+15,P0,Device test,Android 0.49,Test VPN route loss and recovery and physical-device upgrade
+16,P1,Owner review,Firefox 0.49,ZIP distribution only. Owner manages Mozilla signing and listing
+17,P1,Device test,Windows 0.49,Verify per-user migration and removal of older machine-wide installation
+18,P1,Verified,Local verification 0.49,Android simulations and Windows range fixtures plus extension validation

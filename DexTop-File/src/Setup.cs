@@ -27,6 +27,11 @@ using Microsoft.Win32;
 static class SetupProgram {
  [STAThread]
  static int Main(string[] args){
+  if(SetupEngine.IsAdmin()){
+   if(Array.IndexOf(args,"--silent")<0&&Array.IndexOf(args,"/S")<0)
+    MessageBox.Show("Run NodiDM Setup as your normal Windows user, without administrator privileges.","NodiDM");
+   return 1;
+  }
   Application.EnableVisualStyles();
   Application.SetCompatibleTextRenderingDefault(false);
 
@@ -61,7 +66,7 @@ static class SetupProgram {
    string dir=!String.IsNullOrWhiteSpace(customDir)?Path.GetFullPath(customDir):SetupEngine.DefaultInstallDir();
    string err=SetupEngine.ValidateInstallDir(dir);
    if(err!=null){Console.Error.WriteLine(err);return 2;}
-   SetupEngine.StopRunningInstances();
+   if(SetupEngine.IsAppRunning()){Console.Error.WriteLine("Exit NodiDM before installing.");return 3;}
    SetupEngine.InstallAll(dir,includeMedia,true,false,(pct,msg)=>{});
    return 0;
   }
@@ -76,7 +81,6 @@ static class SetupEngine {
  public const string UninstallRegKey=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NodiDM";
  public const string RunRegKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
  public const string FirefoxHostRegKey=@"Software\Mozilla\NativeMessagingHosts\io.nodi.dm";
- public const string FirewallRuleName="NodiDM Browser Bridge (127.0.0.1:17891)";
 
  static readonly string[] KnownRootFiles=new[]{
   "NodiDM.exe","NodiDM-Host.exe","Uninstall-NodiDM.exe",
@@ -96,8 +100,6 @@ static class SetupEngine {
  }
 
  public static string DefaultInstallDir(){
-  string pf=Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-  if(IsAdmin()&&!String.IsNullOrEmpty(pf))return Path.Combine(pf,"NodiDM");
   return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","NodiDM");
  }
 
@@ -144,47 +146,8 @@ static class SetupEngine {
   return false;
  }
 
- public static void StopRunningInstances(){
-  int selfId=Process.GetCurrentProcess().Id;
-  foreach(string procName in new[]{"NodiDM","NodiDM-Host"}){
-   try{
-    foreach(var p in Process.GetProcessesByName(procName)){
-     using(p){
-      if(p.Id==selfId)continue;
-      try{
-       if(p.CloseMainWindow())p.WaitForExit(1500);
-       if(!p.HasExited){p.Kill();p.WaitForExit(2000);}
-      }catch{}
-     }
-    }
-   }catch{}
-  }
- }
-
- static void GrantUpdaterWriteAccess(string installDir){
-  if(!IsAdmin())return;
-  try{
-   var psi=new ProcessStartInfo("icacls.exe","\""+installDir.TrimEnd('\\')+"\" /grant *S-1-5-32-545:(OI)(CI)M /T /Q"){
-    UseShellExecute=false,CreateNoWindow=true
-   };
-   using(var p=Process.Start(psi)){if(p!=null)p.WaitForExit(4000);}
-  }catch{}
- }
-
- static void ConfigureFirewallRule(string exePath,bool add){
-  if(!IsAdmin())return;
-  try{
-   var del=new ProcessStartInfo("netsh.exe","advfirewall firewall delete rule name=\""+FirewallRuleName+"\""){
-    UseShellExecute=false,CreateNoWindow=true
-   };
-   using(var p=Process.Start(del)){if(p!=null)p.WaitForExit(3000);}
-   if(add){
-    string args="advfirewall firewall add rule name=\""+FirewallRuleName+"\" dir=in action=allow program=\""+exePath+"\" enable=yes profile=any localip=127.0.0.1 localport=17891 protocol=TCP";
-    using(var p2=Process.Start(new ProcessStartInfo("netsh.exe",args){UseShellExecute=false,CreateNoWindow=true})){
-     if(p2!=null)p2.WaitForExit(3000);
-    }
-   }
-  }catch{}
+ public static void RequireClosed(){
+  if(IsAppRunning())throw new IOException("Pause or finish downloads and choose Exit from the NodiDM tray menu first.");
  }
 
  public static void OpenInDesktopShell(string targetPath,string workingDir){
@@ -254,7 +217,7 @@ static class SetupEngine {
   installDir=Path.GetFullPath(installDir);
 
   report(3,"Checking running NodiDM processes...");
-  if(IsAppRunning())StopRunningInstances();
+  RequireClosed();
 
   report(7,"Preparing destination directory "+installDir+" ...");
   Directory.CreateDirectory(installDir);
@@ -322,12 +285,8 @@ static class SetupEngine {
   string mainExe=Path.Combine(installDir,"NodiDM.exe");
   string uninstExe=Path.Combine(installDir,"Uninstall-NodiDM.exe");
 
-  report(86,"Configuring folder permissions for seamless in-app updates...");
-  GrantUpdaterWriteAccess(installDir);
-
-  report(89,"Registering Native Messaging host & local firewall bridge...");
+  report(89,"Registering local browser connection...");
   WriteFirefoxManifestAndRegistry(installDir);
-  ConfigureFirewallRule(mainExe,true);
 
   if(createShortcuts){
    report(93,"Creating Desktop & Start Menu shortcuts...");
@@ -381,7 +340,7 @@ static class SetupEngine {
 
  public static string FindInstalledLocation(string overrideDir){
   if(!String.IsNullOrWhiteSpace(overrideDir))return Path.GetFullPath(overrideDir);
-  foreach(var hive in new[]{Registry.LocalMachine,Registry.CurrentUser}){
+  foreach(var hive in new[]{Registry.CurrentUser}){
    try{
     using(var k=hive.OpenSubKey(UninstallRegKey)){
      if(k!=null){
@@ -418,13 +377,12 @@ static class SetupEngine {
 
  public static void PerformUninstall(string installDir,bool removeUserData,bool cleanRegistryAndShortcuts,Action<int,string> report){
   report(10,"Stopping running NodiDM processes...");
-  StopRunningInstances();
+  RequireClosed();
 
   if(cleanRegistryAndShortcuts){
-   report(30,"Removing shortcuts & firewall rule...");
-   ConfigureFirewallRule(Path.Combine(installDir,"NodiDM.exe"),false);
+   report(30,"Removing shortcuts...");
 
-   foreach(var sp in new[]{Environment.SpecialFolder.CommonDesktopDirectory,Environment.SpecialFolder.DesktopDirectory}){
+   foreach(var sp in new[]{Environment.SpecialFolder.DesktopDirectory}){
     try{
      string d=Environment.GetFolderPath(sp);
      if(!String.IsNullOrEmpty(d)){
@@ -433,7 +391,7 @@ static class SetupEngine {
      }
     }catch{}
    }
-   foreach(var sp in new[]{Environment.SpecialFolder.CommonPrograms,Environment.SpecialFolder.Programs}){
+   foreach(var sp in new[]{Environment.SpecialFolder.Programs}){
     try{
      string r=Environment.GetFolderPath(sp);
      if(!String.IsNullOrEmpty(r)){
@@ -455,7 +413,7 @@ static class SetupEngine {
     @"Software\Google\Chrome\NativeMessagingHosts\io.nodi.dm",
     @"Software\Microsoft\Edge\NativeMessagingHosts\io.nodi.dm"
    };
-   foreach(var hive in new[]{Registry.LocalMachine,Registry.CurrentUser}){
+   foreach(var hive in new[]{Registry.CurrentUser}){
     try{
      using(var uk=hive.OpenSubKey(UninstallRegKey,false)){
       if(uk!=null){
@@ -505,10 +463,13 @@ static class SetupEngine {
     foreach(string browser in new[]{"Chrome","Edge","Firefox"}){
      string folder=Path.Combine(extensions,browser);
      if(!Directory.Exists(folder))continue;
-     string[] names=browser=="Firefox"?new[]{"NodiDM-Firefox.xpi"}:
+     if(browser=="Firefox")folder=Path.Combine(folder,"source");
+     if(!Directory.Exists(folder))continue;
+     string[] names=
       new[]{"about.html","background.js","content.js","manifest.json","popup.html","popup.js","icon16.png","icon32.png","icon48.png","icon96.png","icon128.png"};
      foreach(string name in names)try{File.Delete(Path.Combine(folder,name));}catch{}
-     try{if(Directory.GetFileSystemEntries(folder).Length==0)Directory.Delete(folder,false);}catch{}
+     try{Directory.Delete(folder,false);}catch{}
+     if(browser=="Firefox")try{Directory.Delete(Path.Combine(extensions,browser),false);}catch{}
     }
     try{if(Directory.GetFileSystemEntries(extensions).Length==0)Directory.Delete(extensions,false);}catch{}
    }
@@ -524,15 +485,7 @@ static class SetupEngine {
     try{File.Delete(p);}catch{}
    }
 
-   if(deferSelfDelete){
-    try{
-     string cleanDir=installDir.TrimEnd('\\');
-     string cmd="/C ping 127.0.0.1 -n 2 > nul & del /F /Q \""+selfPath+"\" > nul 2>&1 & rmdir \""+cleanDir+"\" > nul 2>&1";
-     Process.Start(new ProcessStartInfo("cmd.exe",cmd){UseShellExecute=false,CreateNoWindow=true});
-    }catch{}
-   }else{
-    try{if(Directory.GetFileSystemEntries(installDir).Length==0)Directory.Delete(installDir,false);}catch{}
-   }
+   if(!deferSelfDelete)try{Directory.Delete(installDir,false);}catch{}
   }
   report(100,"NodiDM uninstalled cleanly.");
  }
@@ -782,8 +735,8 @@ sealed class SetupWizardForm : Form {
  void PopulateCompletionSummary(){
   string t=dirBox.Text.Trim();
   doneSummary.Text="Location: "+t+"\n"
-   +"Extensions: Extracted to "+Path.Combine(t,"Extensions")+" (Chrome, Edge & Signed Firefox XPI)\n"
-   +"Browser Bridge: Active on 127.0.0.1:17891 · "+(mediaChk.Checked?"FFmpeg 9.0.2 + yt-dlp ready":"Core HTTP engine")+"\n"
+   +"Extensions: Extracted to "+Path.Combine(t,"Extensions")+" (Chrome, Edge and Firefox source)\n"
+   +"Browser Bridge: Start NodiDM to use 127.0.0.1:17891 · "+(mediaChk.Checked?"FFmpeg 9.0.2 + yt-dlp ready":"Core HTTP engine")+"\n"
    +"Uninstaller: Registered in Windows Settings -> Apps -> Installed apps";
  }
 
@@ -860,14 +813,8 @@ sealed class SetupWizardForm : Form {
     return;
    }
    if(SetupEngine.IsAppRunning()){
-    var ans=MessageBox.Show(
-     this,
-     "NodiDM is currently running in the system tray.\n\nMake sure any active downloads are paused or finished, then click OK to close NodiDM and continue installation.",
-     "Close Running NodiDM",
-     MessageBoxButtons.OKCancel,
-     MessageBoxIcon.Information
-    );
-    if(ans!=DialogResult.OK)return;
+    MessageBox.Show(this,"Pause or finish downloads, choose Exit from the NodiDM tray menu, then retry.","NodiDM is running");
+    return;
    }
    target=Path.GetFullPath(target);
    dirBox.Text=target;

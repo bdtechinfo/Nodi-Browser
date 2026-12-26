@@ -1,49 +1,17 @@
-# Development & Release Workflow · 0.41
+# Building Nodi 0.49
 
-## Prerequisites (Windows)
+Use the main branch of https://github.com/bdtechinfo/Nodi-Browser. Pull with git pull --ff-only origin main on a clean checkout. Check the package versions before changing anything.
 
-- Windows 10/11 with PowerShell, `.NET Framework 4.8` (`csc.exe`), **JDK 17**, **Android SDK Platform 35**, **Build-Tools 35.0.0**, **Node.js**, and **Python 3**.
+## Android
 
-## 1. Build & Test Android (`Project/`)
+Use JDK 17, Android SDK 35 and build-tools 35.0.0. Run ./build.ps1 -Unsigned from PowerShell 7. Use -PlayStore for target SDK 35 without the APK installer permission and update components. The GitHub variant targets 34. Outputs go to Project/out. Linux users can inspect Project/build.sh for alternative tooling.
 
-```powershell
-./build.ps1 -Unsigned
-./test-ui.ps1 -Unsigned
-node Project/tests/player-sources.cjs
-./test-video.ps1 -Extended
-```
+A local Firebase configuration and Google client ID are required for the corresponding account providers. Do not commit local configuration or keys. Only the owner signs with the original keystore. Check package, version code, alignment and the previous certificate before release.
 
--Unsigned APKs (`Project/out/Nodi-Browser-0.41-unsigned.apk`) are for local development and CI testing only. Maintainer release builds use the private original `Project/debug.jks` signing key (`./build.ps1`) and verify the official SHA-256 signing certificate (`0d530fd1b95500d38eec171012c6c30096bd6a8b266d875165a2fa85ccbfa69c`). Never commit signing keys, passwords, or local Firebase/OAuth XML files (`firebase_local.xml`, `google_sign_in.xml`).
+## Windows
 
-## 2. Build & Test Windows (`DexTop-File/`)
+Use Windows, PowerShell 7 and .NET Framework 4.8. Run ./DexTop-File/build.ps1. Run python Firefox_Extensions/package.py before making Setup. Supply approved builds of ffmpeg.exe and yt-dlp.exe in DexTop-File/build/bin. Run ./DexTop-File/Build-Setup.ps1. The installer checks MP4 muxing support. Review the licenses and source requirements of distributed binaries whenever changing dependencies.
 
-```powershell
-# Compile NodiDM.exe and NodiDM-Host.exe
-./DexTop-File/build.ps1
+## Verification and publication
 
-# Build full offline installer NodiDM-Setup-0.41.exe (requires bundled bin/ffmpeg.exe 9.0.2+ & bin/yt-dlp.exe and signed Firefox XPI)
-./DexTop-File/Build-Setup.ps1
-
-# Create RSA-3072 signed in-app update archive (NodiDM-Windows-0.41.zip + .sig)
-./DexTop-File/Package-Release.ps1 -OutputZip Releases/0.41/NodiDM-Windows-0.41.zip
-```
-
-Run C# acceptance suites under `DexTop-File/tests/` (`EngineTest.cs`, `SelectionCheck.cs`, `UpdateCheck.cs`, `Check.cs`, `UpdaterIntegrationTest.cs`) to validate multi-segment work-stealing, SSRF guards, and cryptographic update verification.
-
-## 3. Build & Lint Browser Extensions (`Firefox_Extensions/`)
-
-`Firefox_Extensions/src` is the primary extension source. Regenerate synchronized Chrome and Edge MV3 packages and archives with:
-
-```powershell
-python Firefox_Extensions/package.py
-npx web-ext lint --source-dir Firefox_Extensions/src
-```
-
-Submit `NodiDM-Firefox-<version>.zip` to Mozilla Add-ons (AMO) to obtain the signed `NodiDM-Firefox-<version>-signed.xpi` before building the final Windows Setup EXE.
-
-## 4. Publishing a Release
-
-1. Bump `versionCode` and `versionName` in `Project/AndroidManifest.xml`, `Shared.Version` / assembly versions in `DexTop-File/src/Shared.cs` & `setup.manifest`, and `"version"` in `Firefox_Extensions/src/manifest.json`.
-2. Run all Android, Windows, and extension verification suites and record results in `TESTS-<version>.md`.
-3. Update `README.md`, `PRIVACY.md`, `docs/index.html`, `docs/privacy.html`, `CHANGELOG.md`, and `BACKLOG.csv`. Run `git diff --check` and confirm no secrets, binaries, or local machine paths are staged.
-4. Publish platform-tagged GitHub releases (`android-v<version>`, `windows-v<version>`, `firefox-v<version>`, `chrome-v<version>`, `edge-v<version>`, plus `v<version>` bridge tag when needed) with `SHA256SUMS.txt` and verify live asset hashes.
+The full QA suite is retained locally by maintainers. A public checkout can build without it. Before publishing, verify the Android simulation, media fixtures, Windows range tests, rollback, archive signing, extension lint and a controlled media handoff. A tag points to a reviewed commit. The desktop updater requires the exact Windows ZIP name and detached signature. Publish Firefox ZIP only. Verify the SHA-256 digest for every asset against GitHub. See [AGENTS.md](AGENTS.md).

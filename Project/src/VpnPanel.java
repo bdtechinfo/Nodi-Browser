@@ -82,7 +82,7 @@ final class VpnPanel {
   card.addView(details);
 
   if(st.killSwitch&&!st.vpnActive){
-   TextView warn=b.label("⚠ Kill-Switch is blocking all browser & download traffic until VPN reconnects.",12,0xffffcc97);
+   TextView warn=b.label("⚠ Browsing and downloads paused. For device-wide protection, enable Android’s Block connections without VPN.",12,0xffffcc97);
    warn.setPadding(0,b.dp(2),0,0);
    card.addView(warn);
   }

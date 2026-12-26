@@ -47,7 +47,7 @@ final class HostRules {
  };
 
  static volatile long[] HASHES=new long[0];
- static final Set<String> LIVE_ADS=ConcurrentHashMap.newKeySet();
+ static volatile Set<String> LIVE_ADS=ConcurrentHashMap.newKeySet();
  static final Set<String> ALLOW_SITES=ConcurrentHashMap.newKeySet();
  static final AtomicLong totalBlocked=new AtomicLong();
  private static final java.util.concurrent.atomic.AtomicBoolean updating=new java.util.concurrent.atomic.AtomicBoolean();
@@ -84,7 +84,7 @@ final class HostRules {
    +"injectStyle();document.addEventListener('DOMContentLoaded',injectStyle,{once:true});"
    +"window.adsbygoogle=window.adsbygoogle||{loaded:true,push:function(){}};"
    +(blockPopups?"const origOpen=window.open;window.open=function(u,t,f){const s=String(u||'').toLowerCase();const active=navigator.userActivation?navigator.userActivation.isActive:true;if(!active||/doubleclick|googlesyndication|popads|popcash|propeller|adsterra|exoclick|clickadu|monetag|popunder/.test(s))return null;return origOpen?origOpen.apply(this,arguments):null;};":"")
-   +(aggressive?"if(/(^|\\.)youtube\\.com$/.test(h)){const skipYt=()=>{const p=document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting,.html5-video-player.ad-showing');if(!p)return;const v=p.querySelector('video');if(v){v.muted=true;if(isFinite(v.duration)&&v.duration>0&&v.duration<180)v.currentTime=v.duration;else v.playbackRate=16;}const b=p.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-overlay-close-button');if(b)b.click();};new MutationObserver(skipYt).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});setInterval(skipYt,900);}":"")
+   +(aggressive?"if(/(^|\\.)youtube\\.com$/.test(h)){let queued=0,changed=null;const restore=()=>{if(!changed)return;const [v,m,r]=changed;changed=null;if(v.playbackRate===16)v.playbackRate=r;if(v.muted)v.muted=m;};const skipYt=()=>{queued=0;if(document.hidden)return;const p=document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting,.html5-video-player.ad-showing');if(!p){restore();return;}const v=p.querySelector('video');if(v){if(!changed||changed[0]!==v){restore();changed=[v,v.muted,v.playbackRate];}v.muted=true;if(isFinite(v.duration)&&v.duration>0&&v.duration<180)v.currentTime=v.duration;else v.playbackRate=16;}const b=p.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-overlay-close-button');if(b)b.click();};const schedule=()=>{if(!queued&&!document.hidden)queued=setTimeout(skipYt,160);};const obs=new MutationObserver(schedule);const watch=()=>{const root=document.documentElement;if(!root)return;obs.disconnect();if(document.hidden){clearTimeout(queued);queued=0;restore();return;}obs.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});schedule();};document.addEventListener('visibilitychange',watch);document.addEventListener('DOMContentLoaded',watch,{once:true});document.addEventListener('loadedmetadata',schedule,true);watch();}":"")
    +"})();";
  }
 
@@ -206,11 +206,12 @@ final class HostRules {
   return h;
  }
 
- private static boolean domainInSet(String host){
+ private static boolean domainInSet(String host){return domainInSet(host,true);}
+ private static boolean domainInSet(String host,boolean live){
   long[] table=HASHES;
   while(!host.isEmpty()){
    if(SAFE_HOSTS.contains(host))return false;
-   if(CORE_ADS.contains(host)||LIVE_ADS.contains(host))return true;
+   if(CORE_ADS.contains(host)||(live&&LIVE_ADS.contains(host)))return true;
    if(table.length>0&&Arrays.binarySearch(table,fnv1a64(host))>=0)return true;
    int dot=host.indexOf('.');
    if(dot<0)break;
@@ -237,6 +238,12 @@ final class HostRules {
   return false;
  }
 
+ private static final String[] POPUP_HOSTS={"popads.net","popcash.net","propellerads.com","adsterra.com","clickadu.com","exoclick.com","hilltopads.net","monetag.com"};
+ private static boolean isPopupHost(String host){
+  for(String domain:POPUP_HOSTS)if(host.equals(domain)||host.endsWith("."+domain))return true;
+  return false;
+ }
+
  static boolean blockedRequest(Uri uri,String pageUrl,boolean main,boolean enabled,boolean aggressive){
   if(!enabled||uri==null)return false;
   String host=normalizeHost(uri.getHost());
@@ -246,9 +253,7 @@ final class HostRules {
    if(!aggressive)return false;
    // Block known malicious popunder main-frame navigations in aggressive mode only when third-party triggered
    return pageUrl!=null&&!pageUrl.isEmpty()&&!sameRoot(host,normalizeHost(Uri.parse(pageUrl).getHost()))
-    &&(host.endsWith("popads.net")||host.endsWith("popcash.net")||host.endsWith("propellerads.com")
-    ||host.endsWith("adsterra.com")||host.endsWith("clickadu.com")||host.endsWith("exoclick.com")
-    ||host.endsWith("hilltopads.net")||host.endsWith("monetag.com"));
+    &&isPopupHost(host);
   }
   if(domainInSet(host))return true;
   String full=uri.toString().toLowerCase(Locale.ROOT);
@@ -275,31 +280,42 @@ final class HostRules {
   new Thread(()->{
    try{
     ensureLoaded(c);
+    if(NetworkShield.shouldBlockWithoutVpn(c))throw new IOException("VPN required");
     int added=0;
     HttpURLConnection conn=(HttpURLConnection)new URL("https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0&mimetype=plaintext").openConnection();
+    try{
+    conn.setInstanceFollowRedirects(false);
     conn.setConnectTimeout(10000);conn.setReadTimeout(12000);
     conn.setRequestProperty("User-Agent","NodiBrowser/Android");
     if(conn.getResponseCode()!=200)throw new IOException("HTTP "+conn.getResponseCode());
-    Set<String> fresh=new TreeSet<>(LIVE_ADS);
+    Set<String> fresh=new TreeSet<>();
+    int count=0,chars=0;
+    if(conn.getContentLengthLong()>4194304)throw new IOException("Filter list too large");
     try(BufferedReader br=new BufferedReader(new InputStreamReader(conn.getInputStream(),"UTF-8"))){
      String line;
      while((line=br.readLine())!=null){
-      int hashIdx=line.indexOf('#');
-      if(hashIdx>=0)line=line.substring(0,hashIdx);
-      String h=normalizeHost(line);
-      if(h.contains(".")&&h.matches("^[a-z0-9.-]+$")&&!SAFE_HOSTS.contains(h)&&!domainInSet(h)){
-       if(fresh.add(h))added++;
-      }
+      if((chars+=line.length()+1)>4194304||line.length()>2048)throw new IOException("Filter list too large");
+      String h=normalizeHost(line.split("#",2)[0].trim());
+      if(h.length()>253||!h.matches("(?i)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}"))continue;
+      count++;
+      if(!SAFE_HOSTS.contains(h)&&!domainInSet(h,false)&&fresh.add(h)&&!LIVE_ADS.contains(h))added++;
      }
     }
+    if(count<100||NetworkShield.shouldBlockWithoutVpn(c))throw new IOException("Incomplete update");
     File out=new File(c.getFilesDir(),"adblock_live.txt");
-    try(BufferedWriter bw=new BufferedWriter(new FileWriter(out))){
-     for(String s:fresh){bw.write(s);bw.newLine();}
-    }
-    LIVE_ADS.addAll(fresh);
+    File tmp=File.createTempFile("filters",".tmp",c.getFilesDir());
+    try{
+     try(BufferedWriter bw=new BufferedWriter(new FileWriter(tmp))){
+      for(String h:fresh){bw.write(h);bw.newLine();}
+     }
+     java.nio.file.Files.move(tmp.toPath(),out.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }finally{tmp.delete();}
+    Set<String> next=ConcurrentHashMap.newKeySet();
+    next.addAll(fresh);LIVE_ADS=next;
     if(shieldPrefs!=null)shieldPrefs.edit().putLong("adblockUpdatedAt",System.currentTimeMillis()).apply();
     final int addedCount=added;
     cb.done(true,activeRuleCount(),addedCount>0?("Updated • +"+addedCount+" new rules"):"Filters are already up to date");
+    }finally{conn.disconnect();}
    }catch(Exception e){
     cb.done(false,activeRuleCount(),"Update failed • "+e.getClass().getSimpleName());
    }finally{

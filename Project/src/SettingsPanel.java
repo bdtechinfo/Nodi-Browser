@@ -173,7 +173,7 @@ final class SettingsPanel {
   toggle("menu","Auto-hide bottom bar",null,"autobar",true);
   section("PRIVACY & DATA",SKY);
   toggle("history","Save browsing history","Record new visits and recently closed pages","saveHistory",true);
-  toggle("shield","Ad & tracker filter","222,000+ official AdGuard & EasyList rules","block",true);
+  toggle("shield","Ad & tracker filter",java.text.NumberFormat.getIntegerInstance().format(HostRules.activeRuleCount())+" active host rules","block",true);
   link("shield","Nodi Ad Shield dashboard","Per-site pause, strict mode, pop-ups & live updates",()->new AdShieldPanel(b,()->new SettingsPanel(b,false)));
   link("wifi","VPN, Proxy & DNS Shield","Kill-Switch, SOCKS5/HTTP proxy & AdGuard Private DNS",()->new VpnPanel(b,()->new SettingsPanel(b,false)));
   link("shield","System VPN settings","Open Android network settings",()->{

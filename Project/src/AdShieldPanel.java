@@ -75,7 +75,7 @@ final class AdShieldPanel {
   bigStats.setTypeface(Typeface.create("sans-serif-medium",0));
   hero.addView(bigStats);
 
-  TextView ruleInfo=b.label(nf.format(HostRules.activeRuleCount())+" official filter rules (AdGuard Mobile, EasyList, EasyPrivacy, Peter Lowe)",12,b.muted);
+  TextView ruleInfo=b.label(nf.format(HostRules.activeRuleCount())+" active host rules (bundled and updated lists)",12,b.muted);
   ruleInfo.setPadding(0,0,0,0);
   hero.addView(ruleInfo);
 

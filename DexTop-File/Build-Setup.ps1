@@ -1,6 +1,5 @@
 param(
  [string]$OutputExe = '',
- [string]$SignedFirefox = '',
  [switch]$UseExistingBuild
 )
 $ErrorActionPreference = 'Stop'
@@ -38,7 +37,7 @@ if ($outParent) { New-Item -ItemType Directory -Force $outParent | Out-Null }
 
 $uninstExe = Join-Path $target 'Uninstall-NodiDM.exe'
 & $compiler /nologo /target:winexe /optimize+ /define:UNINSTALLER_ONLY `
- "/win32icon:$PSScriptRoot\src\nodi.ico" `
+ "/resource:$PSScriptRoot\..\Project\res\mipmap-xxxhdpi\nodi.png,NodiBrand.png" "/win32icon:$PSScriptRoot\src\nodi.ico" `
  "/win32manifest:$PSScriptRoot\src\setup.manifest" `
  /reference:System.Windows.Forms.dll /reference:System.Drawing.dll `
  "/out:$uninstExe" `
@@ -61,24 +60,11 @@ try {
   $archive, (Join-Path $PSScriptRoot 'README.md'), 'README.md', [IO.Compression.CompressionLevel]::Optimal
  )
  $root = Split-Path $PSScriptRoot -Parent
- if (!$SignedFirefox) {
-  $exactXpi = Join-Path $root "NodiDM-Firefox-$version-signed.xpi"
-  $relXpi = Join-Path $root "Releases\0.41\NodiDM-Firefox-0.41-signed.xpi"
-  if (Test-Path -LiteralPath $exactXpi -PathType Leaf) { $SignedFirefox = $exactXpi }
-  elseif (Test-Path -LiteralPath $relXpi -PathType Leaf) { $SignedFirefox = $relXpi }
-  else { throw "No Mozilla-signed Firefox XPI found for bundling." }
- }
- $xpi = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $SignedFirefox).Path)
- try {
-  if (!$xpi.GetEntry('META-INF/mozilla.rsa')) { throw 'Mozilla signature missing' }
-  $reader = [IO.StreamReader]::new($xpi.GetEntry('manifest.json').Open())
-  try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-  if ($manifest.browser_specific_settings.gecko.id -notin @('nodidm@bdtechinfo.github.io','nodidm-addon@bdtechinfo.github.io')) { throw 'Firefox ID mismatch' }
- } finally { $xpi.Dispose() }
-
- $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-  $archive, (Resolve-Path -LiteralPath $SignedFirefox).Path, 'Extensions/Firefox/NodiDM-Firefox.xpi', [IO.Compression.CompressionLevel]::Optimal
- )
+  $manifest = Get-Content "$root/Firefox_Extensions/src/manifest.json" -Raw | ConvertFrom-Json
+  if ($manifest.version -ne $version) { throw 'Firefox source version mismatch' }
+  foreach ($name in 'manifest.json','background.js','content.js','popup.js','about.html','popup.html','icon16.png','icon32.png','icon48.png','icon96.png','icon128.png') {
+   $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,"$root/Firefox_Extensions/src/$name","Extensions/Firefox/source/$name")
+  }
  $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
   $archive, (Join-Path $root 'docs\index.html'), 'Connect.html', [IO.Compression.CompressionLevel]::Optimal
  )
@@ -108,7 +94,7 @@ try {
 
 try {
  & $compiler /nologo /target:winexe /optimize+ `
-  "/win32icon:$PSScriptRoot\src\nodi.ico" `
+  "/resource:$PSScriptRoot\..\Project\res\mipmap-xxxhdpi\nodi.png,NodiBrand.png" "/win32icon:$PSScriptRoot\src\nodi.ico" `
   "/win32manifest:$PSScriptRoot\src\setup.manifest" `
   "/resource:$payloadZip,Payload.zip" `
   /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.IO.Compression.dll `
