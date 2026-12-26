@@ -16,31 +16,26 @@ final class VpnPanel {
  final Dialog dialog;
  final ScrollView sc;
  final LinearLayout body;
- final Runnable onReturn;
- boolean firstRender=true;
  String ipCheckText="Tap to verify your live exit IP, region & TLS encryption";
 
  VpnPanel(Browser owner){this(owner,null);}
  VpnPanel(Browser owner,Runnable backAction){
-  b=owner;onReturn=backAction;
+  b=owner;
   dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
-  dialog.setOnCancelListener(d->{if(onReturn!=null)onReturn.run();});
   LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
   LinearLayout head=b.box(true);head.setPadding(b.dp(6),b.dp(4),b.dp(12),b.dp(4));
-  head.addView(b.glyph("back",tr("Back"),()->{dialog.dismiss();if(onReturn!=null)onReturn.run();}));
+  head.addView(b.glyph("back",tr("Back"),dialog::dismiss));
   TextView title=b.label(tr("VPN & Network Shield"),21,b.ink);
   title.setTypeface(Typeface.create("sans-serif-medium",0));
-  b.cell(head,title);
+  b.cell(head,title);head.addView(new ShieldLight(b,true,null),b.dp(24),b.dp(24));
   head.addView(b.glyph("refresh","Refresh",this::render));
   root.addView(head);
-  sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);
+  sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);sc.setSmoothScrollingEnabled(true);
   body=b.box(false);body.setPadding(b.dp(16),0,b.dp(16),b.dp(28));
   sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   dialog.setContentView(root);
-  Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
-  w.setWindowAnimations(b.panelAnimStyle());
   render();
-  b.openFullPanel(dialog);
+  b.openPanel(dialog,true,backAction);
  }
 
  String tr(String s){return UiText.local(b,s);}
@@ -170,26 +165,7 @@ final class VpnPanel {
     }
    });
   }
-  animateSections(savedScroll);
- }
-
- void animateSections(int savedScroll){
-  if(firstRender){
-   firstRender=false;
-   if(b.motion()){
-    for(int i=0;i<body.getChildCount();i++){
-     View child=body.getChildAt(i);
-     child.setAlpha(0f);child.setTranslationY(b.dp(10));
-     child.animate().alpha(1f).translationY(0f).setDuration(210).setStartDelay(Math.min(i*32L,130L)).setInterpolator(Browser.SMOOTH_OUT).start();
-    }
-   }
-  }else{
-   sc.post(()->sc.scrollTo(0,savedScroll));
-   if(b.motion()){
-    body.setAlpha(.84f);
-    body.animate().alpha(1f).setDuration(140).setInterpolator(Browser.SMOOTH_OUT).start();
-   }
-  }
+  if(savedScroll>0)sc.post(()->sc.scrollTo(0,savedScroll));
  }
 
  void openProxyEditor(){

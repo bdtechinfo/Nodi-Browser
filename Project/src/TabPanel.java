@@ -108,8 +108,6 @@ final class TabPanel {
    }
   });
   dialog.setContentView(root);
-  Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
-  w.setWindowAnimations(b.panelAnimStyle());
   b.snapshot();
   refresh(true);
   b.openFullPanel(dialog);

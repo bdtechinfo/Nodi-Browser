@@ -30,8 +30,8 @@ final class ToolsPanel {
   page("image","Screenshot",()->b.clock.postDelayed(b.extras::screenshot,300));
   page("shield","Save form with Android",b::saveForm);
   section("PRIVACY & SHIELD",SettingsPanel.LAVENDER);
-  action("shield","Nodi Ad Shield",()->new AdShieldPanel(b));
-  action("wifi","VPN, Proxy & DNS Shield",()->new VpnPanel(b));
+  rowAction("shield","Nodi Ad Shield",()->new AdShieldPanel(b));
+  rowAction("wifi","VPN, Proxy & DNS Shield",()->new VpnPanel(b));
   section("VIDEO",b.blue);
   page("play","Video controls",()->new VideoPanel(b));
   page("speed","Playback speed",()->ListUi.pick(b,"Playback speed","speed",
@@ -48,23 +48,15 @@ final class ToolsPanel {
   action("tabs","Reopen last closed tab",b::reopen);
   action("link","Open copied link",b::openCopied);
   dialog.setContentView(root);
-  Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
-  w.setWindowAnimations(b.panelAnimStyle());
-  if(b.motion()){
-   for(int i=0;i<body.getChildCount();i++){
-    View child=body.getChildAt(i);
-    child.setAlpha(0f);child.setTranslationY(b.dp(10));
-    child.animate().alpha(1f).translationY(0f).setDuration(200).setStartDelay(Math.min(i*28L,120L)).setInterpolator(Browser.SMOOTH_OUT).start();
-   }
-  }
   b.openFullPanel(dialog);
 
  }
  void section(String name,int tint){color=tint;group=ListUi.section(b,body,name,tint);}
  void page(String icon,String name,Runnable run){action(icon,name,()->b.withPage(run));}
- void action(String icon,String name,Runnable run){
+ void action(String icon,String name,Runnable run){rowAction(icon,name,()->{dialog.dismiss();run.run();});}
+ void rowAction(String icon,String name,Runnable run){
   LinearLayout row=ListUi.row(b,group,color,icon,name,null);
   ListUi.end(b,row,"next",b.muted);
-  row.setOnClickListener(v->{dialog.dismiss();run.run();});
+  row.setOnClickListener(v->run.run());
  }
 }

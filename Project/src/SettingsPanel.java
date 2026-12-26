@@ -51,8 +51,6 @@ final class SettingsPanel {
   sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);body=b.box(false);
   body.setPadding(dp(16),0,dp(16),dp(24));sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   dialog.setContentView(root);
-  Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
-  w.setWindowAnimations(b.panelAnimStyle());
   select(downloads?1:0);
   b.openFullPanel(dialog);
 
@@ -69,7 +67,7 @@ final class SettingsPanel {
   body.removeAllViews();
   if(index==0)browser();else downloads();
   sc.post(()->sc.scrollTo(0,offset[index]));
-  body.animate().cancel();if(!b.motion()){body.setAlpha(1);body.setTranslationX(0);return;}
+  body.animate().cancel();if(!dialog.isShowing()||!b.motion()){body.setAlpha(1);body.setTranslationX(0);return;}
   body.setAlpha(.78f);body.setTranslationX(dp(selected==0?-12:12));
   body.animate().alpha(1).translationX(0).setDuration(185).setInterpolator(Browser.SMOOTH_OUT).start();
  }
@@ -163,7 +161,7 @@ final class SettingsPanel {
   toggle("image","Load page images",null,"images",true);
   choice("search","Search engine",new String[]{"Google","DuckDuckGo","Bing"},prefs.getInt("engine",0),i->prefs.edit().putInt("engine",i).apply());
   section("APPEARANCE",LAVENDER);
-  choice("moon","Home theme",new String[]{"Graphite","Smoky lilac","Warm stone","Midnight"},prefs.getInt("theme",0),i->{
+  choice("moon","Home theme",new String[]{"Graphite","Smoky lilac","Warm stone","Midnight","Tidal mint"},prefs.getInt("theme",0),i->{
    prefs.edit().putInt("theme",i).apply();if(b.url(b.web).isEmpty())b.select(b.web);
   });
   choice("text","Page text size",new String[]{"85%","100%","115%","130%"},(prefs.getInt("zoom",100)-85)/15,i->{
@@ -174,8 +172,8 @@ final class SettingsPanel {
   section("PRIVACY & DATA",SKY);
   toggle("history","Save browsing history","Record new visits and recently closed pages","saveHistory",true);
   toggle("shield","Ad & tracker filter",java.text.NumberFormat.getIntegerInstance().format(HostRules.activeRuleCount())+" active host rules","block",true);
-  link("shield","Nodi Ad Shield dashboard","Per-site pause, strict mode, pop-ups & live updates",()->new AdShieldPanel(b,()->new SettingsPanel(b,false)));
-  link("wifi","VPN, Proxy & DNS Shield","Kill-Switch, SOCKS5/HTTP proxy & AdGuard Private DNS",()->new VpnPanel(b,()->new SettingsPanel(b,false)));
+  link("shield","Nodi Ad Shield dashboard","Per-site pause, strict mode, pop-ups & live updates",()->new AdShieldPanel(b,()->{int y=sc.getScrollY();body.removeAllViews();browser();sc.post(()->sc.scrollTo(0,y));}));
+  link("wifi","VPN, Proxy & DNS Shield","Kill-Switch, SOCKS5/HTTP proxy & AdGuard Private DNS",()->new VpnPanel(b));
   link("shield","System VPN settings","Open Android network settings",()->{
    try{b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_VPN_SETTINGS));}
    catch(android.content.ActivityNotFoundException e){b.toast("VPN settings unavailable");}

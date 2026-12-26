@@ -155,31 +155,23 @@ public class Browser extends Activity {
  void registerDialog(Dialog d){if(d!=null)openDialogs.add(d);}
  void unregisterDialog(Dialog d){if(d!=null)openDialogs.remove(d);}
  int panelAnimStyle(){return motion()?getResources().getIdentifier("PanelSlide","style",getPackageName()):0;}
- void openFullPanel(Dialog incoming){
-  registerDialog(incoming);
-  final Dialog prev=activePanel;
-  incoming.setOnDismissListener(d->{
-   unregisterDialog(incoming);
-   if(activePanel==incoming)activePanel=null;
+ void openFullPanel(Dialog panel){openPanel(panel,false,null);}
+ void openPanel(Dialog panel,boolean nested,Runnable refreshParent){
+  final Dialog previous=activePanel;
+  registerDialog(panel);
+  panel.setOnDismissListener(d->{
+   unregisterDialog(panel);
+   if(activePanel!=panel)return;
+   activePanel=nested&&previous!=null&&previous.isShowing()?previous:null;
+   if(activePanel!=null&&refreshParent!=null&&!isFinishing()&&!isDestroyed())refreshParent.run();
   });
-  incoming.show();
-  incoming.getWindow().setLayout(-1,-1);
-  if(motion()){
-   View content=incoming.getWindow().getDecorView().findViewById(android.R.id.content);
-   if(content!=null){
-    content.setAlpha(0f);content.setTranslationX(dp(16));
-    content.animate().alpha(1f).translationX(0f).setDuration(210).setInterpolator(SMOOTH_OUT).start();
-   }
-  }
-  if(prev!=null&&prev!=incoming&&prev.isShowing()){
-   if(prev.getWindow()!=null)prev.getWindow().setWindowAnimations(panelAnimStyle());
-   prev.dismiss();
-  }
-  activePanel=incoming;
- }
- void smoothDismiss(Dialog d){
-  if(d==null||!d.isShowing())return;
-  d.dismiss();
+  Window win=panel.getWindow();
+  win.setStatusBarColor(base);win.setNavigationBarColor(base);
+  win.setBackgroundDrawable(new ColorDrawable(base));
+  win.setWindowAnimations(panelAnimStyle());
+  panel.show();win.setLayout(-1,-1);
+  activePanel=panel;
+  if(!nested&&previous!=null&&previous!=panel&&previous.isShowing())previous.dismiss();
  }
  View full;
  WebChromeClient.CustomViewCallback exit;
@@ -606,21 +598,25 @@ public class Browser extends Activity {
    attach();if(w.getUrl()==null)w.loadUrl(url(w));return;
   }
   top.setVisibility(View.GONE);
-  int[][] colors={{0xff202226,0xff303b3c,0xff202328},{0xff22232b,0xff3d3948,0xff22232b},{0xff242324,0xff423a34,0xff242324},{0xff111216,0xff23252d,0xff101115}};
-  frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,colors[prefs.getInt("theme",0)]));
+  int[][] colors={{0xff202226,0xff303b3c,0xff202328},{0xff22232b,0xff3d3948,0xff22232b},{0xff242324,0xff423a34,0xff242324},{0xff111216,0xff23252d,0xff101115},{0xff102332,0xff1e4949,0xff10232a}};
+  frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,colors[Math.max(0,Math.min(colors.length-1,prefs.getInt("theme",0)))]));
   frame.addView(new Horizon(this));
   ScrollView sc=new ScrollView(this);sc.setFillViewport(true);
   LinearLayout h=box(false);h.setGravity(Gravity.CENTER_HORIZONTAL);
   int width=Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(32));
-  h.setPadding(0,Math.max(dp(24),getResources().getDisplayMetrics().heightPixels/10),0,dp(32));
-  TextView brand=label("Nodi",33,ink);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));brand.setLetterSpacing(.035f);
+  h.setPadding(0,dp(4),0,dp(32));
+  LinearLayout signals=box(true);signals.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+  signals.addView(new ShieldLight(this,false,this::blocking),dp(48),dp(48));
+  signals.addView(new ShieldLight(this,true,()->new VpnPanel(this)),dp(48),dp(48));
+  h.addView(signals,width,Math.max(dp(48),getResources().getDisplayMetrics().heightPixels/10));
+  TextView brand=label("Nodi Browser",28,ink);brand.setGravity(Gravity.CENTER);brand.setAutoSizeTextTypeUniformWithConfiguration(18,28,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.setMaxLines(1);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));brand.setLetterSpacing(.035f);
   Drawable brandLogo=getDrawable(getResources().getIdentifier("ic_brand","drawable",getPackageName()));
-  if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(42),dp(40));}
+  if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(58),dp(55));}
   brand.setCompoundDrawables(brandLogo,null,null,null);brand.setCompoundDrawablePadding(dp(11));h.addView(brand,-2,-2);h.setFocusableInTouchMode(true);h.requestFocus();
-  GradientDrawable searchGlass=bg(0xda3a3f46,24);searchGlass.setStroke(Math.max(1,dp(1)),0x2cffffff);
-  LinearLayout searchBox=box(true);searchBox.setBackground(searchGlass);searchBox.setPadding(0,0,dp(6),0);
-  EditText search=input(largeText()?"Search":"Search or enter URL");homeSearch=search;search.setBackground(control(0,24));search.setInputType(17);
-  search.setCompoundDrawables(icon("search",16,ink),null,null,null);search.setCompoundDrawablePadding(dp(9));
+  GradientDrawable searchGlass=bg(0xee24363f,19);searchGlass.setStroke(Math.max(1,dp(1)),0x546df2ce);
+  LinearLayout searchBox=box(true);searchBox.setBackground(searchGlass);searchBox.setPadding(dp(3),dp(2),dp(5),dp(2));
+  EditText search=input(largeText()?"Search":"Search or enter URL");homeSearch=search;search.setBackground(null);search.setPadding(dp(12),dp(8),dp(6),dp(8));search.setInputType(17);
+  search.setCompoundDrawables(icon("search",19,0xff6df2ce),null,null,null);search.setCompoundDrawablePadding(dp(9));
   search.setImeOptions(EditorInfo.IME_ACTION_GO);search.setOnEditorActionListener((v,a,k)->{go(search.getText().toString());return true;});
   searchBox.addView(search,new LinearLayout.LayoutParams(0,-2,1));
   ImageButton submit=bars.roundGoButton(()->{if(search.length()>0)go(search.getText().toString());});
@@ -629,9 +625,15 @@ public class Browser extends Activity {
    boolean show=search.hasFocus()&&search.getText()!=null&&search.getText().toString().trim().length()>0;
    submit.setVisibility(show?View.VISIBLE:View.GONE);
   };
-  search.setOnFocusChangeListener((v,f)->syncHomeGo.run());
+  search.setOnFocusChangeListener((v,f)->{
+   searchGlass.setStroke(Math.max(1,dp(1)),f?0xff6df2ce:0x546df2ce);
+   searchGlass.setColor(f?0xff19333b:0xee24363f);
+   syncHomeGo.run();
+  });
+  submit.setImageDrawable(icon("go",18,0xff102b32));
+  submit.setBackground(control(0xff6df2ce,14));
   search.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable s){syncHomeGo.run();}});
-  searchBox.addView(submit,new LinearLayout.LayoutParams(dp(30),dp(30)));
+  searchBox.addView(submit,new LinearLayout.LayoutParams(dp(44),dp(44)));
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(24);h.addView(searchBox,p);
   LinearLayout groups=box(false);h.addView(groups,width,-2);
   shortcuts(groups,"LIBRARY",blue,
@@ -644,7 +646,9 @@ public class Browser extends Activity {
    shortcut("shield","Ad block",0xffdbc6f7,this::blocking),
    shortcut("tools","Tools",0xffecb9ad,this::tools),
    shortcut("settings","Settings",blue,this::settings));
-  sc.addView(h);frame.addView(sc);reveal(brand,0);reveal(search,50);reveal(groups,95);
+  h.addView(new Space(this),new LinearLayout.LayoutParams(1,0,1));
+  TextView mark=label("jABER-IT™",12,muted);mark.setLetterSpacing(.12f);mark.setPadding(0,dp(24),0,0);h.addView(mark,-2,-2);
+  sc.addView(h);frame.addView(sc);reveal(brand,0);reveal(searchBox,50);reveal(groups,95);
  }
  void reveal(View v,int delay){
   if(!motion())return;
@@ -774,7 +778,8 @@ public class Browser extends Activity {
    homeOverlay.add(web);select(web);return;
   }
   if(tabs.size()>1){closeTab(web);return;}
-  new Prompt.Builder(this).setTitle("Exit Nodi Browser?")
+  new Prompt.Builder(this).centered().setTitle("Exit Nodi Browser?")
+   .setMessage("Ready to end this browsing session?")
    .setNegativeButton("Cancel",null).setPositiveButton("Exit",(d,i)->finish()).show();
  }
  void remember(String k,String u){
@@ -889,14 +894,19 @@ public class Browser extends Activity {
   public void onTextChanged(CharSequence s,int a,int b,int c){}
  }
  Dialog sheet(View v){
-  return present(new Dialog(this),v);
+  return present(new Dialog(this),v,false);
  }
- Dialog present(Dialog d,View v){
+ Dialog present(Dialog d,View v,boolean centered){
   registerDialog(d);
   d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(v);
-  Window win=d.getWindow();win.setBackgroundDrawable(bg(base,22));win.setWindowAnimations(motion()?getResources().getIdentifier("Slide","style",getPackageName()):0);win.setGravity(Gravity.BOTTOM);
-  win.setDimAmount(.48f);win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);d.show();win.setLayout(Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(16)),-2);
-  WindowManager.LayoutParams p=win.getAttributes();p.y=dp(8);win.setAttributes(p);
+  Window win=d.getWindow();
+  win.setBackgroundDrawable(bg(centered?panel:base,centered?26:22));
+  win.setWindowAnimations(!motion()?0:centered?android.R.style.Animation_Dialog:getResources().getIdentifier("Slide","style",getPackageName()));
+  win.setGravity(centered?Gravity.CENTER:Gravity.BOTTOM);
+  win.setDimAmount(centered?.58f:.48f);
+  win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+  d.show();win.setLayout(Math.min(dp(centered?360:440),getResources().getDisplayMetrics().widthPixels-dp(centered?40:16)),-2);
+  if(!centered){WindowManager.LayoutParams p=win.getAttributes();p.y=dp(8);win.setAttributes(p);}
   return d;
  }
  void menu(){

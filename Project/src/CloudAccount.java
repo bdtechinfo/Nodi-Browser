@@ -463,7 +463,7 @@ final class CloudAccount {
    String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","blockAggressive","blockPopups","vpnOnly","fill","notify","reconnect","wifi","charging","updates"};
    for(String k:boolKeys)if(settings.has(k))edit.putBoolean(k,settings.optBoolean(k));
    String[] intKeys={"engine","theme","zoom","player_mode","hls_choice","limit","speedKB"};
-   int[][] allowed={{0,1,2},{0,1,2,3},{85,100,115,130},{0,1,2},{0,1,2},{1,2,3,4,5},{0,128,256,512,1024,2048,4096}};
+   int[][] allowed={{0,1,2},{0,1,2,3,4},{85,100,115,130},{0,1,2},{0,1,2},{1,2,3,4,5},{0,128,256,512,1024,2048,4096}};
    for(int i=0;i<intKeys.length;i++){
     int value=settings.optInt(intKeys[i],-1);
     for(int candidate:allowed[i])if(candidate==value)edit.putInt(intKeys[i],value);

@@ -18,7 +18,8 @@ final class Prompt extends Dialog {
   final Prompt dialog;
   String title,message;
   View content;
-  boolean required;
+  boolean required,centered;
+  Builder centered(){centered=true;return this;}
   Builder requireChoice(){required=true;dialog.setCancelable(false);return this;}
   Builder(Browser owner){b=owner;dialog=new Prompt(b);}
   Builder setTitle(String value){title=value;return this;}
@@ -33,23 +34,27 @@ final class Prompt extends Dialog {
     if(run!=null)run.onClick(dialog,which);
    });
    action.setMinHeight(b.dp(48));
-   if(which==BUTTON_POSITIVE){
+   if(centered){
+    boolean exit=which==BUTTON_POSITIVE;
+    action.setBackground(b.control(exit?0xffffb59e:0xff294842,16));
+    action.setTextColor(exit?0xff421e16:0xff9ef4db);
+   }else if(which==BUTTON_POSITIVE){
     boolean destructive=text.equals("Delete")||text.equals("Restart")||text.equals("Clear");
     action.setBackground(b.control(destructive?0xffffbca9:b.blue,13));action.setTextColor(b.base);
    }
    dialog.buttons.put(which,action);return this;
   }
   Prompt show(){
-   LinearLayout root=b.box(false);int pad=b.dp(14);
-   root.setPadding(pad,b.dp(10),pad,pad);
+   LinearLayout root=b.box(false);int pad=b.dp(centered?20:14);
+   root.setPadding(pad,b.dp(centered?22:10),pad,pad);
    LinearLayout head=b.box(true);root.addView(head);
    TextView caption=b.label(title==null?"Confirm":title,19,b.ink);
    caption.setTypeface(Typeface.create("sans-serif-medium",0));b.cell(head,caption);
-   if(!required)head.addView(b.glyph("close","Close",dialog::dismiss));
+   if(!centered&&!required)head.addView(b.glyph("close","Close",dialog::dismiss));
    LinearLayout group=b.box(false);group.setBackground(b.bg(b.panel,18));
-   group.setPadding(b.dp(8),b.dp(10),b.dp(8),b.dp(10));root.addView(group);
+   group.setPadding(centered?0:b.dp(8),b.dp(10),centered?0:b.dp(8),b.dp(10));root.addView(group);
    if(message!=null){
-    TextView note=b.label(message,14,b.ink);note.setLineSpacing(b.dp(3),1);
+    TextView note=b.label(message,14,centered?b.muted:b.ink);note.setLineSpacing(b.dp(3),1);
     group.addView(note);
    }
    if(content!=null){
@@ -70,7 +75,7 @@ final class Prompt extends Dialog {
     if(stack)b.line(actions,button);else b.cell(actions,button);
    }
    ScrollView scroll=new ScrollView(b);scroll.addView(root);
-   b.present(dialog,scroll);return dialog;
+   b.present(dialog,scroll,centered);return dialog;
   }
  }
 }

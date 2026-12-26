@@ -14,19 +14,21 @@
 
 </div>
 
-## Download 0.49
+## Downloads
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.49.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.49/Nodi-Browser-0.49.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Android** | [Nodi-Browser-0.50.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.50/Nodi-Browser-0.50.apk) | Browse on Android 10+, manage tabs and save supported media. |
 | **Windows** | [NodiDM-Setup-0.49.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.49/NodiDM-Setup-0.49.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.49.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.49/NodiDM-Firefox-0.49.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.49.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.49/NodiDM-Chrome-0.49.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.49.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.49/NodiDM-Edge-0.49.zip) | Use the local download queue from Microsoft Edge. |
 
-## Android
+## Android 0.50
 
-Install the signed APK over your current Nodi Browser. Android asks you to approve installation. Use **Settings → Check for updates** for GitHub builds. Under **Privacy & Data**, adjust filtering, pause it for a site or require an active VPN. Android provides the VPN connection.
+Home shows a shield for ad filtering and a key for the active Android VPN route. Mint means on. Tap either icon to open its controls. Try **Settings → Browser → Home theme → Tidal mint**.
+
+Install the signed APK over your current Nodi Browser. Android asks you to approve installation. Use **Settings → Check for updates** for GitHub builds. Under **Privacy & Data**, adjust filtering, pause it for a site or require an active VPN. Android provides the VPN connection. If you installed the local 0.50 preview, install the final APK manually once because both builds share the same version name.
 
 <p align="center"><img src="docs/screens/home.png" width="30%" alt="Home shortcuts"> <img src="docs/screens/settings.png" width="30%" alt="Settings and network controls"> <img src="docs/screens/downloads.png" width="30%" alt="Downloads"></p>
 

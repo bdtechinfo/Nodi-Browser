@@ -14,29 +14,24 @@ final class AdShieldPanel {
  final Dialog dialog;
  final ScrollView sc;
  final LinearLayout body;
- final Runnable onReturn;
- boolean firstRender=true;
 
  AdShieldPanel(Browser owner){this(owner,null);}
  AdShieldPanel(Browser owner,Runnable backAction){
-  b=owner;onReturn=backAction;
+  b=owner;
   HostRules.ensureLoaded(b);
   dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
-  dialog.setOnCancelListener(d->{if(onReturn!=null)onReturn.run();});
   LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
   LinearLayout head=b.box(true);head.setPadding(b.dp(6),b.dp(4),b.dp(12),b.dp(4));
-  head.addView(b.glyph("back",tr("Back"),()->{dialog.dismiss();if(onReturn!=null)onReturn.run();}));
+  head.addView(b.glyph("back",tr("Back"),dialog::dismiss));
   TextView title=b.label(tr("Nodi Ad Shield"),21,b.ink);
   title.setTypeface(Typeface.create("sans-serif-medium",0));
-  b.cell(head,title);root.addView(head);
-  sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);
+  b.cell(head,title);head.addView(new ShieldLight(b,false,null),b.dp(24),b.dp(24));root.addView(head);
+  sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);sc.setSmoothScrollingEnabled(true);
   body=b.box(false);body.setPadding(b.dp(16),0,b.dp(16),b.dp(28));
   sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   dialog.setContentView(root);
-  Window w=dialog.getWindow();w.setStatusBarColor(b.base);w.setNavigationBarColor(b.base);
-  w.setWindowAnimations(b.panelAnimStyle());
   render();
-  b.openFullPanel(dialog);
+  b.openPanel(dialog,true,backAction);
  }
 
  String tr(String s){return UiText.local(b,s);}
@@ -153,27 +148,8 @@ final class AdShieldPanel {
    :(net.proxyEnabled?("Proxy active: "+net.proxySpec):"Configure VPN Kill-Switch, SOCKS5/HTTP Proxy & Private DNS");
   LinearLayout vpnRow=ListUi.row(b,db,SettingsPanel.LAVENDER,"wifi",tr("VPN, Proxy & DNS Shield"),vpnHint);
   ListUi.end(b,vpnRow,"next",b.muted);
-  vpnRow.setOnClickListener(v->new VpnPanel(b,()->new AdShieldPanel(b,onReturn)));
-  animateSections(savedScroll);
- }
-
- void animateSections(int savedScroll){
-  if(firstRender){
-   firstRender=false;
-   if(b.motion()){
-    for(int i=0;i<body.getChildCount();i++){
-     View child=body.getChildAt(i);
-     child.setAlpha(0f);child.setTranslationY(b.dp(10));
-     child.animate().alpha(1f).translationY(0f).setDuration(210).setStartDelay(Math.min(i*32L,130L)).setInterpolator(Browser.SMOOTH_OUT).start();
-    }
-   }
-  }else{
-   sc.post(()->sc.scrollTo(0,savedScroll));
-   if(b.motion()){
-    body.setAlpha(.84f);
-    body.animate().alpha(1f).setDuration(140).setInterpolator(Browser.SMOOTH_OUT).start();
-   }
-  }
+  vpnRow.setOnClickListener(v->new VpnPanel(b,this::render));
+  if(savedScroll>0)sc.post(()->sc.scrollTo(0,savedScroll));
  }
 
  void addStatePill(LinearLayout row,String text,boolean active){
