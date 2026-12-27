@@ -4,9 +4,9 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Reflection;
 using System.Runtime.InteropServices;
-[assembly: AssemblyVersion("0.53.0.0")]
-[assembly: AssemblyFileVersion("0.53.0.0")]
-[assembly: AssemblyInformationalVersion("0.53")]
+[assembly: AssemblyVersion("0.54.0.0")]
+[assembly: AssemblyFileVersion("0.54.0.0")]
+[assembly: AssemblyInformationalVersion("0.54")]
 static class Shared {
  [DllImport("shell32.dll",CharSet=CharSet.Unicode)]
  static extern void SHChangeNotify(int wEventId,uint uFlags,string dwItem1,string dwItem2);
@@ -16,7 +16,7 @@ static class Shared {
  const uint SHCNF_IDLIST=0x0000;
  const uint SHCNF_FLUSHNOWAIT=0x3000;
 
- public const string Version="0.53";
+ public const string Version="0.54";
  public const string PrivacyUrl="https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html";
  public static readonly string Inbox=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NodiDM","Inbox");
 

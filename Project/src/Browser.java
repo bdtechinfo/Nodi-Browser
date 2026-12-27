@@ -675,6 +675,7 @@ public class Browser extends Activity {
   searchBox.addView(submit,new LinearLayout.LayoutParams(dp(48),dp(48)));
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(16);h.addView(searchBox,p);
   LinearLayout groups=box(false);h.addView(groups,width,-2);
+  ListUi.section(this,groups,"RECENT SHORTCUTS",blue).addView(new RecentSites(this),-1,-2);
   shortcuts(groups,"LIBRARY",blue,
    shortcut("download","Downloads",blue,this::downloads),
    shortcut("book","Bookmarks",0xffc7bdf2,()->links("marks")),

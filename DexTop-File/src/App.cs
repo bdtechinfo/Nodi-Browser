@@ -1250,11 +1250,11 @@ class Nodi : Form {
    var updChk=new CheckBox{Text="Automatically check for updates",Checked=settings.AutoCheckUpdates,Location=new Point(16,214),AutoSize=true,ForeColor=textPrimary};
 
    var bLbl=new Label{Text="Browser Extension Bridge (8-Segment Accelerated)",ForeColor=mintAccent,Location=new Point(16,248),AutoSize=true,Font=statusFont};
-   var bInfo=new Label{Text="Local connection · 127.0.0.1:17891 (Chrome / Edge / Firefox)",ForeColor=textSecondary,Location=new Point(16,270),Size=new Size(458,20),AutoEllipsis=true,Font=statusBarFont};
+   var bInfo=new Label{Text="Local connection · 127.0.0.1:17891–17893 (Chrome / Edge / Firefox)",ForeColor=textSecondary,Location=new Point(16,270),Size=new Size(458,20),AutoEllipsis=true,Font=statusBarFont};
    var regChrome=new SoftButton("Check Chrome / Edge",SoftBtnStyle.Secondary,()=>{
     try{
      StartBridge();
-     AskSoft("Browser Bridge",bridgeReady?"NodiDM is ready on 127.0.0.1:17891.":"The local port is busy. Close the other instance and retry.",false);
+     AskSoft("Browser Bridge",bridgeReady?"NodiDM is ready on 127.0.0.1:"+localBridge.Port+".":"The local port is busy. Close the other instance and retry.",false);
     }catch(Exception ex){AskSoft("Browser Bridge",ex.Message,false);}
    }){Location=new Point(16,296),Width=152,Height=32};
    var regFx=new SoftButton("Check Firefox",SoftBtnStyle.Secondary,()=>{
@@ -1971,7 +1971,9 @@ class Nodi : Form {
   item.Running=true;timer.Start();item.Paused=false;item.Status="Downloading";
   SyncWaveState();SyncButtons();UpdateStatusBar();
   try{
-   if(settings.ShowProgressPopup&&formShown)try{ShowDetailsDialog(item);}catch(InvalidOperationException){}
+   DownloadProgressForm openProgress;
+   if(progressForms.TryGetValue(item,out openProgress)&&!openProgress.IsDisposed)openProgress.RefreshView();
+   else if(settings.ShowProgressPopup&&formShown)try{ShowDetailsDialog(item);}catch(InvalidOperationException){}
    await Task.Run(()=>item.Run());
    item.Status=item.Paused?"Paused":"Completed";
    if(item.Status=="Completed"&&(!Visible||WindowState==FormWindowState.Minimized))

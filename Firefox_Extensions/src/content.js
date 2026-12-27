@@ -6,7 +6,7 @@
   if (browser.extension?.inIncognitoContext || globalThis.__nodidm025) return;
   globalThis.__nodidm025 = true;
   for(const old of document.querySelectorAll('html > div[data-nodidm-overlay], [data-nodidm-overlay]')){
-    if(old.dataset.nodidmOverlay!=='0.53')old.remove();
+    if(old.dataset.nodidmOverlay!=='0.54')old.remove();
   }
   const direct = /^video\//.test(document.contentType);
   const MAJOR_RE = /^https?:\/\/(www\.|m\.|web\.|player\.|mobile\.|clips\.)?(facebook\.com|fb\.watch|tiktok\.com|vimeo\.com|dailymotion\.com|twitch\.tv|twitter\.com|x\.com)\//i;
@@ -27,7 +27,7 @@
   let environment;
 
   const host = document.createElement('div');
-  host.dataset.nodidmOverlay='0.53';
+  host.dataset.nodidmOverlay='0.54';
   host.style.cssText='all:initial;position:fixed!important;z-index:2147483646!important;pointer-events:none!important;display:block!important;width:max-content!important;height:auto!important;margin:0!important;padding:0!important;inset:auto!important';
   const root = host.attachShadow({mode:'closed'});
   const element=(tag,parent,label='')=>{const n=document.createElement(tag);n.textContent=label;parent.append(n);return n};
@@ -616,7 +616,7 @@
       const playing=!v.paused&&!v.ended;
       if(!primary&&!intent&&!v.controls&&(v.muted||v.defaultMuted||!v.volume)&&(v.loop||v.duration<=30))continue;
       if(!primary&&!intent&&!v.controls&&v.muted&&r.width<innerWidth*.53)continue;
-      if (v.mediaKeys || encrypted.has(v) || v.ended || (!playing && !seenPlaying.has(v) && !v.controls && !direct && !(primary && v.readyState>=1))) continue;
+      if (v.mediaKeys || encrypted.has(v) || (v.ended && !direct) || (!playing && !seenPlaying.has(v) && !v.controls && !direct && !(primary && v.readyState>=1))) continue;
       if (!v.currentSrc && !v.src && !v.srcObject && !v.querySelector("source[src]")) continue;
       if (playing) seenPlaying.add(v);
       const priority=(primary?6:0)+(intent?4:0)+(playing ? (v.muted ? 3 : 8) : 0)+(v.controls?1:0)+(v===lastMain?1:0);

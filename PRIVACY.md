@@ -1,12 +1,12 @@
-# Privacy and user guide · Unified Release 0.53
+# Privacy and user guide · Unified Release 0.54
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.53.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.53/Nodi-Browser-0.53.apk) | Browse on Android 10+, manage tabs and save supported media. |
-| **Windows** | [NodiDM-Setup-0.53.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.53/NodiDM-Setup-0.53.exe) | Queue files, resume supported transfers and merge compatible tracks. |
-| **Firefox** | [NodiDM-Firefox-0.53.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.53/NodiDM-Firefox-0.53.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
-| **Chrome** | [NodiDM-Chrome-0.53.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.53/NodiDM-Chrome-0.53.zip) | Choose a video on the page and send it to NodiDM on Windows. |
-| **Edge** | [NodiDM-Edge-0.53.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.53/NodiDM-Edge-0.53.zip) | Use the local download queue from Microsoft Edge. |
+| **Android** | [Nodi-Browser-0.54.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.54/Nodi-Browser-0.54.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Windows** | [NodiDM-Setup-0.54.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.54/NodiDM-Setup-0.54.exe) | Queue files, resume supported transfers and merge compatible tracks. |
+| **Firefox** | [NodiDM-Firefox-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.54/NodiDM-Firefox-0.54.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
+| **Chrome** | [NodiDM-Chrome-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.54/NodiDM-Chrome-0.54.zip) | Choose a video on the page and send it to NodiDM on Windows. |
+| **Edge** | [NodiDM-Edge-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.54/NodiDM-Edge-0.54.zip) | Use the local download queue from Microsoft Edge. |
 
 ## Install and connect
 
@@ -30,7 +30,7 @@ NodiDM saves settings and queue records locally. The account file uses Windows d
 
 ## Browser access
 
-Site access, scripting, active-tab access and response headers help identify candidate URLs, formats and sizes. Opening the quality menu can send media and page addresses and the referrer to NodiDM at 127.0.0.1 port 17891. A download request also sends file details and format choice. Android uses a nodidm link with the address and title. The companion and media tools may contact the source site. Extensions are excluded from private windows.
+Site access, scripting, active-tab access and response headers help identify candidate URLs, formats and sizes. Opening the quality menu can send media and page addresses and the referrer to NodiDM at 127.0.0.1 ports 17891–17893. A download request also sends file details and format choice. Android uses a nodidm link with the address and title. The companion and media tools may contact the source site. Extensions are excluded from private windows.
 
 ## Ad Shield and network settings
 
@@ -45,3 +45,7 @@ GitHub receives update checks and downloads. Automatic checks can be disabled in
 Remove the extension to revoke site access. Clear records before sharing a device. Uninstalling does not erase all downloaded files or remote backups. For cloud deletion or privacy questions request a private contact channel through project support. Never post passwords, personal addresses or tokens publicly.
 
 [Project support](https://github.com/bdtechinfo/Nodi-Browser/issues) · [Setup instructions](README.md#connect-your-browser)
+
+## Recent shortcuts
+
+Use Add under Recent shortcuts to save a name and web address. Long-press a tile to pin or unpin it. Pins stay first as you browse. The row suggests up to eight sites from history, excluding paths and queries. Clearing history removes suggestions. Saved shortcuts stay on this device until removed.

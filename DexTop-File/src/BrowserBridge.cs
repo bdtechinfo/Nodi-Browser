@@ -19,7 +19,8 @@ sealed class BridgeDownloadRequest {
 }
 
 sealed class BrowserBridge : IDisposable {
- readonly TcpListener listener=new TcpListener(IPAddress.Loopback,17891);
+ TcpListener listener;
+ public int Port {get;private set;}
  readonly SemaphoreSlim slots=new SemaphoreSlim(8);
  readonly Func<BridgeDownloadRequest,bool> enqueue;
  volatile bool closed;
@@ -29,8 +30,16 @@ sealed class BrowserBridge : IDisposable {
 
  public void Start(){
   Shared.ConfigureNetwork();
-  listener.ExclusiveAddressUse=true;
-  listener.Start(16);
+  foreach(int port in new[]{17891,17892,17893}){
+   listener=new TcpListener(IPAddress.Loopback,port);
+   try{
+    listener.ExclusiveAddressUse=true;
+    listener.Start(16);Port=port;break;
+   }catch(SocketException ex){
+    listener.Stop();
+    if(port==17893||(ex.SocketErrorCode!=SocketError.AddressAlreadyInUse&&ex.SocketErrorCode!=SocketError.AccessDenied))throw;
+   }
+  }
   Task.Run((Action)Listen);
  }
 
@@ -115,7 +124,7 @@ sealed class BrowserBridge : IDisposable {
    fields.TryGetValue("Origin",out origin);
    string host;
    fields.TryGetValue("Host",out host);
-   if((host!="127.0.0.1:17891"&&host!="localhost:17891")||
+   if((host!="127.0.0.1:"+Port&&host!="localhost:"+Port)||
       (origin!=null&&!Regex.IsMatch(origin,@"^(moz-extension://[0-9a-f-]{36}|chrome-extension://[a-p]{32})$"))){
     Reply(stream,null,403,new {error="Browser extension required."});return;
    }
@@ -292,5 +301,5 @@ sealed class BrowserBridge : IDisposable {
   }catch{return null;}
  }
 
- public void Dispose(){closed=true;listener.Stop();}
+ public void Dispose(){closed=true;if(listener!=null)listener.Stop();}
 }

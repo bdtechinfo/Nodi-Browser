@@ -606,7 +606,7 @@ sealed class SetupWizardForm : Form {
     +"Privacy Policy & User Guide: "+Shared.PrivacyUrl+"\r\n\r\n"
     +"PERMISSIONS & TERMS OF USE:\r\n"
     +"1. Grant of License: You are free to install, run, and update NodiDM on personal or commercial Windows PCs.\r\n"
-    +"2. System Changes: Setup installs program files & browser extensions, registers the local Browser Bridge (127.0.0.1:17891) & Firefox Native Host, and registers an uninstaller in Windows Installed Apps.\r\n"
+    +"2. System Changes: Setup installs program files & browser extensions, registers the local Browser Bridge (127.0.0.1:17891–17893) & Firefox Native Host, and registers an uninstaller in Windows Installed Apps.\r\n"
     +"3. Authorized Media Only: Use NodiDM only for files and streams you have permission to download. Respect copyright and DRM.\r\n"
     +"4. Bundled Open-Source Tools: Includes NodiDM.exe, NodiDM-Host.exe, browser extensions, yt-dlp, and FFmpeg 9.0.2.\r\n"
     +"5. No Warranty: Provided \"AS IS\" without warranties of any kind under Apache License 2.0."
@@ -659,7 +659,7 @@ sealed class SetupWizardForm : Form {
   startChk.Checked=true;startChk.Location=new Point(16,116);startChk.AutoSize=true;startChk.ForeColor=TextPrimary;startChk.UseMnemonic=false;
 
   var bridgeNote=new Label{
-   Text="Registers Windows Installed Apps uninstaller, Firefox Native Host & loopback port 17891.",
+   Text="Registers Windows Installed Apps uninstaller, Firefox Native Host & loopback ports 17891–17893.",
    Location=new Point(16,152),Size=new Size(524,20),ForeColor=TextMuted,UseMnemonic=false
   };
   optCard.Controls.AddRange(new Control[]{coreChk,mediaChk,shortcutChk,startChk,bridgeNote});
@@ -744,7 +744,7 @@ sealed class SetupWizardForm : Form {
   string t=dirBox.Text.Trim();
   doneSummary.Text="Location: "+t+"\n"
    +"Extensions: Extracted to "+Path.Combine(t,"Extensions")+" (Chrome, Edge and Firefox source)\n"
-   +"Browser Bridge: Start NodiDM to use 127.0.0.1:17891 · "+(mediaChk.Checked?"FFmpeg 9.0.2 + yt-dlp ready":"Core HTTP engine")+"\n"
+   +"Browser Bridge: Start NodiDM to use 127.0.0.1:17891–17893 · "+(mediaChk.Checked?"FFmpeg 9.0.2 + yt-dlp ready":"Core HTTP engine")+"\n"
    +"Uninstaller: Registered in Windows Settings -> Apps -> Installed apps";
  }
 

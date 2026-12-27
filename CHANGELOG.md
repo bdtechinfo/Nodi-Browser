@@ -1,5 +1,10 @@
 # Changes
 
+## 0.54
+
+- Android adds Recent shortcuts with local pins and manual entries.
+- Windows resumes progress updates in existing dialogs. The extensions check the local bridge on ports 17891–17893 before handing off a transfer, without automatically repeating a submitted download.
+
 ## 0.53
 
 - Unified Android, Windows and all three browser extensions at 0.53 with clean separation between brand logos and download action icons.
