@@ -1,8 +1,8 @@
-# Privacy and user guide · Android 0.51 · Desktop and extensions 0.51
+# Privacy and user guide · Android 0.52 · Desktop and extensions 0.51
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.51.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.51/Nodi-Browser-0.51.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Android** | [Nodi-Browser-0.52.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.52/Nodi-Browser-0.52.apk) | Browse on Android 10+, manage tabs and save supported media. |
 | **Windows** | [NodiDM-Setup-0.51.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.51/NodiDM-Setup-0.51.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.51/NodiDM-Firefox-0.51.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.51/NodiDM-Chrome-0.51.zip) | Choose a video on the page and send it to NodiDM on Windows. |

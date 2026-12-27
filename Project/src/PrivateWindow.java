@@ -45,7 +45,7 @@ public class PrivateWindow extends Activity {
  }
  private Button key(String icon,String name,Runnable run){
   Button b=new Button(this);b.setAllCaps(false);b.setText(name);b.setTextSize(12);b.setTextColor(bars.accent);
-  b.setStateListAnimator(null);b.setBackground(bars.ripple());b.setMinWidth(0);b.setMinimumWidth(0);
+  b.setStateListAnimator(null);b.setBackground(bars.navSurface(false));b.setMinWidth(0);b.setMinimumWidth(0);
   b.setPadding(0,bars.dp(6),0,bars.dp(6));b.setCompoundDrawables(null,bars.icon(icon,19,bars.accent),null,null);
   b.setCompoundDrawablePadding(bars.dp(3));b.setOnClickListener(v->run.run());return b;
  }

@@ -1,5 +1,11 @@
 # Changes
 
+## Android 0.52
+
+- Rounded the home search field, bottom bar and tab counter. The mint Go arrow keeps its 48 dp touch target without a filled background.
+- Hid normal navigation while the keyboard is open and restored it on dismissal. Added hover, focus and touch feedback in regular and private navigation.
+- Windows and browser extensions remain at 0.51.
+
 ## 0.51
 
 - Android, Windows and all three extensions share the mint N and arrow. Android adds Harbor slate, a 1.5-second splash, sliding panels and a compact Go control with a 48 dp touch target.

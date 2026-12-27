@@ -127,15 +127,48 @@ public class Browser extends Activity {
    for(int j=i;j<Math.min(i+columns,actions.length);j++)pair.addView(actions[j],new LinearLayout.LayoutParams(0,-2,1));
   }
  }
+ boolean keyboardVisible,addressEditing;
+ final Rect keyboardFrame=new Rect();
+ final Runnable finishAddressEdit=()->{
+  if(!keyboardVisible&&addressEditing){addressEditing=false;toolbar(true);}
+ };
+ void addressActivity(){
+  addressEditing=true;
+  toolbar(false);
+  // Physical keyboards do not send an IME visibility transition.
+  clock.removeCallbacks(finishAddressEdit);
+  if(!keyboardVisible)clock.postDelayed(finishAddressEdit,1400);
+ }
+ void keyboardChanged(boolean visible){
+  if(visible==keyboardVisible)return;
+  keyboardVisible=visible;
+  clock.removeCallbacks(finishAddressEdit);
+  if(!visible)addressEditing=false;
+  toolbar(!visible);
+ }
+ void checkKeyboard(){
+  if(Build.VERSION.SDK_INT>=30){
+   WindowInsets insets=root.getRootWindowInsets();
+   if(insets!=null)keyboardChanged(insets.isVisible(WindowInsets.Type.ime()));
+  }else{
+   View decor=root.getRootView();
+   decor.getWindowVisibleDisplayFrame(keyboardFrame);
+   if(keyboardFrame.height()>0)keyboardChanged(decor.getHeight()-keyboardFrame.bottom>dp(100));
+  }
+ }
  void toolbar(boolean visible){
   if(!prefs.getBoolean("autobar",true))visible=true;
   if(nav==null||full!=null||isInPictureInPictureMode())return;
-  boolean show=visible;
+  boolean show=visible&&!keyboardVisible&&!addressEditing;
   if(nav.getTag()!=null&&nav.getTag().equals(show))return;
   nav.setTag(show);nav.animate().cancel();
   if(!motion()){nav.setAlpha(1);nav.setTranslationY(0);nav.setVisibility(show?View.VISIBLE:View.GONE);return;}
-  if(show){nav.setVisibility(View.VISIBLE);nav.animate().alpha(1).translationY(0).setDuration(170).start();}
-  else nav.animate().alpha(0).translationY(dp(14)).setDuration(135).withEndAction(()->{
+  if(show){
+   if(nav.getVisibility()!=View.VISIBLE)nav.setTranslationY(Math.max(nav.getHeight(),dp(54))+dp(8));
+   nav.setVisibility(View.VISIBLE);
+   nav.animate().alpha(1).translationY(0).setDuration(210).setInterpolator(SMOOTH_OUT).start();
+  }
+  else nav.animate().alpha(0).translationY(Math.max(nav.getHeight(),dp(54))+dp(8)).setDuration(175).setInterpolator(new android.view.animation.AccelerateInterpolator()).withEndAction(()->{
    if(Boolean.FALSE.equals(nav.getTag()))nav.setVisibility(View.GONE);
   }).start();
  }
@@ -258,12 +291,14 @@ public class Browser extends Activity {
   bars=new BrowserBars(this,false,()->go(bar.getText().toString()),()->withPage(web::reload));
   top=bars.top;top.setBackgroundColor(base);bar=bars.entry;root.addView(top);
   bar.setOnFocusChangeListener((v,focused)->{
+   if(focused)addressActivity();else finishAddressEdit.run();
    if(!focused&&web!=null){bar.setText(url(web));bar.setSelection(0);}
   });
   loading=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);loading.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));
   root.addView(loading,-1,dp(2));loading.setVisibility(View.INVISIBLE);
   frame=new FrameLayout(this);root.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
   nav=bars.nav;bars.attachNav(root);
+  root.getViewTreeObserver().addOnGlobalLayoutListener(this::checkKeyboard);
   bars.addKey("back","Back",false,this::onBackPressed);
   bars.addKey("next","Forward",false,()->{
    if(homeOverlay.remove(web))select(web);
@@ -613,7 +648,7 @@ public class Browser extends Activity {
   Drawable brandLogo=getDrawable(getResources().getIdentifier("nodi","mipmap",getPackageName()));
   if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(58),dp(58));}
   brand.setCompoundDrawables(brandLogo,null,null,null);brand.setCompoundDrawablePadding(dp(11));h.addView(brand,-2,-2);h.setFocusableInTouchMode(true);h.requestFocus();
-  GradientDrawable searchGlass=bg(0xee24363f,19);searchGlass.setStroke(Math.max(1,dp(1)),0x546df2ce);
+  GradientDrawable searchGlass=bg(0xee24363f,32);searchGlass.setStroke(Math.max(1,dp(1)),0x546df2ce);
   LinearLayout searchBox=box(true);searchBox.setBackground(searchGlass);searchBox.setPadding(dp(3),dp(2),dp(5),dp(2));
   EditText search=input(largeText()?"Search":"Search or enter URL");homeSearch=search;search.setBackground(null);search.setPadding(dp(12),dp(8),dp(6),dp(8));search.setInputType(17);
   search.setCompoundDrawables(icon("search",19,0xff6df2ce),null,null,null);search.setCompoundDrawablePadding(dp(9));
@@ -625,14 +660,16 @@ public class Browser extends Activity {
    boolean show=search.hasFocus()&&search.getText()!=null&&search.getText().toString().trim().length()>0;
    submit.setVisibility(show?View.VISIBLE:View.GONE);
   };
+  search.setOnClickListener(v->addressActivity());
   search.setOnFocusChangeListener((v,f)->{
+   if(f)addressActivity();else finishAddressEdit.run();
    searchGlass.setStroke(Math.max(1,dp(1)),f?0xff6df2ce:0x546df2ce);
    searchGlass.setColor(f?0xff19333b:0xee24363f);
    syncHomeGo.run();
   });
-  submit.setImageDrawable(icon("go",14,0xff102b32));
-  submit.setBackground(new InsetDrawable(control(0xff80f7d5,11),dp(7)));
-  search.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable s){syncHomeGo.run();}});
+  submit.setImageDrawable(icon("go",16,0xff80f7d5));
+  submit.setBackground(null);
+  search.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable s){if(search.hasFocus())addressActivity();syncHomeGo.run();}});
   searchBox.addView(submit,new LinearLayout.LayoutParams(dp(48),dp(48)));
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(24);h.addView(searchBox,p);
   LinearLayout groups=box(false);h.addView(groups,width,-2);
@@ -772,7 +809,7 @@ public class Browser extends Activity {
   if(full!=null){exitVideo();return;}
   toolbar(true);
   if(top.getVisibility()==View.GONE&&web.getParent()==frame)top.setVisibility(View.VISIBLE);
-  if(bar.hasFocus()){root.requestFocus();return;}
+  if(bar.hasFocus()||(homeSearch!=null&&homeSearch.hasFocus()&&homeSearch.isAttachedToWindow()&&addressEditing)){root.requestFocus();return;}
   if(!homeOverlay.contains(web)&&web.canGoBack()){web.goBack();return;}
   if(!homeOverlay.contains(web)&&!url(web).isEmpty()){
    homeOverlay.add(web);select(web);return;

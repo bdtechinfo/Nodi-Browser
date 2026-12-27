@@ -18,19 +18,21 @@
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.51.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.51/Nodi-Browser-0.51.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Android** | [Nodi-Browser-0.52.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.52/Nodi-Browser-0.52.apk) | Browse on Android 10+, manage tabs and save supported media. |
 | **Windows** | [NodiDM-Setup-0.51.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.51/NodiDM-Setup-0.51.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.51/NodiDM-Firefox-0.51.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.51/NodiDM-Chrome-0.51.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.51/NodiDM-Edge-0.51.zip) | Use the local download queue from Microsoft Edge. |
 
-## Android 0.51
+## Android 0.52
+
+The rounded address field has a mint Go arrow. In normal browsing, the bottom bar slides away when you type and returns when the keyboard closes. The navigation buttons highlight on hover, focus and touch.
 
 Home shows a shield for ad filtering and a key for the active Android VPN route. Mint means on. Tap either icon to open its controls. Try **Settings → Browser → Home theme → Harbor slate**.
 
-Install the signed APK over your current Nodi Browser. Android asks you to approve installation. Use **Settings → Check for updates** for GitHub builds. Under **Privacy & Data**, adjust filtering, pause it for a site or require an active VPN. Android provides the VPN connection.
+Install the signed APK over your current Nodi Browser. Android asks you to approve installation. Use **Settings → Check for updates** for GitHub builds. If you already installed a 0.52 preview, install the final APK manually once. Under **Privacy & Data**, adjust filtering, pause it for a site or require an active VPN. Android provides the VPN connection.
 
-<p align="center"><img src="docs/screens/home.png" width="30%" alt="Home shortcuts"> <img src="docs/screens/settings.png" width="30%" alt="Settings and network controls"> <img src="docs/screens/downloads.png" width="30%" alt="Downloads"></p>
+<p align="center"><img src="docs/screens/home.png" width="23%" alt="Home shortcuts"> <img src="docs/screens/harbor.png" width="23%" alt="Harbor slate with a typed address"> <img src="docs/screens/settings.png" width="23%" alt="Settings and network controls"> <img src="docs/screens/downloads.png" width="23%" alt="Downloads"></p>
 
 ## Windows
 

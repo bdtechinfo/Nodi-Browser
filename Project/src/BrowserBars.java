@@ -60,7 +60,7 @@ final class BrowserBars {
   field.addView(go,gp);
   top.addView(field,new LinearLayout.LayoutParams(0,-2,1));
   refresh=key("refresh","Reload",false,reload);top.addView(refresh,dp(44),dp(44));
-  nav=row();nav.setBackground(bg(panel,20));nav.setPadding(dp(4),dp(3),dp(4),dp(3));
+  nav=row();nav.setBackground(bg(panel,32));nav.setPadding(dp(4),dp(3),dp(4),dp(3));
   count=new TextView(owner);count.setTextColor(accent);count.setTextSize(12);
   count.setTypeface(Typeface.DEFAULT_BOLD);count.setGravity(Gravity.CENTER);count.setBackground(bg(0xff394944,9));
  }
@@ -100,12 +100,14 @@ final class BrowserBars {
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(dp(10),dp(6),dp(10),dp(8));root.addView(nav,lp);
  }
  void addKey(String icon,String label,boolean primary,Runnable run){
-  nav.addView(key(icon,label,primary,run),new LinearLayout.LayoutParams(0,dp(48),1));
+  ImageButton button=key(icon,label,primary,run);
+  button.setBackground(navSurface(primary));
+  nav.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));
  }
  void tabs(Runnable open){
   FrameLayout tab=new FrameLayout(owner);tab.setOnClickListener(v->open.run());tab.setFocusable(true);
-  tab.setBackground(ripple());tab.setTag("tabsButton");
-  GradientDrawable outline=bg(Color.TRANSPARENT,7);outline.setStroke(dp(2),accent);count.setBackground(outline);
+  tab.setBackground(navSurface(false));tab.setTag("tabsButton");
+  GradientDrawable outline=bg(Color.TRANSPARENT,13);outline.setStroke(dp(2),accent);count.setBackground(outline);
   tab.addView(count,new FrameLayout.LayoutParams(dp(28),dp(26),Gravity.CENTER));
   nav.addView(tab,new LinearLayout.LayoutParams(0,dp(48),1));
  }
@@ -122,13 +124,23 @@ final class BrowserBars {
   Drawable d=owner.getDrawable(owner.getResources().getIdentifier("ic_"+key,"drawable",owner.getPackageName())).mutate();
   d.setTint(color);d.setBounds(0,0,dp(size),dp(size));return d;
  }
+ Drawable navSurface(boolean primary){
+  int tint=accent&0xffffff;
+  int normal=primary?(isolated?0xff49435f:0xff394944):Color.TRANSPARENT;
+  GradientDrawable surface=bg(normal,26);
+  surface.setColor(new ColorStateList(new int[][]{
+   {android.R.attr.state_pressed},{android.R.attr.state_hovered},{android.R.attr.state_focused},{}
+  },new int[]{(primary?0x49000000:0x26000000)|tint,(primary?0x38000000:0x19000000)|tint,
+    (primary?0x38000000:0x20000000)|tint,normal}));
+  return new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(0x18000000|tint),
+    surface,bg(Color.WHITE,26)),dp(4));
+ }
  Drawable ripple(){return new RippleDrawable(ColorStateList.valueOf(0x1da1e3cf),null,bg(Color.WHITE,16));}
  ImageButton key(String icon,String label,boolean primary,Runnable run){
   ImageButton button=new ImageButton(owner);button.setContentDescription(label);button.setOnClickListener(v->run.run());
   button.setPadding(dp(9),dp(9),dp(9),dp(9));
   button.setImageDrawable(icon(icon,17,primary?accent:0xfff2f4f6));
-  button.setBackground(primary?new RippleDrawable(ColorStateList.valueOf(0x1da1e3cf),
-   new InsetDrawable(bg(isolated?0xff49435f:0xff394944,13),dp(4)),null):ripple());
+  button.setBackground(ripple());
   return button;
  }
 }
