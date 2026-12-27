@@ -93,21 +93,13 @@ final class SettingsPanel {
   }));
  }
  void toggle(String icon,String label,String hint,String key,boolean fallback){
-  LinearLayout r=row(icon,label,hint);Knob knob=new Knob(prefs.getBoolean(key,fallback));
-  knob.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);r.addView(knob,dp(42),dp(25));
-  r.setTag(key);r.setContentDescription(tr(label)+(hint==null?"":", "+tr(hint)));
-  r.setAccessibilityDelegate(new View.AccessibilityDelegate(){
-   public void onInitializeAccessibilityNodeInfo(View v,AccessibilityNodeInfo info){
-    super.onInitializeAccessibilityNodeInfo(v,info);info.setClassName("android.widget.Switch");info.setCheckable(true);info.setChecked(knob.on);
-   }
-  });
-  r.setOnClickListener(v->{
-   boolean on=!knob.on;prefs.edit().putBoolean(key,on).apply();knob.set(on);
+  LinearLayout r=row(icon,label,hint);
+  attachKnob(b,r,key,tr(label),hint==null?null:tr(hint),prefs.getBoolean(key,fallback),on->{
+   prefs.edit().putBoolean(key,on).apply();
    if(key.equals("reduce")){
     if(on)for(int i=0;i<b.frame.getChildCount();i++)if(b.frame.getChildAt(i) instanceof Horizon)((Horizon)b.frame.getChildAt(i)).finish();
     for(android.webkit.WebView w:b.tabs)if(b.safe(w.getUrl()))w.evaluateJavascript(b.modeScript(),null);
    }
-   v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
    if(key.equals("fill")){
     android.view.autofill.AutofillManager manager=b.getSystemService(android.view.autofill.AutofillManager.class);
     if(!on&&manager!=null)manager.cancel();
@@ -127,10 +119,35 @@ final class SettingsPanel {
    if(key.equals("updates")){UpdateJob.schedule(b);if(on)UpdateJob.permission(b,true);}
   });
  }
- final class Knob extends View {
+ interface ToggleListener {void onChanged(boolean on);}
+ static Knob attachKnob(Browser b,LinearLayout r,String tag,String label,String hint,boolean initial,ToggleListener listener){
+  Knob knob=new Knob(b,initial);
+  knob.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  r.addView(knob,b.dp(42),b.dp(25));
+  if(tag!=null)r.setTag(tag);
+  r.setContentDescription(label+(hint==null?"":", "+hint));
+  r.setAccessibilityDelegate(new View.AccessibilityDelegate(){
+   public void onInitializeAccessibilityNodeInfo(View v,AccessibilityNodeInfo info){
+    super.onInitializeAccessibilityNodeInfo(v,info);
+    info.setClassName("android.widget.Switch");
+    info.setCheckable(true);
+    info.setChecked(knob.on);
+   }
+  });
+  r.setOnClickListener(v->{
+   boolean next=!knob.on;
+   knob.set(next);
+   v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+   if(listener!=null)listener.onChanged(next);
+  });
+  return knob;
+ }
+ static final class Knob extends View {
+  final Browser b;
   boolean on;float pos;ValueAnimator animator;
   final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-  Knob(boolean start){super(b);on=start;pos=on?1:0;}
+  Knob(Browser owner,boolean start){super(owner);b=owner;on=start;pos=on?1:0;}
+  int dp(int n){return b.dp(n);}
   void set(boolean checked){
    on=checked;if(animator!=null)animator.cancel();
    if(!b.motion()){pos=on?1:0;invalidate();return;}

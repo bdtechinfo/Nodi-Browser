@@ -18,15 +18,17 @@
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.54.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.54/Nodi-Browser-0.54.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Android** | [Nodi-Browser-0.55.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.55/Nodi-Browser-0.55.apk) | Browse on Android 10+, manage tabs and save supported media. |
 | **Windows** | [NodiDM-Setup-0.55.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.55/NodiDM-Setup-0.55.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.54/NodiDM-Firefox-0.54.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.54/NodiDM-Chrome-0.54.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.54/NodiDM-Edge-0.54.zip) | Use the local download queue from Microsoft Edge. |
 
-## Android 0.54
+## Android 0.55
 
-Use Add under Recent shortcuts to save a name and web address. Long-press a tile to pin or unpin it. Pins stay first as you browse. The row suggests up to eight sites from history, excluding paths and queries. Clearing history removes suggestions. Saved shortcuts stay on this device until removed.
+Home sits centered vertically with a two-row **Shortcuts** grid right below the search bar. Tap **Add** to save a custom shortcut name and address, or long-press any tile to pin, unpin, edit, remove or hide it. Pinned shortcuts stay fixed at the front even when history changes or is cleared. Tapping the Home search box glides smoothly upward into the top address bar.
+
+Opening Nodi Browser plays a zero-jump orbital light-arc splash transition into Home. **Menu** puts **Desktop site** and **Ad Shield** up front while removing redundant Refresh, and **Tools**, **Ad Shield**, **VPN Shield** and **Video controls** use the unified animated Settings switch.
 
 The adaptive launcher icon fills OEM masks edge-to-edge without an inner bordered box, and cold-boot hands off seamlessly to the splash screen without resizing. The rounded address field shows a mint Go arrow while typing, and the bottom bar hides when the keyboard opens.
 

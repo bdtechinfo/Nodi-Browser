@@ -1,10 +1,15 @@
 # Changes
 
+## Android 0.55
+
+- Expanded Home shortcuts to a balanced two-row grid with pinned badges, manual add/edit dialog, host-hide support and optional cloud backup/restore sync, while vertically centering the Home layout without altering user themes.
+- Added smooth 60fps upward search-to-URL bar docking motion from Home and redesigned `WaveIntro` with a zero-jump orbital light-arc sweep, specular sheen and portal zoom transition.
+- Promoted **Desktop site** and **Ad Shield** directly into **Menu**, removed redundant Refresh from Menu, and unified every boolean option across **Tools**, **Ad Shield**, **VPN Shield** and **Video controls** onto the animated `SettingsPanel` switch.
+
 ## Windows 0.55
 
 - Reuse full responses when servers ignore range requests. Isolate blocking segment reads and retry stalled ranges sooner.
 - Share one speed limiter across ranges, reduce media progress output and remove the unused legacy transfer loop.
-- APK and extensions remain at 0.54.
 
 ## 0.54
 

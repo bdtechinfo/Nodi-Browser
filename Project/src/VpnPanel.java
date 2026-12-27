@@ -87,12 +87,10 @@ final class VpnPanel {
 
   LinearLayout killRow=ListUi.row(b,vpnSec,SettingsPanel.AMBER,"shield",tr("VPN Kill-Switch (Require VPN)"),
    "Immediately block all tabs & downloads if system VPN disconnects");
-  addPill(killRow,st.killSwitch?"ON":"OFF",st.killSwitch);
-  killRow.setOnClickListener(v->{
-   boolean next=!st.killSwitch;
+  SettingsPanel.attachKnob(b,killRow,"vpnKillSwitch",tr("VPN Kill-Switch (Require VPN)"),null,st.killSwitch,next->{
    prefs.edit().putBoolean("vpnOnly",next).apply();
    b.toast(next?"VPN Kill-Switch enabled":"VPN Kill-Switch turned off");
-   render();
+   b.clock.postDelayed(()->{if(dialog.isShowing())render();},160);
   });
 
   LinearLayout sysVpn=ListUi.row(b,vpnSec,b.blue,"wifi",tr("Open Android VPN settings"),
@@ -129,15 +127,18 @@ final class VpnPanel {
 
    LinearLayout proxyToggle=ListUi.row(b,proxySec,SettingsPanel.LAVENDER,"link",tr("Route browser through proxy"),
     configured?(scheme+" • "+host+":"+port):"Configure a SOCKS5 (e.g. Orbot 127.0.0.1:9050) or HTTP proxy first");
-   addPill(proxyToggle,st.proxyEnabled&&configured?"ACTIVE":"OFF",st.proxyEnabled&&configured);
-   proxyToggle.setOnClickListener(v->{
-    if(!configured){openProxyEditor();return;}
-    boolean next=!st.proxyEnabled;
+   final SettingsPanel.Knob[] proxyKnob=new SettingsPanel.Knob[1];
+   proxyKnob[0]=SettingsPanel.attachKnob(b,proxyToggle,"vpnProxyToggle",tr("Route browser through proxy"),null,st.proxyEnabled&&configured,next->{
+    if(!configured){
+     proxyKnob[0].set(false);
+     openProxyEditor();
+     return;
+    }
     prefs.edit().putBoolean("proxyOn",next).apply();
     NetworkShield.applySavedProxy(()->{
      b.toast(next?("Proxy tunnel active ("+host+":"+port+")"):"Direct connection restored");
      for(WebView tab:b.tabs)if(b.safe(b.url(tab)))tab.reload();
-     if(dialog.isShowing())render();
+     b.clock.postDelayed(()->{if(dialog.isShowing())render();},160);
     });
    });
 

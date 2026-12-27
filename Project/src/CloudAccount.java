@@ -381,6 +381,12 @@ final class CloudAccount {
    if(b.safe(u)&&!MediaLinks.transientUrl(u))later.put(u);
   root.put("later",later);
   root.put("note",prefs.getString("note",""));
+  JSONArray shortcuts=new JSONArray();
+  for(RecentSites.Site s:RecentSites.saved()){
+   if(b.safe(s.url)&&!MediaLinks.transientUrl(s.url))
+    shortcuts.put(new JSONObject().put("url",s.url).put("name",s.name).put("pin",s.pin));
+  }
+  root.put("homeShortcuts",shortcuts);
 
   JSONObject settings=new JSONObject();
   String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","blockAggressive","blockPopups","vpnOnly","fill","notify","reconnect","wifi","charging","updates"};
@@ -457,6 +463,22 @@ final class CloudAccount {
   }
   String note=root.optString("note","");
   if(!note.isEmpty()&&prefs.getString("note","").isEmpty())edit.putString("note",note);
+  JSONArray cloudShortcuts=root.optJSONArray("homeShortcuts");
+  if(cloudShortcuts!=null){
+   Map<String,RecentSites.Site> mergedShortcuts=new LinkedHashMap<>();
+   for(RecentSites.Site s:RecentSites.saved())mergedShortcuts.put(s.url,s);
+   for(int i=0;i<cloudShortcuts.length()&&mergedShortcuts.size()<40;i++){
+    JSONObject o=cloudShortcuts.optJSONObject(i);
+    if(o==null)continue;
+    String u=o.optString("url"),n=o.optString("name").trim();
+    if(!n.isEmpty()&&u.length()<2048&&RecentSites.parse(u)!=null&&!MediaLinks.transientUrl(u)&&!mergedShortcuts.containsKey(u))
+     mergedShortcuts.put(u,new RecentSites.Site(u,n,o.optBoolean("pin")));
+   }
+   JSONArray outShortcuts=new JSONArray();
+   for(RecentSites.Site s:mergedShortcuts.values())
+    outShortcuts.put(new JSONObject().put("url",s.url).put("name",s.name).put("pin",s.pin));
+   edit.putString(RecentSites.KEY,outShortcuts.toString());
+  }
 
   JSONObject settings=root.optJSONObject("settings");
   if(settings!=null){

@@ -21,6 +21,8 @@ public class Browser extends Activity {
  final TabSession session=new TabSession(this);
  WaveIntro intro;
  EditText homeSearch;
+ LinearLayout homeSearchBox;
+ boolean homeDockedSearch;
  void privateWindow(){
   startActivity(new Intent(this,PrivateWindow.class).putExtra("filter",prefs.getBoolean("block",true)));
  }
@@ -293,7 +295,10 @@ public class Browser extends Activity {
   top=bars.top;top.setBackgroundColor(base);bar=bars.entry;root.addView(top);
   bar.setOnFocusChangeListener((v,focused)->{
    if(focused)addressActivity();else finishAddressEdit.run();
-   if(!focused&&web!=null){bar.setText(url(web));bar.setSelection(0);}
+   if(!focused&&web!=null){
+    if(homeDockedSearch&&(url(web).isEmpty()||homeOverlay.contains(web)))undockHomeSearch();
+    else{bar.setText(url(web));bar.setSelection(0);}
+   }
   });
   loading=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);loading.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));
   root.addView(loading,-1,dp(2));loading.setVisibility(View.INVISIBLE);
@@ -343,8 +348,11 @@ public class Browser extends Activity {
    }
    EditText field=homeSearch;
    if(field!=null){
-    field.requestFocus();
-    field.post(()->getSystemService(InputMethodManager.class).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
+    if(motion())dockHomeSearchToTop();
+    else{
+     field.requestFocus();
+     field.post(()->getSystemService(InputMethodManager.class).showSoftInput(field,InputMethodManager.SHOW_IMPLICIT));
+    }
    }
   }
   if(Intent.ACTION_VIEW.equals(i.getAction())&&safe(i.getDataString())){
@@ -634,24 +642,28 @@ public class Browser extends Activity {
   else if(!url(w).isEmpty()){
    attach();if(w.getUrl()==null)w.loadUrl(url(w));return;
   }
+  top.animate().cancel();top.setAlpha(1f);top.setTranslationY(0f);top.setScaleX(1f);top.setScaleY(1f);
+  homeDockedSearch=false;
   top.setVisibility(View.GONE);
   int[][] colors={{0xff202226,0xff303b3c,0xff202328},{0xff22232b,0xff3d3948,0xff22232b},{0xff242324,0xff423a34,0xff242324},{0xff111216,0xff23252d,0xff101115},{0xff102332,0xff1e4949,0xff10232a},{0xff142832,0xff294957,0xff122831}};
   frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,colors[Math.max(0,Math.min(colors.length-1,prefs.getInt("theme",0)))]));
   frame.addView(new Horizon(this));
-  ScrollView sc=new ScrollView(this);sc.setFillViewport(true);
+  ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
   LinearLayout h=box(false);h.setGravity(Gravity.CENTER_HORIZONTAL);
   int width=Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(32));
-  h.setPadding(0,dp(4),0,dp(32));
+  h.setPadding(0,dp(4),0,dp(20));
   LinearLayout signals=box(true);signals.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
-  signals.addView(new ShieldLight(this,false,this::blocking),dp(48),dp(48));
-  signals.addView(new ShieldLight(this,true,()->new VpnPanel(this)),dp(48),dp(48));
-  h.addView(signals,width,Math.max(dp(44),getResources().getDisplayMetrics().heightPixels/16));
+  signals.addView(new ShieldLight(this,false,this::blocking),dp(46),dp(46));
+  signals.addView(new ShieldLight(this,true,()->new VpnPanel(this)),dp(46),dp(46));
+  h.addView(signals,width,dp(46));
+  // Top flexible spacer balances with bottom spacer so Home content sits comfortably centered vertically
+  h.addView(new Space(this),new LinearLayout.LayoutParams(1,0,0.92f));
   TextView brand=label("Nodi Browser",28,ink);brand.setGravity(Gravity.CENTER);brand.setAutoSizeTextTypeUniformWithConfiguration(18,28,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.setMaxLines(1);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));brand.setLetterSpacing(.035f);
   Drawable brandLogo=getDrawable(getResources().getIdentifier("ic_brand_mark","drawable",getPackageName()));
   if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(52),dp(45));}
   brand.setCompoundDrawables(brandLogo,null,null,null);brand.setCompoundDrawablePadding(dp(11));h.addView(brand,-2,-2);h.setFocusableInTouchMode(true);h.requestFocus();
   GradientDrawable searchGlass=bg(0xee24363f,32);searchGlass.setStroke(Math.max(1,dp(1)),0x546df2ce);
-  LinearLayout searchBox=box(true);searchBox.setBackground(searchGlass);searchBox.setPadding(dp(3),dp(2),dp(5),dp(2));
+  LinearLayout searchBox=box(true);homeSearchBox=searchBox;searchBox.setBackground(searchGlass);searchBox.setPadding(dp(3),dp(2),dp(5),dp(2));
   EditText search=input(largeText()?"Search":"Search or enter URL");homeSearch=search;search.setBackground(null);search.setPadding(dp(12),dp(8),dp(6),dp(8));search.setInputType(17);
   search.setCompoundDrawables(icon("search",19,0xff6df2ce),null,null,null);search.setCompoundDrawablePadding(dp(9));
   search.setImeOptions(EditorInfo.IME_ACTION_GO);search.setOnEditorActionListener((v,a,k)->{go(search.getText().toString());return true;});
@@ -662,20 +674,22 @@ public class Browser extends Activity {
    boolean show=search.hasFocus()&&search.getText()!=null&&search.getText().toString().trim().length()>0;
    submit.setVisibility(show?View.VISIBLE:View.GONE);
   };
-  search.setOnClickListener(v->addressActivity());
+  search.setOnClickListener(v->{addressActivity();if(motion())dockHomeSearchToTop();});
+  searchBox.setOnClickListener(v->{if(motion())dockHomeSearchToTop();else{search.requestFocus();addressActivity();}});
   search.setOnFocusChangeListener((v,f)->{
    if(f)addressActivity();else finishAddressEdit.run();
    searchGlass.setStroke(Math.max(1,dp(1)),f?0xff6df2ce:0x546df2ce);
    searchGlass.setColor(f?0xff19333b:0xee24363f);
    syncHomeGo.run();
+   if(f&&motion()&&search.isShown()&&!homeDockedSearch&&search.getText().length()==0)dockHomeSearchToTop();
   });
   submit.setImageDrawable(icon("go",16,0xff80f7d5));
   submit.setBackground(null);
   search.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable s){if(search.hasFocus())addressActivity();syncHomeGo.run();}});
   searchBox.addView(submit,new LinearLayout.LayoutParams(dp(48),dp(48)));
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(16);h.addView(searchBox,p);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(14);h.addView(searchBox,p);
   LinearLayout groups=box(false);h.addView(groups,width,-2);
-  ListUi.section(this,groups,"RECENT SHORTCUTS",blue).addView(new RecentSites(this),-1,-2);
+  ListUi.section(this,groups,"SHORTCUTS",blue).addView(new RecentSites(this),-1,-2);
   shortcuts(groups,"LIBRARY",blue,
    shortcut("download","Downloads",blue,this::downloads),
    shortcut("book","Bookmarks",0xffc7bdf2,()->links("marks")),
@@ -686,9 +700,75 @@ public class Browser extends Activity {
    shortcut("shield","Ad block",0xffdbc6f7,this::blocking),
    shortcut("tools","Tools",0xffecb9ad,this::tools),
    shortcut("settings","Settings",blue,this::settings));
-  h.addView(new Space(this),new LinearLayout.LayoutParams(1,0,1));
-  TextView mark=label("jABER-IT™",12,muted);mark.setLetterSpacing(.12f);mark.setPadding(0,dp(24),0,0);h.addView(mark,-2,-2);
+  h.addView(new Space(this),new LinearLayout.LayoutParams(1,0,1.08f));
+  TextView mark=label("jABER-IT™",12,muted);mark.setLetterSpacing(.12f);mark.setPadding(0,dp(16),0,0);h.addView(mark,-2,-2);
   sc.addView(h);frame.addView(sc);reveal(brand,0);reveal(searchBox,50);reveal(groups,95);
+ }
+
+ void dockHomeSearchToTop(){
+  if(homeDockedSearch||homeSearchBox==null||!homeSearchBox.isAttachedToWindow())return;
+  homeDockedSearch=true;
+  String draft=homeSearch!=null&&homeSearch.getText()!=null?homeSearch.getText().toString():"";
+  int[] srcPos=new int[2],rootPos=new int[2];
+  homeSearchBox.getLocationInWindow(srcPos);
+  root.getLocationInWindow(rootPos);
+  float startY=Math.max(dp(44),srcPos[1]-rootPos[1]);
+  float startScale=homeSearchBox.getWidth()>0&&root.getWidth()>0
+   ?Math.max(0.84f,Math.min(1f,(float)homeSearchBox.getWidth()/root.getWidth())):0.92f;
+
+  top.animate().cancel();
+  top.setVisibility(View.VISIBLE);
+  bar.setText(draft);
+  bar.requestFocus();
+  bar.setSelection(bar.getText().length());
+  InputMethodManager imm=getSystemService(InputMethodManager.class);
+  if(imm!=null)imm.showSoftInput(bar,InputMethodManager.SHOW_IMPLICIT);
+
+  if(!motion()){
+   homeSearchBox.setVisibility(View.INVISIBLE);
+   return;
+  }
+  homeSearchBox.animate().cancel();
+  homeSearchBox.animate().alpha(0f).translationY(-dp(18)).scaleX(0.97f).scaleY(0.97f)
+   .setDuration(150).setInterpolator(SMOOTH_OUT)
+   .withEndAction(()->{if(homeDockedSearch&&homeSearchBox!=null)homeSearchBox.setVisibility(View.INVISIBLE);}).start();
+  top.setAlpha(0.35f);
+  top.setTranslationY(startY);
+  top.setScaleX(startScale);
+  top.setScaleY(0.96f);
+  top.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+   .setDuration(240).setInterpolator(SMOOTH_OUT).start();
+ }
+
+ void undockHomeSearch(){
+  if(!homeDockedSearch)return;
+  homeDockedSearch=false;
+  String draft=bar.getText()!=null?bar.getText().toString():"";
+  if(homeSearch!=null&&homeSearch.isAttachedToWindow())homeSearch.setText(draft);
+  if(!motion()||homeSearchBox==null||!homeSearchBox.isAttachedToWindow()){
+   top.setVisibility(View.GONE);
+   top.setAlpha(1f);top.setTranslationY(0f);top.setScaleX(1f);top.setScaleY(1f);
+   if(homeSearchBox!=null){homeSearchBox.setVisibility(View.VISIBLE);homeSearchBox.setAlpha(1f);homeSearchBox.setTranslationY(0f);homeSearchBox.setScaleX(1f);homeSearchBox.setScaleY(1f);}
+   return;
+  }
+  int[] srcPos=new int[2],rootPos=new int[2];
+  homeSearchBox.getLocationInWindow(srcPos);
+  root.getLocationInWindow(rootPos);
+  float targetY=Math.max(dp(44),srcPos[1]-rootPos[1]);
+  top.animate().cancel();
+  top.animate().alpha(0f).translationY(targetY*0.42f).scaleX(0.94f).scaleY(0.96f)
+   .setDuration(185).setInterpolator(SMOOTH_OUT).withEndAction(()->{
+    if(!homeDockedSearch&&(url(web).isEmpty()||homeOverlay.contains(web))){
+     top.setVisibility(View.GONE);
+     top.setAlpha(1f);top.setTranslationY(0f);top.setScaleX(1f);top.setScaleY(1f);
+    }
+   }).start();
+  homeSearchBox.animate().cancel();
+  homeSearchBox.setVisibility(View.VISIBLE);
+  homeSearchBox.setAlpha(0f);
+  homeSearchBox.setTranslationY(-dp(16));
+  homeSearchBox.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+   .setDuration(210).setInterpolator(SMOOTH_OUT).start();
  }
  void reveal(View v,int delay){
   if(!motion())return;
@@ -696,10 +776,13 @@ public class Browser extends Activity {
   v.animate().alpha(1).translationY(0).setDuration(210).setStartDelay(Math.min(delay,90)).setInterpolator(SMOOTH_OUT).start();
  }
  void attach(){
+  homeDockedSearch=false;
   toolbar(true);
   boolean wasGone=top.getVisibility()!=View.VISIBLE;
+  top.animate().cancel();top.setTranslationY(0f);top.setScaleX(1f);top.setScaleY(1f);
   top.setVisibility(View.VISIBLE);
   if(wasGone&&motion()){top.setAlpha(0f);top.animate().alpha(1f).setDuration(170).setInterpolator(SMOOTH_OUT).start();}
+  else top.setAlpha(1f);
   if(web.getParent()==frame)return;
   frame.removeAllViews();frame.setBackgroundColor(base);frame.addView(web);
   if(motion()){
@@ -812,7 +895,11 @@ public class Browser extends Activity {
   if(full!=null){exitVideo();return;}
   toolbar(true);
   if(top.getVisibility()==View.GONE&&web.getParent()==frame)top.setVisibility(View.VISIBLE);
-  if(bar.hasFocus()||(homeSearch!=null&&homeSearch.hasFocus()&&homeSearch.isAttachedToWindow()&&addressEditing)){root.requestFocus();return;}
+  if(homeDockedSearch||bar.hasFocus()||(homeSearch!=null&&homeSearch.hasFocus()&&homeSearch.isAttachedToWindow()&&addressEditing)){
+   root.requestFocus();
+   if(homeDockedSearch)undockHomeSearch();
+   return;
+  }
   if(!homeOverlay.contains(web)&&web.canGoBack()){web.goBack();return;}
   if(!homeOverlay.contains(web)&&!url(web).isEmpty()){
    homeOverlay.add(web);select(web);return;
@@ -957,21 +1044,30 @@ public class Browser extends Activity {
   LinearLayout l=box(false);l.setPadding(dp(14),dp(10),dp(14),dp(14));
   ScrollView scroll=new ScrollView(this);scroll.addView(l);Dialog d=sheet(scroll);
   LinearLayout header=box(true);cell(header,label("Menu",21,ink));header.addView(glyph("close","Close",d::dismiss));l.addView(header);
-  shortcuts(l,"BROWSER",blue,
-   menuItem(d,"book","Bookmarks",blue,()->links("marks")),
-   menuItem(d,"history","History",SettingsPanel.AMBER,()->links("history")),
-   menuItem(d,"download","Downloads",SettingsPanel.SKY,this::downloads),
-   menuItem(d,"settings","Settings",SettingsPanel.LAVENDER,this::settings));
+  boolean isDesktop=web!=null&&web.getSettings().getUseWideViewPort();
+  View desktopItem=menuItem(d,"desktop","Desktop site",isDesktop?blue:SettingsPanel.SKY,()->{
+   desktop();
+   toast(web.getSettings().getUseWideViewPort()?"Desktop site enabled":"Mobile site restored");
+  });
+  if(isDesktop){
+   desktopItem.setBackground(control(0xff2c403a,14));
+   desktopItem.setSelected(true);
+  }
+  shortcuts(l,"QUICK TOOLS",blue,
+   desktopItem,
+   menuItem(d,"shield","Ad Shield",SettingsPanel.LAVENDER,this::blocking),
+   menuItem(d,"private","Private",SettingsPanel.SKY,this::privateWindow),
+   menuItem(d,"tools","Tools",SettingsPanel.AMBER,this::tools));
   shortcuts(l,"CURRENT PAGE",SettingsPanel.LAVENDER,
    menuItem(d,"add","Add bookmark",blue,()->withPage(()->{remember("marks",url(web));toast("Saved");})),
-   menuItem(d,"refresh","Refresh",SettingsPanel.AMBER,()->withPage(web::reload)),
+   menuItem(d,"search","Find in page",SettingsPanel.AMBER,()->withPage(this::findText)),
    menuItem(d,"share","Share",SettingsPanel.SKY,()->withPage(()->startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,url(web)),null)))),
-   menuItem(d,"search","Find in page",SettingsPanel.LAVENDER,()->withPage(this::findText)));
-  shortcuts(l,"QUICK ACTIONS",SettingsPanel.SKY,
-   menuItem(d,"private","Private",blue,this::privateWindow),
-   menuItem(d,"qr","QR code",SettingsPanel.AMBER,extras::qrMenu),
-   menuItem(d,"translate","Translate",SettingsPanel.SKY,()->withPage(extras::translate)),
-   menuItem(d,"tools","Tools",SettingsPanel.LAVENDER,this::tools));
+   menuItem(d,"translate","Translate",SettingsPanel.LAVENDER,()->withPage(extras::translate)));
+  shortcuts(l,"LIBRARY & APP",SettingsPanel.SKY,
+   menuItem(d,"download","Downloads",blue,this::downloads),
+   menuItem(d,"book","Bookmarks",SettingsPanel.LAVENDER,()->links("marks")),
+   menuItem(d,"history","History",SettingsPanel.AMBER,()->links("history")),
+   menuItem(d,"settings","Settings",SettingsPanel.SKY,this::settings));
  }
  View menuItem(Dialog d,String key,String title,int color,Runnable run){
   return shortcut(key,title,color,()->{d.dismiss();run.run();});

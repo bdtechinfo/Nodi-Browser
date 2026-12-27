@@ -16,8 +16,9 @@ final class VideoPanel {
  final TextView time,mute,loop,speed;
  final SeekBar seek;
  final ImageButton play;
+ final SettingsPanel.Knob muteKnob,loopKnob;
  double duration,rate=1;
- boolean dragging;
+ boolean dragging,hasVideo;
  final Runnable poll=this::refresh;
 
  VideoPanel(Browser browser){
@@ -44,8 +45,22 @@ final class VideoPanel {
   play=b.glyph("play","Play or pause",()->{b.videoControl(0,1);b.clock.postDelayed(poll,80);});play.setBackground(b.control(0xff394944,16));b.cell(controls,play);
   Button forward=b.btn("+10 s",()->{b.videoControl(2,1);refresh();});forward.setContentDescription("Forward 10 seconds");b.cell(controls,forward);
   LinearLayout group=ListUi.section(b,body,"PLAYBACK",SettingsPanel.LAVENDER);
-  mute=option(group,"sound","Mute",()->{b.videoControl(3,1);refresh();});
-  loop=option(group,"loop","Loop",()->{b.videoControl(4,1);refresh();});
+  LinearLayout muteRow=ListUi.row(b,group,SettingsPanel.LAVENDER,"sound","Mute",null);
+  mute=b.label("",12,b.muted);mute.setVisibility(View.GONE);muteRow.addView(mute);
+  final SettingsPanel.Knob[] mk=new SettingsPanel.Knob[1];
+  mk[0]=SettingsPanel.attachKnob(b,muteRow,"videoMute","Mute",null,false,on->{
+   if(!hasVideo){mk[0].set(false);b.toast("Play a video first");return;}
+   b.videoControl(3,1);refresh();
+  });
+  muteKnob=mk[0];
+  LinearLayout loopRow=ListUi.row(b,group,SettingsPanel.LAVENDER,"loop","Loop",null);
+  loop=b.label("",12,b.muted);loop.setVisibility(View.GONE);loopRow.addView(loop);
+  final SettingsPanel.Knob[] lk=new SettingsPanel.Knob[1];
+  lk[0]=SettingsPanel.attachKnob(b,loopRow,"videoLoop","Loop",null,false,on->{
+   if(!hasVideo){lk[0].set(false);b.toast("Play a video first");return;}
+   b.videoControl(4,1);refresh();
+  });
+  loopKnob=lk[0];
   speed=option(group,"speed","Playback speed",()->ListUi.pick(b,"Playback speed","speed",
    new String[]{"0.5×","1×","1.5×","2×"},rate>=0.5&&rate<=2&&rate*2==Math.floor(rate*2)?(int)(rate*2)-1:-1,i->{b.videoControl(5,(i+1)*0.5);refresh();}));
   option(group,"expand","Picture in picture",()->{dialog.dismiss();b.pip();});
@@ -78,17 +93,18 @@ final class VideoPanel {
    JSONArray state=new JSONArray(raw);
    double elapsed=state.getDouble(0),length=state.getDouble(1);
    boolean paused=state.getBoolean(2),silent=state.getBoolean(3),repeat=state.getBoolean(4);
-   rate=state.getDouble(5);duration=length;
+   rate=state.getDouble(5);duration=length;hasVideo=true;
    time.setText(stamp(elapsed)+(duration>0?" / "+stamp(duration):"  ·  Live"));
    seek.setEnabled(duration>0);seek.setProgress(duration>0?(int)(1000*elapsed/duration):0);
    play.setImageDrawable(b.icon(paused?"play":"pause",21,b.blue));play.setContentDescription(paused?"Play":"Pause");
    mute.setText(silent?"On":"Off");loop.setText(repeat?"On":"Off");
+   muteKnob.set(silent);loopKnob.set(repeat);
    speed.setText((rate==1?"1":rate==2?"2":Double.toString(rate))+"×");
    return !paused;
   }catch(Exception unavailable){
-   duration=0;seek.setEnabled(false);seek.setProgress(0);time.setText("Play a video on this page first");
+   hasVideo=false;duration=0;seek.setEnabled(false);seek.setProgress(0);time.setText("Play a video on this page first");
    play.setImageDrawable(b.icon("play",21,b.blue));play.setContentDescription("Play or pause");
-   mute.setText("");loop.setText("");speed.setText("");
+   mute.setText("");loop.setText("");muteKnob.set(false);loopKnob.set(false);speed.setText("");
    return false;
   }
  }

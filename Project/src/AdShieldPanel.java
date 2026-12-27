@@ -79,16 +79,14 @@ final class AdShieldPanel {
 
   LinearLayout masterRow=ListUi.row(b,prot,b.blue,"shield",tr("Ad & tracker shield"),
    enabled?tr("Blocking banners, video ads & trackers"):tr("Protection is currently off"));
-  addStatePill(masterRow,enabled?"ON":"OFF",enabled);
-  masterRow.setOnClickListener(v->{
-   boolean next=!enabled;
+  SettingsPanel.attachKnob(b,masterRow,"shieldMaster",tr("Ad & tracker shield"),null,enabled,next->{
    prefs.edit().putBoolean("block",next).apply();
    for(WebView tab:b.tabs){
     FilteredClient fc=(FilteredClient)tab.getWebViewClient();
     fc.enabled=next;fc.syncDocumentStart(tab);
    }
    if(b.safe(b.url(b.web)))b.web.reload();
-   render();
+   b.clock.postDelayed(()->{if(dialog.isShowing())render();},160);
   });
 
   String currentUrl=b.url(b.web);
@@ -98,34 +96,31 @@ final class AdShieldPanel {
    boolean allowed=HostRules.isSiteAllowed(host);
    final String siteHost=host;
    LinearLayout siteRow=ListUi.row(b,prot,SettingsPanel.AMBER,"home",
-    allowed?("Protection paused on "+siteHost):("Pause shield on "+siteHost),
-    allowed?"Tap to resume ad blocking on this site":"Allow ads only on this website if layout breaks");
-   addStatePill(siteRow,allowed?"ALLOWED":"FILTERED",!allowed);
-   siteRow.setOnClickListener(v->{
-    HostRules.setSiteAllowed(siteHost,!allowed);
+    "Filter ads on "+siteHost,
+    allowed?"Protection paused on this site":"Turn off if layout breaks on this site");
+   SettingsPanel.attachKnob(b,siteRow,"shieldSite","Filter ads on "+siteHost,null,!allowed,filterOn->{
+    HostRules.setSiteAllowed(siteHost,!filterOn);
     for(WebView tab:b.tabs)((FilteredClient)tab.getWebViewClient()).syncDocumentStart(tab);
     if(b.safe(b.url(b.web)))b.web.reload();
-    render();
+    b.clock.postDelayed(()->{if(dialog.isShowing())render();},160);
    });
   }
 
   LinearLayout modeRow=ListUi.row(b,prot,SettingsPanel.LAVENDER,"bolt",tr("Filtering mode"),
    aggressive?"Aggressive (Ads + Trackers + YouTube Ad-Skip + Popunders)":"Standard (Balanced Ads & Trackers)");
-  addStatePill(modeRow,aggressive?"STRICT":"STANDARD",aggressive);
-  modeRow.setOnClickListener(v->{
-   prefs.edit().putBoolean("blockAggressive",!aggressive).apply();
+  SettingsPanel.attachKnob(b,modeRow,"shieldStrict",tr("Filtering mode"),null,aggressive,strict->{
+   prefs.edit().putBoolean("blockAggressive",strict).apply();
    for(WebView tab:b.tabs)((FilteredClient)tab.getWebViewClient()).syncDocumentStart(tab);
    if(b.safe(b.url(b.web)))b.web.reload();
-   render();
+   b.clock.postDelayed(()->{if(dialog.isShowing())render();},160);
   });
 
   LinearLayout popRow=ListUi.row(b,prot,SettingsPanel.SKY,"close",tr("Block pop-up & redirect tabs"),
    "Prevent script-triggered ad windows and popunders");
-  addStatePill(popRow,popups?"ON":"OFF",popups);
-  popRow.setOnClickListener(v->{
-   prefs.edit().putBoolean("blockPopups",!popups).apply();
+  SettingsPanel.attachKnob(b,popRow,"shieldPopups",tr("Block pop-up & redirect tabs"),null,popups,blockPop->{
+   prefs.edit().putBoolean("blockPopups",blockPop).apply();
    for(WebView tab:b.tabs)((FilteredClient)tab.getWebViewClient()).syncDocumentStart(tab);
-   render();
+   b.clock.postDelayed(()->{if(dialog.isShowing())render();},160);
   });
 
   // Section 2: Filter Database & Network Shield
@@ -150,13 +145,5 @@ final class AdShieldPanel {
   ListUi.end(b,vpnRow,"next",b.muted);
   vpnRow.setOnClickListener(v->new VpnPanel(b,this::render));
   if(savedScroll>0)sc.post(()->sc.scrollTo(0,savedScroll));
- }
-
- void addStatePill(LinearLayout row,String text,boolean active){
-  TextView pill=b.label(text,11,active?0xff102e29:b.muted);
-  pill.setTypeface(Typeface.create("sans-serif-medium",0));
-  pill.setPadding(b.dp(10),b.dp(4),b.dp(10),b.dp(4));
-  pill.setBackground(b.bg(active?b.blue:0xff353940,10));
-  row.addView(pill);
  }
 }
