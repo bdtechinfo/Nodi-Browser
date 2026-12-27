@@ -1,5 +1,9 @@
 # Changes
 
+## Android 0.57
+
+- Redesigned the bottom navigation bar into a sleek, compact floating crystal-glass capsule dock (removing the cluttered 5-box inner borders) with a glowing mint-jewel center Hub action and a custom vector navigation icon set (`ic_nav_back`, `ic_nav_forward`, `ic_nav_hub`, layered `ic_nav_tabs` card stack with live pill badge, and curved `ic_nav_home`).
+
 ## Android 0.56
 
 - Redesigned `WaveIntro` & `splash_back.xml` with a Midnight Sapphire dual-aura backdrop, extended 1.92s duration, live vector logo animation (luminous N-stroke energy pulse + spring-rebound download arrow + glass prism card + orbital sweep), wordmark and compact bottom `jABER-IT™` brand badge.

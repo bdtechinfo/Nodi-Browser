@@ -11,7 +11,7 @@ import android.view.animation.PathInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 
-/** Floating glassmorphic top & bottom bars with 60fps animated glass icons. */
+/** Sleek floating liquid-glass top bar & compact bottom capsule dock with custom vector icons. */
 final class BrowserBars {
  private static final PathInterpolator SPRING_OUT=new PathInterpolator(0.16f,1f,0.3f,1f);
  final Activity owner;
@@ -27,7 +27,7 @@ final class BrowserBars {
   accent=isolated?0xffdbcbff:0xffa1e3cf;
   panel=isolated?0xb8282538:0xad1b242c;
 
-  // Floating translucent top bar (transparent outer wrapper so unified canvas flows behind it seamlessly)
+  // Floating translucent top bar
   top=row();
   top.setBackgroundColor(Color.TRANSPARENT);
   top.setPadding(dp(12),dp(6),dp(12),dp(6));
@@ -77,7 +77,7 @@ final class BrowserBars {
   field.addView(go,gp);
   top.addView(field,new LinearLayout.LayoutParams(0,-2,1));
 
-  // Floating glass reload orb next to the glass URL capsule with 360-degree spin animation
+  // Floating glass reload orb next to URL capsule
   refresh=key("refresh","Reload",false,reload);
   refresh.setOnClickListener(v->{
    animateGlyph(refresh,"refresh");
@@ -91,16 +91,39 @@ final class BrowserBars {
   rp.leftMargin=dp(8);
   top.addView(refresh,rp);
 
-  // Floating frosted glass bottom navigation dock
+  // Sleek, single-piece compact floating crystal-glass bottom dock (no cluttered inner boxes)
   nav=row();
-  nav.setBackground(glassSurface(isolated?0xc4262336:0xb819232c,isolated?0x48dbcbff:0x406df2ce,30));
-  nav.setPadding(dp(6),dp(4),dp(6),dp(4));
+  nav.setBackground(dockGlassDrawable());
+  nav.setPadding(dp(8),dp(4),dp(8),dp(4));
+  nav.setElevation(dp(8));
 
   count=new TextView(owner);
-  count.setTextColor(accent);
-  count.setTextSize(11.5f);
-  count.setTypeface(Typeface.DEFAULT_BOLD);
+  count.setTextColor(0xfff2f8fb);
+  count.setTextSize(10.5f);
+  count.setTypeface(Typeface.create("sans-serif-bold",Typeface.BOLD));
   count.setGravity(Gravity.CENTER);
+ }
+
+ private Drawable dockGlassDrawable(){
+  // 1) Deep translucent frosted crystal body
+  GradientDrawable body=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+   isolated?new int[]{0xd62b273d,0xc81f1c2e,0xdc191626}:new int[]{0xd41e2d36,0xc6152028,0xdc101920});
+  body.setCornerRadius(dp(26));
+  body.setStroke(Math.max(1,dp(1)),isolated?0x46dbcbff:0x3e7ef5d4);
+
+  // 2) Top specular glass catch-light (gives authentic curved glass edge without inner clutter)
+  GradientDrawable topRim=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+   new int[]{0x28ffffff,0x06ffffff,0x00ffffff});
+  topRim.setCornerRadius(dp(26));
+
+  // 3) Subtle center ambient mint/violet glow behind the hub button
+  GradientDrawable centerAura=new GradientDrawable();
+  centerAura.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+  centerAura.setGradientRadius(dp(82));
+  centerAura.setColors(isolated?new int[]{0x24dbcbff,0x00000000}:new int[]{0x226df2ce,0x00000000});
+  centerAura.setCornerRadius(dp(26));
+
+  return new LayerDrawable(new Drawable[]{body,centerAura,topRim});
  }
 
  boolean motionEnabled(){
@@ -114,18 +137,24 @@ final class BrowserBars {
    target.setRotation(0f);
    target.animate().rotation(360f).scaleX(1.06f).scaleY(1.06f).setDuration(320).setInterpolator(SPRING_OUT)
     .withEndAction(()->target.animate().scaleX(1f).scaleY(1f).setDuration(120).start()).start();
-  }else if("back".equals(iconKey)){
-   target.animate().translationX(-dp(3)).scaleX(0.92f).scaleY(0.92f).setDuration(110).setInterpolator(SPRING_OUT)
-    .withEndAction(()->target.animate().translationX(0f).scaleX(1f).scaleY(1f).setDuration(170).setInterpolator(SPRING_OUT).start()).start();
-  }else if("next".equals(iconKey)){
-   target.animate().translationX(dp(3)).scaleX(0.92f).scaleY(0.92f).setDuration(110).setInterpolator(SPRING_OUT)
-    .withEndAction(()->target.animate().translationX(0f).scaleX(1f).scaleY(1f).setDuration(170).setInterpolator(SPRING_OUT).start()).start();
-  }else if("home".equals(iconKey)||"menu".equals(iconKey)){
-   target.animate().translationY(-dp(2)).scaleX(1.08f).scaleY(1.08f).setDuration(130).setInterpolator(SPRING_OUT)
-    .withEndAction(()->target.animate().translationY(0f).scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(SPRING_OUT).start()).start();
+  }else if(iconKey.contains("back")){
+   target.animate().translationX(-dp(3)).scaleX(0.91f).scaleY(0.91f).setDuration(105).setInterpolator(SPRING_OUT)
+    .withEndAction(()->target.animate().translationX(0f).scaleX(1f).scaleY(1f).setDuration(175).setInterpolator(SPRING_OUT).start()).start();
+  }else if(iconKey.contains("forward")||iconKey.contains("next")){
+   target.animate().translationX(dp(3)).scaleX(0.91f).scaleY(0.91f).setDuration(105).setInterpolator(SPRING_OUT)
+    .withEndAction(()->target.animate().translationX(0f).scaleX(1f).scaleY(1f).setDuration(175).setInterpolator(SPRING_OUT).start()).start();
+  }else if(iconKey.contains("hub")||iconKey.contains("menu")){
+   target.animate().rotation(90f).scaleX(1.1f).scaleY(1.1f).setDuration(155).setInterpolator(SPRING_OUT)
+    .withEndAction(()->{
+     target.setRotation(0f);
+     target.animate().scaleX(1f).scaleY(1f).setDuration(150).setInterpolator(SPRING_OUT).start();
+    }).start();
+  }else if(iconKey.contains("home")){
+   target.animate().translationY(-dp(2)).scaleX(1.1f).scaleY(1.1f).setDuration(125).setInterpolator(SPRING_OUT)
+    .withEndAction(()->target.animate().translationY(0f).scaleX(1f).scaleY(1f).setDuration(175).setInterpolator(SPRING_OUT).start()).start();
   }else{
-   target.animate().scaleX(1.1f).scaleY(1.1f).setDuration(120).setInterpolator(SPRING_OUT)
-    .withEndAction(()->target.animate().scaleX(1f).scaleY(1f).setDuration(160).setInterpolator(SPRING_OUT).start()).start();
+   target.animate().scaleX(1.12f).scaleY(1.12f).setDuration(120).setInterpolator(SPRING_OUT)
+    .withEndAction(()->target.animate().scaleX(1f).scaleY(1f).setDuration(165).setInterpolator(SPRING_OUT).start()).start();
   }
  }
 
@@ -140,8 +169,7 @@ final class BrowserBars {
    new int[]{0x22ffffff,0x06ffffff,0x00ffffff});
   sheen.setCornerRadius(dp(radius));
 
-  LayerDrawable layer=new LayerDrawable(new Drawable[]{baseGlass,sheen});
-  return layer;
+  return new LayerDrawable(new Drawable[]{baseGlass,sheen});
  }
 
  private static int blend(int c1,int c2,float ratio){
@@ -188,30 +216,37 @@ final class BrowserBars {
  void entryClear(){entry.setText("");entry.requestFocus();syncGo();}
 
  void attachNav(LinearLayout root){
-  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
-  lp.setMargins(dp(12),dp(4),dp(12),dp(8));
+  int screenW=owner.getResources().getDisplayMetrics().widthPixels;
+  int dockW=isolated?Math.min(dp(360),screenW-dp(24)):Math.min(dp(332),screenW-dp(32));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dockW>dp(240)?dockW:-1,-2);
+  lp.gravity=Gravity.CENTER_HORIZONTAL;
+  lp.setMargins(dp(16),dp(3),dp(16),dp(9));
   root.addView(nav,lp);
  }
 
- void addKey(String icon,String label,boolean primary,Runnable run){
-  ImageButton button=key(icon,label,primary,()->{
-   animateGlyph(nav.getChildAt(indexOfKey(label)),icon);
-   run.run();
-  });
-  button.setOnClickListener(v->{
-   animateGlyph(button,icon);
-   run.run();
-  });
-  button.setBackground(navSurface(primary));
-  nav.addView(button,new LinearLayout.LayoutParams(0,dp(43),1));
+ private String resolveNavIcon(String icon){
+  switch(icon){
+   case "back":return "nav_back";
+   case "next":return "nav_forward";
+   case "menu":return "nav_hub";
+   case "home":return "nav_home";
+   default:return icon;
+  }
  }
 
- private int indexOfKey(String label){
-  for(int i=0;i<nav.getChildCount();i++){
-   View c=nav.getChildAt(i);
-   if(label.equals(String.valueOf(c.getContentDescription())))return i;
-  }
-  return 0;
+ void addKey(String icon,String label,boolean primary,Runnable run){
+  String navGlyph=resolveNavIcon(icon);
+  ImageButton button=new ImageButton(owner);
+  button.setContentDescription(label);
+  button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+  button.setPadding(dp(8),dp(8),dp(8),dp(8));
+  button.setImageDrawable(icon(navGlyph,primary?19:18,primary?(isolated?0xfff5f0ff:0xff0d2621):0xffe7eff5));
+  button.setBackground(navSurface(primary));
+  button.setOnClickListener(v->{
+   animateGlyph(button,navGlyph);
+   run.run();
+  });
+  nav.addView(button,new LinearLayout.LayoutParams(0,dp(41),1));
  }
 
  void tabs(Runnable open){
@@ -219,27 +254,44 @@ final class BrowserBars {
   tab.setFocusable(true);
   tab.setBackground(navSurface(false));
   tab.setTag("tabsButton");
+
+  // Layered modern card-stack icon + crisp numeric pill badge
+  FrameLayout badgeStack=new FrameLayout(owner);
+  ImageView cards=new ImageView(owner);
+  cards.setImageDrawable(icon("nav_tabs",20,0xffe7eff5));
+  cards.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+  badgeStack.addView(cards,new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
+
+  GradientDrawable countPill=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+   isolated?new int[]{0xf0524870,0xf037304d}:new int[]{0xf01c463d,0xf0132f29});
+  countPill.setCornerRadius(dp(7));
+  countPill.setStroke(Math.max(1,dp(1)),accent);
+  count.setBackground(countPill);
+  count.setTextColor(accent);
+  count.setPadding(dp(3),0,dp(3),0);
+  FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,dp(14),Gravity.END|Gravity.TOP);
+  cp.topMargin=dp(1);
+  cp.rightMargin=dp(1);
+  count.setMinWidth(dp(14));
+  badgeStack.addView(count,cp);
+
+  tab.addView(badgeStack,new FrameLayout.LayoutParams(dp(30),dp(28),Gravity.CENTER));
   tab.setOnClickListener(v->{
-   animateGlyph(count,"tabs");
+   animateGlyph(badgeStack,"tabs");
    open.run();
   });
-  GradientDrawable outline=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-   isolated?new int[]{0x36dbcbff,0x14dbcbff}:new int[]{0x326df2ce,0x126df2ce});
-  outline.setCornerRadius(dp(11));
-  outline.setStroke(Math.max(1,dp(1)),accent);
-  count.setBackground(outline);
-  tab.addView(count,new FrameLayout.LayoutParams(dp(26),dp(23),Gravity.CENTER));
-  nav.addView(tab,new LinearLayout.LayoutParams(0,dp(43),1));
+  nav.addView(tab,new LinearLayout.LayoutParams(0,dp(41),1));
  }
 
  void updateTabs(int total){
   String next=total>99?"99+":String.valueOf(total);
   boolean changed=!next.contentEquals(count.getText());
   count.setText(next);
-  if(count.getParent() instanceof View)((View)count.getParent()).setContentDescription("Tabs, "+total+" open");
+  if(count.getParent()!=null&&count.getParent().getParent() instanceof View)
+   ((View)count.getParent().getParent()).setContentDescription("Tabs, "+total+" open");
   if(changed&&count.isShown()&&motionEnabled()){
    count.animate().cancel();
-   count.setScaleX(0.84f);count.setScaleY(0.84f);
+   count.setScaleX(0.78f);count.setScaleY(0.78f);
    count.animate().scaleX(1f).scaleY(1f).setDuration(180).setInterpolator(SPRING_OUT).start();
   }
  }
@@ -256,17 +308,41 @@ final class BrowserBars {
 
  Drawable navSurface(boolean primary){
   int tint=accent&0xffffff;
-  Drawable idle=primary
-   ?glassSurface(isolated?0x884c4368:0x7c27473f,isolated?0x72dbcbff:0x6e6df2ce,22)
-   :glassSurface(0x16ffffff,0x1cffffff,22);
-  Drawable active=glassSurface((primary?0xaa000000:0x44000000)|tint,(0x88000000)|tint,22);
+  if(primary){
+   // Sleek luminous mint/lavender glass jewel pill in the center of the dock
+   GradientDrawable jewel=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+    isolated?new int[]{0xf2e4d7ff,0xe6bda8f7}:new int[]{0xf49ef7da,0xe65ad3b0});
+   jewel.setCornerRadius(dp(19));
+   jewel.setStroke(Math.max(1,dp(1)),0x75ffffff);
+
+   GradientDrawable pressed=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+    isolated?new int[]{0xfff0e8ff,0xffe0d0ff}:new int[]{0xffbcfce7,0xff7de3c4});
+   pressed.setCornerRadius(dp(19));
+   pressed.setStroke(Math.max(1,dp(1)),0xaaffffff);
+
+   StateListDrawable states=new StateListDrawable();
+   states.addState(new int[]{android.R.attr.state_pressed},pressed);
+   states.addState(new int[]{android.R.attr.state_hovered},pressed);
+   states.addState(new int[]{android.R.attr.state_focused},pressed);
+   states.addState(new int[]{},jewel);
+   return new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(0x30000000),
+     states,bg(Color.WHITE,19)),dp(5),dp(2),dp(5),dp(2));
+  }
+
+  // Clean borderless floating icons at rest — soft luminous glass glow appears ONLY on touch/hover/focus!
+  GradientDrawable clearIdle=bg(Color.TRANSPARENT,19);
+  GradientDrawable softGlow=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+   new int[]{(0x2e000000)|tint,(0x18000000)|tint});
+  softGlow.setCornerRadius(dp(19));
+  softGlow.setStroke(1,(0x4a000000)|tint);
+
   StateListDrawable states=new StateListDrawable();
-  states.addState(new int[]{android.R.attr.state_pressed},active);
-  states.addState(new int[]{android.R.attr.state_hovered},active);
-  states.addState(new int[]{android.R.attr.state_focused},active);
-  states.addState(new int[]{},idle);
-  return new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(0x28000000|tint),
-    states,bg(Color.WHITE,22)),dp(3),dp(2),dp(3),dp(2));
+  states.addState(new int[]{android.R.attr.state_pressed},softGlow);
+  states.addState(new int[]{android.R.attr.state_hovered},softGlow);
+  states.addState(new int[]{android.R.attr.state_focused},softGlow);
+  states.addState(new int[]{},clearIdle);
+  return new InsetDrawable(new RippleDrawable(ColorStateList.valueOf(0x26000000|tint),
+    states,bg(Color.WHITE,19)),dp(3),dp(2),dp(3),dp(2));
  }
 
  Drawable ripple(){return new RippleDrawable(ColorStateList.valueOf(0x22a1e3cf),null,bg(Color.WHITE,18));}

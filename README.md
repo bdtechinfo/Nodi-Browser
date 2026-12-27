@@ -18,15 +18,15 @@
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.56.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.56/Nodi-Browser-0.56.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Android** | [Nodi-Browser-0.57.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.57/Nodi-Browser-0.57.apk) | Browse on Android 10+, manage tabs and save supported media. |
 | **Windows** | [NodiDM-Setup-0.55.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.55/NodiDM-Setup-0.55.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.54/NodiDM-Firefox-0.54.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.54/NodiDM-Chrome-0.54.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.54/NodiDM-Edge-0.54.zip) | Use the local download queue from Microsoft Edge. |
 
-## Android 0.56
+## Android 0.57
 
-Home, top URL bar and bottom navigation now share a single unified edge-to-edge backdrop with floating frosted-glass capsules and 60fps animated glass icons (`Back`, `Forward`, `Menu`, `Tabs`, `Home`, `Reload`, `Ad Shield`, `VPN`). Opening Nodi Browser plays a 1.92-second Midnight Sapphire splash featuring an animated vector N-wave energy pulse, spring-rebound download arrow, frosted glass prism emblem and bottom `jABER-IT™` brand badge.
+Home, top URL bar and bottom navigation share a single unified edge-to-edge backdrop with a compact floating crystal-glass bottom capsule dock, a luminous mint-jewel center Hub button and custom vector navigation glyphs (`Back`, `Forward`, `Menu Hub`, layered `Tabs` stack with badge, arched `Home`). Opening Nodi Browser plays a 1.92-second Midnight Sapphire splash featuring an animated vector N-wave energy pulse, spring-rebound download arrow, frosted glass prism emblem and bottom `jABER-IT™` brand badge.
 
 Home sits centered vertically with a two-row **Shortcuts** grid right below the search bar. Tap **Add** to save a custom shortcut name and address, or long-press any tile to pin, unpin, edit, remove or hide it. Pinned shortcuts stay fixed at the front even when history changes or is cleared. Tapping the Home search box glides smoothly upward into the top address bar.
 
