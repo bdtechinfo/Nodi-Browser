@@ -6,7 +6,7 @@
   if (browser.extension?.inIncognitoContext || globalThis.__nodidm025) return;
   globalThis.__nodidm025 = true;
   for(const old of document.querySelectorAll('html > div[data-nodidm-overlay], [data-nodidm-overlay]')){
-    if(old.dataset.nodidmOverlay!=='0.51')old.remove();
+    if(old.dataset.nodidmOverlay!=='0.53')old.remove();
   }
   const direct = /^video\//.test(document.contentType);
   const MAJOR_RE = /^https?:\/\/(www\.|m\.|web\.|player\.|mobile\.|clips\.)?(facebook\.com|fb\.watch|tiktok\.com|vimeo\.com|dailymotion\.com|twitch\.tv|twitter\.com|x\.com)\//i;
@@ -27,7 +27,7 @@
   let environment;
 
   const host = document.createElement('div');
-  host.dataset.nodidmOverlay='0.43';
+  host.dataset.nodidmOverlay='0.53';
   host.style.cssText='all:initial;position:fixed!important;z-index:2147483646!important;pointer-events:none!important;display:block!important;width:max-content!important;height:auto!important;margin:0!important;padding:0!important;inset:auto!important';
   const root = host.attachShadow({mode:'closed'});
   const element=(tag,parent,label='')=>{const n=document.createElement(tag);n.textContent=label;parent.append(n);return n};
@@ -39,12 +39,12 @@
     button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid #ffbf42;outline-offset:-2px}
     button:active,a:active{transform:scale(.97);opacity:.82}
     #badge{padding:0;position:relative;width:40px;height:40px;background:transparent}
-    #badge svg{width:27px;height:27px;border-radius:9px;border:1.5px solid rgba(161,227,207,.82);box-shadow:0 3px 10px #0008;display:block;background:linear-gradient(135deg,#2A4856,#112028);transition:transform .16s ease,box-shadow .16s ease}
-    #badge:hover svg{transform:scale(1.07);box-shadow:0 5px 14px #000a}
+    #badge svg{width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(128,247,213,.88);box-shadow:0 3px 10px rgba(0,0,0,.55);display:block;padding:4px;color:#80F7D5;background:linear-gradient(145deg,rgba(26,56,67,.94),rgba(13,29,36,.96));transition:transform .16s ease,box-shadow .16s ease,background .16s ease,color .16s ease}
+    #badge:hover svg{transform:scale(1.08);color:#fff;background:linear-gradient(145deg,#1d7a64,#0e4e40);box-shadow:0 5px 14px rgba(0,0,0,.68)}
     aside{width:min(344px,94vw);max-height:min(82vh,400px);overflow:auto;overscroll-behavior:contain;background:#fff;border:1px solid rgba(15,76,65,.12);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:8px 11px 6px}
     header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
     header strong{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:750;letter-spacing:-.01em}
-    header strong svg{width:16px;height:16px;border-radius:5px;background:#102e29;padding:1px;flex-shrink:0}
+    header strong svg{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#2A4856,#112028);border:1px solid rgba(128,247,213,.4);padding:1.5px;flex-shrink:0}
     header button{min-width:26px;min-height:26px;padding:0;font-size:17px;border-radius:7px;color:#526e67}
     header button:hover{background:#eef6f3;color:#102e29}
     p,small{display:block;margin:0 2px 6px}
@@ -62,7 +62,8 @@
     #copy:hover{background:#dceee8;transform:translateY(-1px)}
     #dl svg,#copy svg{width:14px;height:14px;flex-shrink:0}
     #qlist{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
-    .qrow{justify-content:space-between;flex-wrap:nowrap;background:#f2f8f6;color:#0e332c;padding:0 10px;border-radius:9px;min-height:34px;gap:8px;width:100%;font-size:12px;border:1px solid transparent;white-space:nowrap}
+    .qrow{justify-content:space-between;flex-wrap:nowrap;background:#f2f8f6;color:#0e332c;padding:0 10px;border-radius:9px;min-height:34px;gap:7px;width:100%;font-size:12px;border:1px solid transparent;white-space:nowrap}
+    .qrow svg{width:14px;height:14px;flex-shrink:0;color:#006957}
     .qrow span{font-weight:700;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
     .qrow em{font-style:normal;font-size:11px;font-weight:600;opacity:.86;text-align:right;white-space:nowrap;flex-shrink:0}
     .qrow:hover{background:#dff2eb;border-color:rgba(0,105,87,.22);transform:translateX(1px)}
@@ -83,6 +84,7 @@
       #copy{background:#1d3834;color:#d6f5ec}
       #copy:hover{background:#274a45}
       .qrow{background:#1a322e;color:#e7fff9}
+      .qrow svg{color:#7ef0cb}
       .qrow:hover{background:#24453f;border-color:rgba(126,240,203,.25)}
       #hide{color:#8eb0a7}
       #hide:hover{background:#1b3430;color:#d6f5ec}
@@ -101,19 +103,32 @@
     p.setAttribute('d',d);p.setAttribute('fill',fill);
     s.append(p);return s;
   };
-  const icon=makeSvg('0 0 128 128','M24 94V38 C24 30 37 27 42 35 L68 74','none');
-  const mark=icon.firstChild;
+  // Brand Logo (N + Arrow) for NodiDM header vs Action Icon (Download Arrow + Tray) for floating trigger & download buttons
+  const brandLogo=makeSvg('0 0 128 128','M24 94V38 C24 30 37 27 42 35 L68 74','none');
+  const mark=brandLogo.firstChild;
   mark.setAttribute('stroke','#65E4C1');mark.setAttribute('stroke-width','14');mark.setAttribute('stroke-linecap','round');
   const arrow=document.createElementNS(ns,'path');
   arrow.setAttribute('d','M83 30H97V70H109L90 98 71 70H83Z');arrow.setAttribute('fill','#EFF8FC');
-  icon.append(arrow);
-  badge.append(icon);
+  brandLogo.append(arrow);
+
+  const makeDlSvg=()=>{
+    const s=document.createElementNS(ns,'svg');
+    s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('fill','none');
+    for(const d of ['M12 4v10.5M7.5 10.5L12 15l4.5-4.5','M5 19h14']){
+      const p=document.createElementNS(ns,'path');
+      p.setAttribute('d',d);p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','2.2');
+      p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');
+      s.append(p);
+    }
+    return s;
+  };
+  badge.append(makeDlSvg());
   if(direct)host.style.setProperty('pointer-events','auto','important');
   const detail=element('aside',box);detail.hidden=true;
   const row=element('header',detail);
   const brand=element('strong',row);
-  brand.append(icon.cloneNode(true),'NodiDM');
-  const close=element('button',row,'Ã—');close.setAttribute('aria-label','Close details');
+  brand.append(brandLogo,'NodiDM');
+  const close=element('button',row,'×');close.setAttribute('aria-label','Close details');
   const info=element('p',detail);
   const metaBar=element('div',detail);metaBar.id='meta';metaBar.hidden=true;
   const qlist=element('div',detail);qlist.id='qlist';qlist.hidden=true;
@@ -121,7 +136,7 @@
   const message=element('small',detail);message.setAttribute('role','status');
   const actions=element('footer',detail);
   const link=element('a',actions);link.id='dl';
-  const dlIcon=makeSvg('0 0 24 24','M11 3h2v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3zm-6 16h14v2H5v-2z');
+  const dlIcon=makeDlSvg();
   const dlText=document.createElement('span');dlText.textContent='Download';
   link.append(dlIcon,dlText);
   const copy=element('button',actions);copy.id='copy';
@@ -135,7 +150,7 @@
     if(res)pills.push({text:res,cls:'chip'});
     if(dur)pills.push({text:dur,cls:'chip'});
     if(size)pills.push({text:size,cls:'chip'});
-    else if(checking)pills.push({text:'Checking sizeâ€¦',cls:'chip'});
+    else if(checking)pills.push({text:'Checking size…',cls:'chip'});
     metaBar.hidden=!pills.length;
     for(const item of pills){
       const sp=document.createElement('span');
@@ -173,11 +188,11 @@
   }
 
   async function sendToPc(payload){
-    message.textContent='Sending to NodiDM Desktopâ€¦';
+    message.textContent='Sending to NodiDM Desktop…';
     try{
       const r=await browser.runtime.sendMessage({kind:'nodidm-pc-download',pageUrl:location.href,referer:location.href,confirm:true,showDialog:true,...payload});
       if(r?.ok){
-        message.textContent='âœ“ Sent to NodiDM Desktop!';
+        message.textContent='✓ Sent to NodiDM Desktop!';
       }else{
         message.textContent=r?.error||'NodiDM Desktop is offline. Open NodiDM on PC.';
       }
@@ -246,7 +261,7 @@
         const tier=h>=2160?' 4K':h>=1440?' 2K':h>=720?' HD':'';
         const kbps=bw>0?Math.round(bw/1000)+' kbps':'';
         const bytes=bw>0&&dur>0?Math.round(bw*dur/8):0;
-        items.push({id:h?h+'p':'hls',h,bw,url:abs,quality:(h?h+'p'+tier:(kbps||'HLS Stream')),format:kbps?('HLS Â· '+kbps):'HLS',bytes,trackParam:false});
+        items.push({id:h?h+'p':'hls',h,bw,url:abs,quality:(h?h+'p'+tier:(kbps||'HLS Stream')),format:kbps?('HLS · '+kbps):'HLS',bytes,trackParam:false});
       }
       items.sort((a,b)=>(b.h-a.h)||(b.bw-a.bw));
       if(items.length){if(hlsParsed.size>=8)hlsParsed.delete(hlsParsed.keys().next().value);hlsParsed.set(m3u8Url,items);return items}
@@ -281,10 +296,11 @@
       rowLink.href=isAndroid
         ? ('nodidm://download/v1?url='+encodeURIComponent(rowUrl)+(item.trackParam===false?'':'&track='+encodeURIComponent(item.id))+'&title='+encodeURIComponent((title||'video').slice(0,120)))
         : '#nodidm-pc';
-      element('span',rowLink,(isAud?'ðŸŽµ ':'ðŸŽ¬ ')+item.quality);
+      rowLink.append(makeDlSvg());
+      element('span',rowLink,(isAud?'Audio · ':'')+item.quality);
       const meta=element('em',rowLink);
       const updateMeta=bytes=>{
-        meta.textContent=[item.format,(bytes&&(item.estimated||item.format.startsWith('HLS'))?'â‰ˆ ':'')+fmtSize(bytes),durationText(item.duration)].filter(Boolean).join(' Â· ');
+        meta.textContent=[item.format,(bytes&&(item.estimated||item.format.startsWith('HLS'))?'≈ ':'')+fmtSize(bytes),durationText(item.duration)].filter(Boolean).join(' · ');
         if(rowLink.isConnected)position();
       };
       updateMeta(item.bytes);
@@ -311,7 +327,7 @@
   async function maybeProbeOnPc(targetUrl){
     const seq=++probeSeq;
     if(pcProbed.get(targetUrl)?.expires>Date.now())return pcProbed.get(targetUrl);
-    message.textContent='Loading available qualities from NodiDM PCâ€¦';
+    message.textContent='Loading available qualities from NodiDM PC…';
     try{
       const r=await browser.runtime.sendMessage({kind:'nodidm-pc-probe',url:targetUrl,pageUrl:location.href,referer:location.href});
       if(seq!==probeSeq)return null;
@@ -458,14 +474,14 @@
     }
     let format=hint?.format||(ok?new URL(url).pathname.match(/\.(mp4|webm|mp3|m4a|m3u8|mpd|mkv)$/i)?.[1]?.toUpperCase():'Browser stream')||'MP4';
     const vw=active?.videoWidth||0, vh=active?.videoHeight||0;
-    const resText=(vh&&(!ok||active.currentSrc===url||active.currentSrc?.startsWith('blob:')))?(vw?`${vw}Ã—${vh} (${vh}p)`:`${vh}p`):'';
+    const resText=(vh&&(!ok||active.currentSrc===url||active.currentSrc?.startsWith('blob:')))?(vw?`${vw}×${vh} (${vh}p)`:`${vh}p`):'';
     const cleanTitle=mediaTitle(url);
     const outFmt=/^(hls|dash|mpd|m3u8|media)$/i.test(format)?'MP4':format.toUpperCase();
     info.textContent=cleanTitle;
     info.title=cleanTitle;
     dlText.textContent='Download '+outFmt;
     renderMetaChips({
-      format:format===outFmt?outFmt:`${format} â†’ ${outFmt}`,
+      format:format===outFmt?outFmt:`${format} → ${outFmt}`,
       res:resText,
       dur:durationText(),
       size:hint?.bytes?fmtSize(hint.bytes):'',
@@ -480,12 +496,12 @@
         const targetExt=/^(HLS|DASH|MPD|M3U8|MEDIA)$/i.test(fmt)?'MP4':fmt;
         const filename=safeFile(cleanTitle,targetExt);
         const h=detectedHeight||vh;
-        const res=h?(vw&&h===vh?`${vw}Ã—${vh} (${h}p)`:`${h}p`):'';
+        const res=h?(vw&&h===vh?`${vw}×${vh} (${h}p)`:`${h}p`):'';
         info.textContent=cleanTitle;
         info.title=filename;
         dlText.textContent='Download '+targetExt;
         renderMetaChips({
-          format:fmt===targetExt?targetExt:`${fmt} â†’ ${targetExt}`,
+          format:fmt===targetExt?targetExt:`${fmt} → ${targetExt}`,
           res,
           dur:durationText(detectedDur||active?.duration),
           size:bytes>0?fmtSize(bytes):'Size unknown'
@@ -651,7 +667,7 @@
       choices.replaceChildren();
       for(const url of urls){
         const u=new URL(url);
-        const opt=element('option',choices,(hints.get(url)?.format||'Media')+' Â· '+u.hostname+' Â· '+u.pathname.split('/').pop().slice(0,42));
+        const opt=element('option',choices,(hints.get(url)?.format||'Media')+' · '+u.hostname+' · '+u.pathname.split('/').pop().slice(0,42));
         opt.value=url;
       }
       if(urls.includes(old))choices.value=old;

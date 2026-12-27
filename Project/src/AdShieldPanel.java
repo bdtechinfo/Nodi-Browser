@@ -55,22 +55,22 @@ final class AdShieldPanel {
   glass.setCornerRadius(b.dp(20));
   glass.setStroke(Math.max(1,b.dp(1)),enabled?0x486df2ce:0x2fffffff);
   hero.setBackground(glass);
-  hero.setPadding(b.dp(16),b.dp(16),b.dp(16),b.dp(16));
+  hero.setPadding(b.dp(13),b.dp(12),b.dp(13),b.dp(12));
   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);
-  hp.topMargin=b.dp(10);
+  hp.topMargin=b.dp(6);
   body.addView(hero,hp);
 
-  TextView badge=b.label(enabled?"PREMIUM SHIELD ACTIVE":"SHIELD PAUSED",11,enabled?b.blue:0xffffbca9);
-  badge.setLetterSpacing(.09f);badge.setPadding(0,0,0,b.dp(4));
+  TextView badge=b.label(enabled?"PREMIUM SHIELD ACTIVE":"SHIELD PAUSED",10,enabled?b.blue:0xffffbca9);
+  badge.setLetterSpacing(.09f);badge.setPadding(0,0,0,b.dp(2));
   badge.setTypeface(Typeface.create("sans-serif-medium",0));
   hero.addView(badge);
 
-  TextView bigStats=b.label(nf.format(tabCount)+" blocked in this tab  •  "+nf.format(total)+" total",18,b.ink);
-  bigStats.setPadding(0,0,0,b.dp(4));
+  TextView bigStats=b.label(nf.format(tabCount)+" blocked in tab  •  "+nf.format(total)+" total",16,b.ink);
+  bigStats.setPadding(0,0,0,b.dp(3));
   bigStats.setTypeface(Typeface.create("sans-serif-medium",0));
   hero.addView(bigStats);
 
-  TextView ruleInfo=b.label(nf.format(HostRules.activeRuleCount())+" active host rules (bundled and updated lists)",12,b.muted);
+  TextView ruleInfo=b.label(nf.format(HostRules.activeRuleCount())+" active host rules (bundled and updated lists)",11,b.muted);
   ruleInfo.setPadding(0,0,0,0);
   hero.addView(ruleInfo);
 

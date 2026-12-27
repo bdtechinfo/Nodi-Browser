@@ -60,20 +60,27 @@ public class Transfers extends Service {
  }
  Handler main=new Handler(Looper.getMainLooper());
  int count;
+ String lastNoticeMsg="";
  final Runnable refreshNotice=new Runnable(){
   public void run(){
-   if(count==0)return;
+   if(count==0){lastNoticeMsg="";return;}
    long speed=0;int waiting=0;
    for(Task t:tasks)if(t.running){speed+=t.speed;if(t.status.startsWith("Waiting"))waiting++;}
    String msg=count+" active • "+android.text.format.Formatter.formatFileSize(Transfers.this,speed)+"/s";
    if(waiting>0)msg+=" • "+waiting+" waiting";
-   getSystemService(NotificationManager.class).notify(10,notice(msg));main.postDelayed(this,2000);
+   if(!msg.equals(lastNoticeMsg)){
+    lastNoticeMsg=msg;
+    getSystemService(NotificationManager.class).notify(10,notice(msg));
+   }
+   main.postDelayed(this,speed>0?1800:3500);
   }
  };
- public void onDestroy(){main.removeCallbacks(refreshNotice);super.onDestroy();}
+ public void onDestroy(){main.removeCallbacks(refreshNotice);lastNoticeMsg="";super.onDestroy();}
 
  Notification notice(String msg){
-  return new Notification.Builder(this,"downloads").setSmallIcon(android.R.drawable.stat_sys_download)
+  int smallIcon=getResources().getIdentifier("ic_download","drawable",getPackageName());
+  if(smallIcon==0)smallIcon=android.R.drawable.stat_sys_download;
+  return new Notification.Builder(this,"downloads").setSmallIcon(smallIcon)
    .setContentTitle("Nodi • Downloads").setContentText(msg)
    .setContentIntent(PendingIntent.getActivity(this,0,new Intent(this,Browser.class).setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("files",true),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT))
    .setOnlyAlertOnce(true).build();

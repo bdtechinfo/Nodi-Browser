@@ -180,6 +180,7 @@ static class SetupEngine {
    if(!String.IsNullOrEmpty(arguments))
     scType.InvokeMember("Arguments",BindingFlags.SetProperty,null,sc,new object[]{arguments});
    scType.InvokeMember("Save",BindingFlags.InvokeMethod,null,sc,null);
+   File.SetLastWriteTimeUtc(lnkPath,DateTime.UtcNow);
   }catch{}
  }
 
@@ -290,9 +291,18 @@ static class SetupEngine {
 
   if(createShortcuts){
    report(93,"Creating Desktop & Start Menu shortcuts...");
-   string desk=Environment.GetFolderPath(IsAdmin()?Environment.SpecialFolder.CommonDesktopDirectory:Environment.SpecialFolder.DesktopDirectory);
-   if(String.IsNullOrEmpty(desk))desk=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+   string userDesk=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+   string pubDesk=Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory);
+   string desk=IsAdmin()&&!String.IsNullOrEmpty(pubDesk)?pubDesk:userDesk;
+   if(String.IsNullOrEmpty(desk))desk=userDesk;
    CreateShortcut(Path.Combine(desk,"NodiDM.lnk"),mainExe,installDir,"NodiDM 8-Segment Download Manager",null);
+   if(!String.IsNullOrEmpty(pubDesk)&&!String.Equals(pubDesk,desk,StringComparison.OrdinalIgnoreCase)){
+    string stalePubLnk=Path.Combine(pubDesk,"NodiDM.lnk");
+    if(File.Exists(stalePubLnk)){
+     try{File.Delete(stalePubLnk);}
+     catch{CreateShortcut(stalePubLnk,mainExe,installDir,"NodiDM 8-Segment Download Manager",null);}
+    }
+   }
 
    string smRoot=Environment.GetFolderPath(IsAdmin()?Environment.SpecialFolder.CommonPrograms:Environment.SpecialFolder.Programs);
    if(String.IsNullOrEmpty(smRoot))smRoot=Environment.GetFolderPath(Environment.SpecialFolder.Programs);
@@ -304,6 +314,7 @@ static class SetupEngine {
     CreateShortcut(Path.Combine(smDir,"Uninstall NodiDM.lnk"),uninstExe,installDir,"Uninstall NodiDM","--uninstall");
    }
   }
+  Shared.RefreshExistingShortcuts(mainExe,true);
 
   report(97,"Registering NodiDM "+Shared.Version+" in Windows Installed Apps...");
   RegistryKey hive=IsAdmin()?Registry.LocalMachine:Registry.CurrentUser;
@@ -549,10 +560,7 @@ sealed class SetupWizardForm : Form {
   Font=new Font("Segoe UI",9.5f);
 
   brandBmp=NodiWaveIcon.RenderWaveBitmap(48,0f,false);
-  using(var b32=NodiWaveIcon.RenderWaveBitmap(32,0f,false)){
-   IntPtr h=b32.GetHicon();
-   using(var tmp=Icon.FromHandle(h))winIcon=(Icon)tmp.Clone();
-  }
+  winIcon=NodiWaveIcon.CreateBrandIcon(32);
   Icon=winIcon;
 
   var header=new Panel{Dock=DockStyle.Top,Height=78,BackColor=HeaderBg};
@@ -898,10 +906,7 @@ sealed class UninstallForm : Form {
   ForeColor=TextPrimary;
   Font=new Font("Segoe UI",9.5f);
 
-  using(var b32=NodiWaveIcon.RenderWaveBitmap(32,0f,false)){
-   IntPtr h=b32.GetHicon();
-   using(var tmp=Icon.FromHandle(h))winIcon=(Icon)tmp.Clone();
-  }
+  winIcon=NodiWaveIcon.CreateBrandIcon(32);
   Icon=winIcon;
 
   string dir=SetupEngine.FindInstalledLocation(overrideDir);

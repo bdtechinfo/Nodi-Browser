@@ -99,17 +99,17 @@ public class Browser extends Activity {
  }
  ImageButton glyph(String key,String description,Runnable action){
   ImageButton b=new ImageButton(this);b.setContentDescription(description);
-  b.setBackground(control(0,22));b.setImageDrawable(icon(key,18,ink));
-  b.setMinimumWidth(dp(46));b.setMinimumHeight(dp(46));b.setPadding(dp(10),dp(10),dp(10),dp(10));
+  b.setBackground(control(0,20));b.setImageDrawable(icon(key,17,ink));
+  b.setMinimumWidth(dp(40));b.setMinimumHeight(dp(40));b.setPadding(dp(8),dp(8),dp(8),dp(8));
   b.setOnClickListener(v->action.run());press(b);return b;
  }
  View shortcut(String key,String text,int color,Runnable action){
-  LinearLayout row=box(true);row.setMinimumHeight(dp(54));row.setPadding(dp(9),dp(7),dp(4),dp(7));
+  LinearLayout row=box(true);row.setMinimumHeight(dp(48));row.setPadding(dp(9),dp(5),dp(4),dp(5));
   row.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x27ffffff),null,bg(Color.WHITE,14)));
   ImageView symbol=new ImageView(this);symbol.setImageDrawable(icon(key,15,color));
-  GradientDrawable sBg=bg((color&0xffffff)|0x1a000000,10);sBg.setStroke(1,(color&0xffffff)|0x26000000);
-  symbol.setPadding(dp(7),dp(7),dp(7),dp(7));symbol.setBackground(sBg);
-  row.addView(symbol,dp(29),dp(29));
+  GradientDrawable sBg=bg((color&0xffffff)|0x1a000000,9);sBg.setStroke(1,(color&0xffffff)|0x26000000);
+  symbol.setPadding(dp(6),dp(6),dp(6),dp(6));symbol.setBackground(sBg);
+  row.addView(symbol,dp(27),dp(27));
   TextView name=label(text,14,ink);name.setPadding(dp(9),0,0,0);
   name.setTypeface(Typeface.create("sans-serif-medium",0));row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
   row.setOnClickListener(v->action.run());row.setFocusable(true);press(row);return row;
@@ -181,6 +181,7 @@ public class Browser extends Activity {
  String playerScript;
  Handler clock=new Handler(Looper.getMainLooper());
  Dialog library,activePanel;
+ Runnable libraryRefresh;
  final java.util.Set<WebView> homeOverlay=java.util.Collections.newSetFromMap(new java.util.WeakHashMap<WebView,Boolean>());
  CancellationSignal googleRequest;
  final Set<Dialog> openDialogs=Collections.newSetFromMap(new WeakHashMap<>());
@@ -268,19 +269,19 @@ public class Browser extends Activity {
  }
  Button btn(String text,Runnable action){
   Button b=new Button(this);b.setAllCaps(false);b.setText(text);b.setTextSize(13);b.setStateListAnimator(null);b.setElevation(0);b.setMinimumHeight(0);b.setMinWidth(0);b.setMinimumWidth(0);
-  b.setTextColor(ink);b.setBackground(control(tile,13));b.setPadding(dp(6),dp(6),dp(6),dp(6));b.setMinHeight(dp(48));
+  b.setTextColor(ink);b.setBackground(control(tile,12));b.setPadding(dp(8),dp(5),dp(8),dp(5));b.setMinHeight(dp(42));
   press(b);
   b.setOnClickListener(v->action.run());return b;
  }
  void cell(LinearLayout row,View v){
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(2),dp(3),dp(2),dp(3));row.addView(v,p);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(2),dp(2),dp(2),dp(2));row.addView(v,p);
  }
  void line(LinearLayout l,View v){
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(6),dp(3),dp(6),dp(3));l.addView(v,p);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(6),dp(2),dp(6),dp(2));l.addView(v,p);
  }
  EditText input(String hint){
   EditText x=new EditText(this);x.setHint(hint);x.setSingleLine();x.setTextColor(ink);x.setHintTextColor(muted);
-  x.setPadding(dp(14),dp(8),dp(10),dp(8));x.setBackground(control(tile,18));x.setTextSize(14);x.setMinHeight(dp(48));return x;
+  x.setPadding(dp(13),dp(6),dp(10),dp(6));x.setBackground(control(tile,15));x.setTextSize(14);x.setMinHeight(dp(42));return x;
  }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  boolean safe(String u){return u!=null&&(u.startsWith("https://")||u.startsWith("http://"));}
@@ -366,6 +367,7 @@ public class Browser extends Activity {
   super.onResume();
   appVisible=true;
   if(web!=null)web.onResume();
+  if(library!=null&&library.isShowing()&&libraryRefresh!=null)libraryRefresh.run();
  }
  protected void onPause(){
   appVisible=false;
@@ -643,10 +645,10 @@ public class Browser extends Activity {
   LinearLayout signals=box(true);signals.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
   signals.addView(new ShieldLight(this,false,this::blocking),dp(48),dp(48));
   signals.addView(new ShieldLight(this,true,()->new VpnPanel(this)),dp(48),dp(48));
-  h.addView(signals,width,Math.max(dp(48),getResources().getDisplayMetrics().heightPixels/10));
+  h.addView(signals,width,Math.max(dp(44),getResources().getDisplayMetrics().heightPixels/16));
   TextView brand=label("Nodi Browser",28,ink);brand.setGravity(Gravity.CENTER);brand.setAutoSizeTextTypeUniformWithConfiguration(18,28,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.setMaxLines(1);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));brand.setLetterSpacing(.035f);
-  Drawable brandLogo=getDrawable(getResources().getIdentifier("nodi","mipmap",getPackageName()));
-  if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(58),dp(58));}
+  Drawable brandLogo=getDrawable(getResources().getIdentifier("ic_brand_mark","drawable",getPackageName()));
+  if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(52),dp(45));}
   brand.setCompoundDrawables(brandLogo,null,null,null);brand.setCompoundDrawablePadding(dp(11));h.addView(brand,-2,-2);h.setFocusableInTouchMode(true);h.requestFocus();
   GradientDrawable searchGlass=bg(0xee24363f,32);searchGlass.setStroke(Math.max(1,dp(1)),0x546df2ce);
   LinearLayout searchBox=box(true);searchBox.setBackground(searchGlass);searchBox.setPadding(dp(3),dp(2),dp(5),dp(2));
@@ -671,7 +673,7 @@ public class Browser extends Activity {
   submit.setBackground(null);
   search.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable s){if(search.hasFocus())addressActivity();syncHomeGo.run();}});
   searchBox.addView(submit,new LinearLayout.LayoutParams(dp(48),dp(48)));
-  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(24);h.addView(searchBox,p);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(16);h.addView(searchBox,p);
   LinearLayout groups=box(false);h.addView(groups,width,-2);
   shortcuts(groups,"LIBRARY",blue,
    shortcut("download","Downloads",blue,this::downloads),
@@ -1181,7 +1183,7 @@ public class Browser extends Activity {
    tasks.add(0,task);
    if(Build.VERSION.SDK_INT>=33&&prefs.getBoolean("notify",true)&&!prefs.getBoolean("notificationAsked",false)&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
     {prefs.edit().putBoolean("notificationAsked",true).apply();requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);}
-   start(this,task);toast("Download started: "+task.name);
+   start(this,task);if(libraryRefresh!=null)libraryRefresh.run();toast("Download started: "+task.name);
  }
  String URLConnectionType(String name){
   String m=java.net.URLConnection.guessContentTypeFromName(name);return m==null?"application/octet-stream":m;
@@ -1201,18 +1203,19 @@ public class Browser extends Activity {
    new SettingsPanel(this,true);
   });
   ImageButton btnMore=glyph("menu","Download actions",()->choose("Downloads",new String[]{"Pause all","Resume paused","Watch later","Clear completed records"},action->{
-   if(action==0)for(Task t:tasks){
+   if(action==0){for(Task t:tasks){
     if(t.uri.isEmpty()&&!t.status.equals("Saving")&&(t.running||t.status.equals("Queued"))){
      t.pause=true;t.status=t.running?"Pausing":"Paused";t.save();
     }
-   }
-   if(action==1)for(Task t:tasks)if(!t.running&&t.status.startsWith("Paused"))start(this,t);
+   }if(libraryRefresh!=null)libraryRefresh.run();}
+   if(action==1){for(Task t:tasks)if(!t.running&&t.status.startsWith("Paused"))start(this,t);if(libraryRefresh!=null)libraryRefresh.run();}
    if(action==2){if(library!=null&&library.isShowing())library.dismiss();links("later");}
    if(action==3)new Prompt.Builder(this).setTitle("Clear downloads?").setMessage("Remove completed records? Saved files will stay in Downloads.")
     .setPositiveButton("Clear",(dlg,index)->{
      for(Task t:new ArrayList<>(tasks))if(!t.running&&!t.deleting&&!t.uri.isEmpty()){
       tasks.remove(t);prefs.edit().remove("job"+t.id).apply();
      }
+     if(libraryRefresh!=null)libraryRefresh.run();
     }).setNegativeButton("Cancel",null).show();
   }));
   ImageButton closeDl=glyph("close","Close",()->{if(library!=null)library.dismiss();});
@@ -1247,15 +1250,21 @@ public class Browser extends Activity {
    String previous="";
    final Map<Task,Runnable> progressUpdates=new HashMap<>();
    public void run(){
+   clock.removeCallbacks(this);
    if(!d.isShowing()||isFinishing())return;
-   if(!appVisible){clock.postDelayed(this,5000);return;}
+   if(!appVisible)return;
+   boolean anyActive=false;
+   for(Task t:tasks)if(t.running||"Downloading".equals(t.status)||"Starting".equals(t.status)||"Queued".equals(t.status)||"Pausing".equals(t.status)||"Saving".equals(t.status)){anyActive=true;break;}
    String q=filter.getText().toString().toLowerCase(Locale.ROOT);
    StringBuilder state=new StringBuilder(q).append('/').append(mode[0]).append('/').append(selection.revision);
    for(Task t:tasks)state.append(t.id).append(t.uri).append(t.type).append(t.deleting).append(t.status).append(t.name).append(t.total>0).append(t.running).append(t.cancel);
    String key=state.toString();
    if(previous.equals(key)){
-    for(Runnable refresh:progressUpdates.values())refresh.run();
-    clock.postDelayed(this,tasks.stream().anyMatch(t->t.running)?750:5000);return;
+    if(anyActive){
+     for(Runnable refresh:progressUpdates.values())refresh.run();
+     clock.postDelayed(this,750);
+    }
+    return;
    }
    progressUpdates.clear();
    previous=key;items.removeAllViews();selection.visible.clear();
@@ -1308,8 +1317,9 @@ public class Browser extends Activity {
     selection.bind(row,t);
    }
    if(items.getChildCount()==0)line(items,label("No downloads found",14,ink));
-   clock.postDelayed(this,1000);
+   if(anyActive&&appVisible)clock.postDelayed(this,850);
   }};
+  libraryRefresh=update;
   selection.redraw=()->{clock.removeCallbacks(update);update.run();};
   category.setOnClickListener(v->ListUi.pick(this,"Show downloads","folder",groups,mode[0],n->{
    if(mode[0]!=n)selection.clear();mode[0]=n;category.setText(groups[n]+" ▾");clock.removeCallbacks(update);update.run();
@@ -1317,7 +1327,7 @@ public class Browser extends Activity {
   filter.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable e){
    selection.clear();selection.redraw.run();
   }});
-  update.run();d.setOnDismissListener(x->{selection.redraw=null;clock.removeCallbacks(update);unregisterDialog(d);if(library==d)library=null;});
+  update.run();d.setOnDismissListener(x->{selection.redraw=null;clock.removeCallbacks(update);if(libraryRefresh==update)libraryRefresh=null;unregisterDialog(d);if(library==d)library=null;});
  }
  boolean needsLink(Task t){
   return t.uri.isEmpty()&&t.status.startsWith("Stopped")&&
@@ -1344,6 +1354,7 @@ public class Browser extends Activity {
      if(t.cancel){tasks.remove(t);t.part.delete();prefs.edit().remove("job"+t.id).apply();}
      else {t.status="Paused";t.save();}
     }
+    if(libraryRefresh!=null)libraryRefresh.run();
    });return;
   }
   if(!complete){
@@ -1358,8 +1369,8 @@ public class Browser extends Activity {
    choose(t.name,new String[]{t.ready?"Save again":t.status.equals("Restart?")?"Restart from zero":t.status.startsWith("Stopped")?"Retry":"Resume","Details","Delete"},i->{
     if(i==1)details(t);else if(i==2)remove(t);else if(t.status.equals("Restart?"))
      new Prompt.Builder(this).setTitle("Restart download?").setMessage("Resume unavailable. Discard "+size(t.done)+" and download again ("+size(t.total)+")?")
-     .setPositiveButton("Restart",(d,j)->{if(t.part.delete()||!t.part.exists()){t.done=0;t.tag="";start(this,t);}}).setNegativeButton("Cancel",null).show();
-    else start(this,t);
+     .setPositiveButton("Restart",(d,j)->{if(t.part.delete()||!t.part.exists()){t.done=0;t.tag="";start(this,t);if(libraryRefresh!=null)libraryRefresh.run();}}).setNegativeButton("Cancel",null).show();
+    else{start(this,t);if(libraryRefresh!=null)libraryRefresh.run();}
    });return;
   }
   choose(t.name,new String[]{"Open","Share","Rename","Re-Download","Details","Delete","Save a copy to…"},i->{
@@ -1374,7 +1385,7 @@ public class Browser extends Activity {
       try{
        if(getContentResolver().update(u,vals,null,null)!=1)throw new IOException();
        try(android.database.Cursor c=getContentResolver().query(u,new String[]{"_display_name"},null,null,null)){
-        if(c.moveToFirst()){t.name=c.getString(0);t.save();}
+        if(c.moveToFirst()){t.name=c.getString(0);t.save();if(libraryRefresh!=null)libraryRefresh.run();}
        }
       }catch(Exception ex){toast("Rename failed");}
      }).setNegativeButton("Cancel",null).show();
@@ -1428,6 +1439,7 @@ public class Browser extends Activity {
    try{
     if(file.isChecked()&&!t.uri.isEmpty()&&getContentResolver().delete(Uri.parse(t.uri),null,null)==0){toast("File could not be deleted");return;}
     if(!DownloadSelection.forget(t))toast("Partial file could not be deleted");
+    if(libraryRefresh!=null)libraryRefresh.run();
    }catch(Exception ex){toast("Delete failed");}
   }).setNegativeButton("Cancel",null).show();
  }

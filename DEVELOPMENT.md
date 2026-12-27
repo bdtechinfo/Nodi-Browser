@@ -2,9 +2,9 @@
 
 Use the main branch of https://github.com/bdtechinfo/Nodi-Browser. Pull with git pull --ff-only origin main on a clean checkout. Check the package versions before changing anything.
 
-## Android 0.52
+## Android 0.53
 
-Verify that android-v0.52 offers Nodi-Browser-0.52.apk to 0.51 clients. Check keyboard dismissal with address focus retained and scroll auto-hide disabled. Confirm that nested protection panels return to their original parent and that reduced motion skips transitions. On the last home tab, check the centered exit prompt with Cancel and Exit.
+Verify that android-v0.53 offers Nodi-Browser-0.53.apk to 0.52 clients. Check full-bleed adaptive launcher icon rendering, zero-jump splash transition, keyboard dismissal with address focus retained and scroll auto-hide disabled. Confirm that nested protection panels return to their original parent and that reduced motion skips transitions. On the last home tab, check the centered exit prompt with Cancel and Exit.
 
 Use JDK 17, Android SDK 35 and build-tools 35.0.0. Run ./build.ps1 -Unsigned from PowerShell 7. Use -PlayStore for target SDK 35 without the APK installer permission and update components. The GitHub variant targets 34. Outputs go to Project/out. Linux users can inspect Project/build.sh for alternative tooling.
 

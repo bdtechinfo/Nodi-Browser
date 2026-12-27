@@ -44,9 +44,15 @@ sealed class NodiWaveIcon : IDisposable {
  static readonly Bitmap Brand=ReadBrand();
  static Bitmap ReadBrand(){
   using(var stream=typeof(NodiWaveIcon).Assembly.GetManifestResourceStream("NodiBrand.png")){
-   if(stream==null)return Icon.ExtractAssociatedIcon(Application.ExecutablePath).ToBitmap();
+   if(stream==null){
+    using(var assoc=Icon.ExtractAssociatedIcon(Application.ExecutablePath))
+     return assoc.ToBitmap();
+   }
    using(var image=new Bitmap(stream))return new Bitmap(image);
   }
+ }
+ public static Icon CreateBrandIcon(int size){
+  return CreateWaveIcon(size,0f,false);
  }
  public static Bitmap RenderWaveBitmap(int targetSize,float phase,bool active){
   var result=new Bitmap(targetSize,targetSize,PixelFormat.Format32bppArgb);

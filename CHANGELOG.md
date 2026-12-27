@@ -1,5 +1,12 @@
 # Changes
 
+## 0.53
+
+- Unified Android, Windows and all three browser extensions at 0.53 with clean separation between brand logos and download action icons.
+- Browser extensions show a dedicated download action icon on video players and quality rows while keeping the NodiDM brand mark in popup and card headers.
+- Android uses a full-bleed vector adaptive launcher icon without an inner bordered box, aligns cold-boot OS splash and WaveIntro icon dimensions to eliminate startup size jumps, compacts UI chrome and stops idle download/player background polling.
+- Windows refreshes Desktop and Start Menu shortcuts and Windows shell icon caches during Setup, in-app updates and startup, stops idle queue/progress timers and fixes Win32 GDI icon handle cleanup.
+
 ## Android 0.52
 
 - Rounded the home search field, bottom bar and tab counter. The mint Go arrow keeps its 48 dp touch target without a filled background.

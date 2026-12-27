@@ -21,3 +21,4 @@ ID,Priority,Status,Task,Acceptance
 20,P1,Device test,Android 0.51,Check OEM launcher masks and panel motion at high font scaling
 21,P1,Device test,Windows 0.51,Verify update from 0.49 and browser handoff on a second PC
 22,P1,Device test,Android 0.52,Verify Android 10 keyboard fallback and hardware keyboard behavior on physical devices
+23,P0,Verified,Unified 0.53 UI & icon polish,Full-bleed Android launcher icon, zero-jump splash, extension download action icons, Windows shortcut icon refresh and zero idle polling verified

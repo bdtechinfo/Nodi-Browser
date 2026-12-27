@@ -212,6 +212,7 @@ static class Updater {
     else File.Move(incoming,destination);
     replaced++;
    }
+   Shared.RefreshExistingShortcuts(Path.Combine(target,Names[0]),true);
    restart();
   }catch{
    for(int i=replaced-1;i>=0;i--){

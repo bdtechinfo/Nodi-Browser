@@ -1,4 +1,4 @@
-# NodiDM Firefox 0.51
+# NodiDM Firefox 0.53
 
 This is the shared extension source. Run python Firefox_Extensions/package.py from the repository root to package Firefox and regenerate Chrome and Edge. Preserve the Firefox ID nodidm-addon@bdtechinfo.github.io. Earlier self-distributed builds may have a different ID. Avoid enabling two copies at once.
 

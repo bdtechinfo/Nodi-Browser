@@ -375,15 +375,26 @@ sealed class BufferedListView : ListView {
   DoubleBuffered=true;
   SetStyle(ControlStyles.OptimizedDoubleBuffer|ControlStyles.AllPaintingInWmPaint,true);
  }
+ void InvalidateRow(int index){
+  if(index>=0&&index<Items.Count){
+   try{Invalidate(GetItemRect(index));}catch{Invalidate();}
+  }
+ }
  protected override void OnMouseMove(MouseEventArgs e){
   base.OnMouseMove(e);
   var hit=HitTest(e.Location);
   int next=hit.Item!=null?hit.Item.Index:-1;
-  if(next!=HoverIndex){HoverIndex=next;Invalidate();}
+  if(next!=HoverIndex){
+   int old=HoverIndex;HoverIndex=next;
+   InvalidateRow(old);InvalidateRow(HoverIndex);
+  }
  }
  protected override void OnMouseLeave(EventArgs e){
   base.OnMouseLeave(e);
-  if(HoverIndex!=-1){HoverIndex=-1;Invalidate();}
+  if(HoverIndex!=-1){
+   int old=HoverIndex;HoverIndex=-1;
+   InvalidateRow(old);
+  }
  }
 }
 
@@ -402,9 +413,9 @@ sealed class ToolIconButton : Control {
  static readonly Color HoverBg=Color.FromArgb(58,93,106);
  static readonly Color PressBg=Color.FromArgb(42,101,100);
 
- public ToolIconButton(string text,string icon,Action onClick,bool isAccent=false,int width=62){
+ public ToolIconButton(string text,string icon,Action onClick,bool isAccent=false,int width=54){
   Text=text;iconKind=icon;accent=isAccent;
-  Size=new Size(width,52);
+  Size=new Size(width,46);
   Cursor=Cursors.Hand;
   SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
   animTimer.Tick+=(s,e)=>{
@@ -420,7 +431,7 @@ sealed class ToolIconButton : Control {
   base.Dispose(disposing);
  }
  protected override void OnMouseEnter(EventArgs e){hovered=true;if(Enabled)animTimer.Start();base.OnMouseEnter(e);}
- protected override void OnMouseLeave(EventArgs e){hovered=false;pressed=false;animTimer.Start();base.OnMouseLeave(e);}
+ protected override void OnMouseLeave(EventArgs e){hovered=false;pressed=false;if(Enabled&&anim>0.01f)animTimer.Start();base.OnMouseLeave(e);}
  protected override void OnMouseDown(MouseEventArgs e){if(e.Button==MouseButtons.Left){pressed=true;Invalidate();}base.OnMouseDown(e);}
  protected override void OnMouseUp(MouseEventArgs e){pressed=false;Invalidate();base.OnMouseUp(e);}
  protected override void OnEnabledChanged(EventArgs e){Cursor=Enabled?Cursors.Hand:Cursors.Default;if(!Enabled){hovered=false;pressed=false;anim=0f;animTimer.Stop();}Invalidate();base.OnEnabledChanged(e);}
@@ -438,9 +449,9 @@ sealed class ToolIconButton : Control {
    }
   }
   Color fg=!Enabled?TextDisabled:(accent?MintAccent:TextLight);
-  int iconSz=18;
-  NodiVector.Draw(e.Graphics,iconKind,new RectangleF((Width-iconSz)/2f,8f,iconSz,iconSz),fg);
-  var tr=new Rectangle(0,29,Width,19);
+  int iconSz=16;
+  NodiVector.Draw(e.Graphics,iconKind,new RectangleF((Width-iconSz)/2f,6f,iconSz,iconSz),fg);
+  var tr=new Rectangle(0,25,Width,18);
   TextRenderer.DrawText(e.Graphics,Text,labelFont,tr,fg,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
  }
 }
@@ -488,7 +499,7 @@ sealed class SoftButton : Control {
   return Color.FromArgb((int)(a.R+(b.R-a.R)*t),(int)(a.G+(b.G-a.G)*t),(int)(a.B+(b.B-a.B)*t));
  }
  protected override void OnMouseEnter(EventArgs e){hovered=true;if(Enabled)animTimer.Start();base.OnMouseEnter(e);}
- protected override void OnMouseLeave(EventArgs e){hovered=false;pressed=false;animTimer.Start();base.OnMouseLeave(e);}
+ protected override void OnMouseLeave(EventArgs e){hovered=false;pressed=false;if(Enabled&&anim>0.01f)animTimer.Start();base.OnMouseLeave(e);}
  protected override void OnMouseDown(MouseEventArgs e){if(e.Button==MouseButtons.Left){pressed=true;Invalidate();}base.OnMouseDown(e);}
  protected override void OnMouseUp(MouseEventArgs e){pressed=false;Invalidate();base.OnMouseUp(e);}
  protected override void OnEnabledChanged(EventArgs e){Cursor=Enabled?Cursors.Hand:Cursors.Default;if(!Enabled){hovered=false;pressed=false;anim=0f;animTimer.Stop();}Invalidate();base.OnEnabledChanged(e);}
@@ -614,8 +625,8 @@ sealed class CategorySidebar : Control {
  public Func<string,int> CountOf;
  public event Action<string> CategoryChanged;
  int hoverIdx=-1;
- const int HeaderH=34;
- const int RowH=34;
+ const int HeaderH=30;
+ const int RowH=30;
  readonly Font headerFont=new Font("Segoe UI Semibold",8f);
  readonly Font rowFont=new Font("Segoe UI",9.5f);
  readonly Font countFont=new Font("Segoe UI",8f);
@@ -629,7 +640,7 @@ sealed class CategorySidebar : Control {
  static readonly Color PillBg=Color.FromArgb(32,58,71);
 
  public CategorySidebar(){
-  Width=190;
+  Width=176;
   Cursor=Cursors.Hand;
   SetStyle(ControlStyles.AllPaintingInWmPaint|ControlStyles.UserPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.ResizeRedraw,true);
  }
@@ -649,11 +660,18 @@ sealed class CategorySidebar : Control {
  protected override void OnMouseMove(MouseEventArgs e){
   base.OnMouseMove(e);
   int idx=HitIndex(e.Location);
-  if(idx!=hoverIdx){hoverIdx=idx;Invalidate();}
+  if(idx!=hoverIdx){
+   int old=hoverIdx;hoverIdx=idx;
+   if(old>=0)Invalidate(Rectangle.Inflate(RowRect(old),2,2));
+   if(hoverIdx>=0)Invalidate(Rectangle.Inflate(RowRect(hoverIdx),2,2));
+  }
  }
  protected override void OnMouseLeave(EventArgs e){
   base.OnMouseLeave(e);
-  if(hoverIdx!=-1){hoverIdx=-1;Invalidate();}
+  if(hoverIdx!=-1){
+   int old=hoverIdx;hoverIdx=-1;
+   if(old>=0)Invalidate(Rectangle.Inflate(RowRect(old),2,2));
+  }
  }
  protected override void OnMouseClick(MouseEventArgs e){
   base.OnMouseClick(e);
@@ -781,10 +799,10 @@ sealed class DownloadProgressForm : Form {
   string[] rowLabels={"Status","File size","Downloaded","Transfer rate","Time left","Resume capability"};
   Label[] rowVals={statusVal,sizeVal,doneVal,rateVal,etaVal,resumeVal};
   for(int r=0;r<rowLabels.Length;r++){
-   int ry=32+r*24;
+   int ry=30+r*23;
    var k=new Label{Text=rowLabels[r],Location=new Point(12,ry),Size=new Size(135,20),ForeColor=TextMuted};
    var v=rowVals[r];
-   v.Location=new Point(156,ry);v.Size=new Size(364,20);
+   v.Location=new Point(154,ry);v.Size=new Size(424,20);
    v.ForeColor=r==0?Mint:TextPrimary;
    v.Font=r==0||r==5?boldFont:Font;
    v.AutoEllipsis=true;
@@ -799,8 +817,8 @@ sealed class DownloadProgressForm : Form {
    Location=new Point(16,18),AutoSize=true,ForeColor=TextPrimary
   };
   var limLbl=new Label{Text="Maximum download speed (KB/sec):",Location=new Point(16,56),AutoSize=true,ForeColor=TextMuted};
-  limitInput=new SoftInput(120,30){Location=new Point(236,50),Text=d.SpeedLimit>0?(d.SpeedLimit/1024).ToString():"1024",Font=Font};
-  var applyLim=new SoftButton("Apply",true,ApplyCustomLimit){Location=new Point(368,50),Size=new Size(84,30)};
+  limitInput=new SoftInput(116,30){Location=new Point(254,50),Text=d.SpeedLimit>0?(d.SpeedLimit/1024).ToString():"1024",Font=Font};
+  var applyLim=new SoftButton("Apply",true,ApplyCustomLimit){Location=new Point(380,50),Size=new Size(84,30)};
   limitChk.CheckedChanged+=(s,e)=>ApplyCustomLimit();
 
   var presetLbl=new Label{Text="Quick presets:",Location=new Point(16,102),AutoSize=true,ForeColor=TextMuted};
@@ -811,7 +829,7 @@ sealed class DownloadProgressForm : Form {
    var pb=new SoftButton(presetNames[i],false,()=>{
     if(kb<=0){limitChk.Checked=false;d.SpeedLimit=0;}
     else{limitInput.Text=kb.ToString();limitChk.Checked=true;d.SpeedLimit=kb*1024;}
-   }){Location=new Point(16+i*98,126),Size=new Size(90,30)};
+   }){Location=new Point(16+i*114,126),Size=new Size(106,30)};
    p1.Controls.Add(pb);
   }
   p1.Controls.AddRange(new Control[]{limitChk,limLbl,limitInput,applyLim,presetLbl});
@@ -832,7 +850,7 @@ sealed class DownloadProgressForm : Form {
    Checked=d.OpenFolderOnComplete,Location=new Point(16,88),AutoSize=true,ForeColor=TextPrimary
   };
   var destNote=new Label{
-   Text="Save path: "+d.FileName,Location=new Point(16,130),Size=new Size(500,36),
+   Text="Save path: "+d.FileName,Location=new Point(16,130),Size=new Size(560,36),
    ForeColor=TextMuted,AutoEllipsis=true
   };
   autoCloseChk.CheckedChanged+=(s,e)=>d.ClosePopupOnComplete=autoCloseChk.Checked;
@@ -871,7 +889,7 @@ sealed class DownloadProgressForm : Form {
   detailsBox.Visible=false;
 
   segStrip.Location=new Point(8,8);
-  segStrip.Size=new Size(520,22);
+  segStrip.Size=new Size(580,22);
   segStrip.BackColor=Color.FromArgb(29,56,69);
   segStrip.Paint+=(s,e)=>{
    long[] segStarts,segEnds,segDone;string[] _;
@@ -895,7 +913,7 @@ sealed class DownloadProgressForm : Form {
   detailsBox.Controls.Add(segStrip);
 
   segList.Location=new Point(8,34);
-  segList.Size=new Size(520,126);
+  segList.Size=new Size(580,126);
   segList.View=View.Details;
   segList.FullRowSelect=true;
   segList.GridLines=false;
@@ -906,14 +924,13 @@ sealed class DownloadProgressForm : Form {
   segList.Font=monoFont;
   segList.Columns.Add("N",46);
   segList.Columns.Add("Downloaded",160);
-  segList.Columns.Add("Info / Status",290);
+  segList.Columns.Add("Info / Status",350);
   detailsBox.Controls.Add(segList);
   Controls.Add(detailsBox);
 
   SelectTab(0);
-  RefreshView();
   uiTimer.Tick+=(s,e)=>RefreshView();
-  uiTimer.Start();
+  RefreshView();
 
   KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)Close();};
   FormClosed+=(s,e)=>{
@@ -1058,6 +1075,9 @@ sealed class DownloadProgressForm : Form {
    }
    segList.EndUpdate();
   }
+  // Stop 250ms polling whenever download is idle/paused/completed/failed; run ONLY while actively transferring!
+  if(d.Running){if(!uiTimer.Enabled)uiTimer.Start();}
+  else{if(uiTimer.Enabled)uiTimer.Stop();}
  }
 }
 
@@ -1082,7 +1102,7 @@ class Nodi : Form {
  readonly string records=Path.Combine(Shared.Inbox,"..","Queue");
  readonly FileSystemWatcher watcher=new FileSystemWatcher();
  readonly SoftSelect limit=new SoftSelect();
- readonly SoftInput search=new SoftInput(144,22);
+ readonly SoftInput search=new SoftInput(152,26);
  readonly Label emptyHint=new Label();
  readonly Label statusLeft=new Label();
  readonly PictureBox logoBox=new PictureBox();
@@ -1108,6 +1128,7 @@ class Nodi : Form {
  readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
  readonly System.Windows.Forms.Timer waveTimer=new System.Windows.Forms.Timer();
  readonly System.Windows.Forms.Timer fadeTimer=new System.Windows.Forms.Timer();
+ readonly System.Windows.Forms.Timer updateTimer=new System.Windows.Forms.Timer{Interval=7200000};
  readonly NodiWaveIcon waveIcons=new NodiWaveIcon();
  readonly NotifyIcon trayIcon=new NotifyIcon();
  readonly ContextMenuStrip trayMenu=new ContextMenuStrip();
@@ -1203,7 +1224,7 @@ class Nodi : Form {
  }
 
  void ShowSettingsDialog(){
-  using(var dlg=new Form{Text="Settings · NodiDM",Size=new Size(508,430),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=dialogBg,ForeColor=textPrimary,StartPosition=FormStartPosition.CenterParent,Font=Font,Icon=waveIcons.GetTaskbarFrame(0,false),KeyPreview=true}){
+  using(var dlg=new Form{Text="Settings · NodiDM",Size=new Size(512,462),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=dialogBg,ForeColor=textPrimary,StartPosition=FormStartPosition.CenterParent,Font=Font,Icon=waveIcons.GetTaskbarFrame(0,false),KeyPreview=true}){
    var root=new Panel{Dock=DockStyle.Fill,Padding=new Padding(16)};
    var fLbl=new Label{Text="Default download folder",ForeColor=textSecondary,Location=new Point(16,14),AutoSize=true,Font=statusBarFont};
    var fBox=new SoftInput(362,32){Text=settings.DownloadFolder,Location=new Point(16,34),Font=Font};
@@ -1213,32 +1234,33 @@ class Nodi : Form {
     }
    }){Location=new Point(386,34),Width=88,Height=32};
 
-   var cLbl=new Label{Text="Max concurrent downloads (1–5)",ForeColor=textSecondary,Location=new Point(16,78),AutoSize=true,Font=statusBarFont};
-   var cBox=new SoftSelect{Location=new Point(16,98),Width=220,Font=Font};
+   var cLbl=new Label{Text="Max concurrent downloads (1–5)",ForeColor=textSecondary,Location=new Point(16,76),AutoSize=true,Font=statusBarFont};
+   var cBox=new SoftSelect{Location=new Point(16,96),Width=220,Font=Font};
    cBox.Items.AddRange(new object[]{"1","2","3","4","5"});
    cBox.SelectedIndex=Math.Max(0,Math.Min(4,settings.MaxConcurrent-1));
 
-   var sLbl=new Label{Text="Default speed limit",ForeColor=textSecondary,Location=new Point(250,78),AutoSize=true,Font=statusBarFont};
-   var sBox=new SoftSelect{Location=new Point(250,98),Width=224,Font=Font};
+   var sLbl=new Label{Text="Default speed limit",ForeColor=textSecondary,Location=new Point(250,76),AutoSize=true,Font=statusBarFont};
+   var sBox=new SoftSelect{Location=new Point(250,96),Width=224,Font=Font};
    sBox.Items.AddRange(new object[]{"Unlimited","256 KB/s","1 MB/s","4 MB/s"});
    sBox.SelectedIndex=Math.Max(0,Math.Min(3,settings.SpeedLimitIndex));
 
-   var popupChk=new CheckBox{Text="Show 3-tab download progress window automatically",Checked=settings.ShowProgressPopup,Location=new Point(16,140),AutoSize=true,ForeColor=textPrimary};
-   var trayChk=new CheckBox{Text="Minimize to system tray when closing window",Checked=settings.MinimizeToTray,Location=new Point(16,168),AutoSize=true,ForeColor=textPrimary};
-   var updChk=new CheckBox{Text="Automatically check for updates",Checked=settings.AutoCheckUpdates,Location=new Point(16,196),AutoSize=true,ForeColor=textPrimary};
+   var popupChk=new CheckBox{Text="Show 3-tab download progress window automatically",Checked=settings.ShowProgressPopup,Location=new Point(16,136),AutoSize=true,ForeColor=textPrimary};
+   var closePopChk=new CheckBox{Text="Close progress window automatically on completion",Checked=settings.AutoClosePopupOnComplete,Location=new Point(16,162),AutoSize=true,ForeColor=textPrimary};
+   var trayChk=new CheckBox{Text="Minimize to system tray when closing window",Checked=settings.MinimizeToTray,Location=new Point(16,188),AutoSize=true,ForeColor=textPrimary};
+   var updChk=new CheckBox{Text="Automatically check for updates",Checked=settings.AutoCheckUpdates,Location=new Point(16,214),AutoSize=true,ForeColor=textPrimary};
 
-   var bLbl=new Label{Text="Browser Extension Bridge (8-Segment Accelerated)",ForeColor=mintAccent,Location=new Point(16,232),AutoSize=true,Font=statusFont};
-   var bInfo=new Label{Text="Local connection · 127.0.0.1:17891 (Chrome / Edge / Firefox)",ForeColor=textSecondary,Location=new Point(16,254),Size=new Size(458,20),AutoEllipsis=true,Font=statusBarFont};
+   var bLbl=new Label{Text="Browser Extension Bridge (8-Segment Accelerated)",ForeColor=mintAccent,Location=new Point(16,248),AutoSize=true,Font=statusFont};
+   var bInfo=new Label{Text="Local connection · 127.0.0.1:17891 (Chrome / Edge / Firefox)",ForeColor=textSecondary,Location=new Point(16,270),Size=new Size(458,20),AutoEllipsis=true,Font=statusBarFont};
    var regChrome=new SoftButton("Check Chrome / Edge",SoftBtnStyle.Secondary,()=>{
     try{
      StartBridge();
      AskSoft("Browser Bridge",bridgeReady?"NodiDM is ready on 127.0.0.1:17891.":"The local port is busy. Close the other instance and retry.",false);
     }catch(Exception ex){AskSoft("Browser Bridge",ex.Message,false);}
-   }){Location=new Point(16,280),Width=152,Height=32};
+   }){Location=new Point(16,296),Width=152,Height=32};
    var regFx=new SoftButton("Check Firefox",SoftBtnStyle.Secondary,()=>{
     StartBridge();
     AskSoft("Browser Bridge",bridgeReady?"Firefox can connect to NodiDM.":"The local port is busy.",false);
-   }){Location=new Point(176,280),Width=142,Height=32};
+   }){Location=new Point(176,296),Width=142,Height=32};
 
    var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=40,FlowDirection=FlowDirection.RightToLeft,WrapContents=false};
    var saveBtn=new SoftButton("Save",SoftBtnStyle.Primary,()=>{
@@ -1249,8 +1271,10 @@ class Nodi : Form {
     settings.MaxConcurrent=cBox.SelectedIndex+1;
     settings.SpeedLimitIndex=sBox.SelectedIndex;
     settings.ShowProgressPopup=popupChk.Checked;
+    settings.AutoClosePopupOnComplete=closePopChk.Checked;
     settings.MinimizeToTray=trayChk.Checked;
     settings.AutoCheckUpdates=updChk.Checked;
+    updateTimer.Enabled=settings.AutoCheckUpdates;
     settings.Save();
     limit.SelectedIndex=settings.SpeedLimitIndex;
     UpdateStatusBar();
@@ -1260,7 +1284,7 @@ class Nodi : Form {
    bar.Controls.Add(saveBtn);bar.Controls.Add(cancelBtn);
 
    dlg.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)dlg.Close();};
-   root.Controls.AddRange(new Control[]{fLbl,fBox,browseBtn,cLbl,cBox,sLbl,sBox,popupChk,trayChk,updChk,bLbl,bInfo,regChrome,regFx,bar});
+   root.Controls.AddRange(new Control[]{fLbl,fBox,browseBtn,cLbl,cBox,sLbl,sBox,popupChk,closePopChk,trayChk,updChk,bLbl,bInfo,regChrome,regFx,bar});
    dlg.Controls.Add(root);
    dlg.ShowDialog(this);
   }
@@ -1452,26 +1476,26 @@ class Nodi : Form {
 
   BuildMenuBar();
 
-  var toolbarHost=new Panel{Dock=DockStyle.Top,Height=60,BackColor=baseBg,Padding=new Padding(10,4,12,4)};
+  var toolbarHost=new Panel{Dock=DockStyle.Top,Height=54,BackColor=baseBg,Padding=new Padding(8,4,10,4)};
   toolbarHost.Paint+=(s,e)=>{
    using(var p=new Pen(borderCol))e.Graphics.DrawLine(p,0,toolbarHost.Height-1,toolbarHost.Width,toolbarHost.Height-1);
   };
   var leftTools=new FlowLayoutPanel{Dock=DockStyle.Left,AutoSize=true,FlowDirection=FlowDirection.LeftToRight,WrapContents=false,BackColor=baseBg};
-  idleLogoBmp=NodiWaveIcon.RenderWaveBitmap(36,0f,false);
-  logoBox.Size=new Size(36,36);
+  idleLogoBmp=NodiWaveIcon.RenderWaveBitmap(32,0f,false);
+  logoBox.Size=new Size(32,32);
   logoBox.SizeMode=PictureBoxSizeMode.Zoom;
-  logoBox.Margin=new Padding(2,8,10,0);
+  logoBox.Margin=new Padding(2,7,8,0);
   logoBox.Image=idleLogoBmp;
-  var addUrlBtn=new ToolIconButton("Add URL","add",ShowAddUrlDialog,true,62);
-  resumeBtn=new ToolIconButton("Resume","resume",ResumeSelected,false,56);
-  pauseBtn=new ToolIconButton("Pause","pause",PauseSelected,false,52);
-  stopAllBtn=new ToolIconButton("Stop All","stopall",PauseAll,false,56);
-  openBtn=new ToolIconButton("Open","open",()=>{var d=Selected();if(d!=null&&d.Status=="Completed"&&File.Exists(d.FileName))Process.Start(d.FileName);},false,50);
-  var folderBtn=new ToolIconButton("Folder","folder",()=>Process.Start(settings.DownloadFolder),false,54);
-  deleteBtn=new ToolIconButton("Delete","remove",RemoveSelected,false,52);
-  var accountBtn=new ToolIconButton("Account","account",ShowAccountDialog,false,58);
-  var settingsBtn=new ToolIconButton("Settings","settings",ShowSettingsDialog,false,58);
-  var updatesBtn=new ToolIconButton("Updates","updates",()=>CheckUpdates(true),false,58);
+  var addUrlBtn=new ToolIconButton("Add URL","add",ShowAddUrlDialog,true,56);
+  resumeBtn=new ToolIconButton("Resume","resume",ResumeSelected,false,52);
+  pauseBtn=new ToolIconButton("Pause","pause",PauseSelected,false,46);
+  stopAllBtn=new ToolIconButton("Stop All","stopall",PauseAll,false,52);
+  openBtn=new ToolIconButton("Open","open",()=>{var d=Selected();if(d!=null&&d.Status=="Completed"&&File.Exists(d.FileName))Process.Start(d.FileName);},false,46);
+  var folderBtn=new ToolIconButton("Folder","folder",()=>Process.Start(settings.DownloadFolder),false,48);
+  deleteBtn=new ToolIconButton("Delete","remove",RemoveSelected,false,48);
+  var accountBtn=new ToolIconButton("Account","account",ShowAccountDialog,false,54);
+  var settingsBtn=new ToolIconButton("Settings","settings",ShowSettingsDialog,false,54);
+  var updatesBtn=new ToolIconButton("Updates","updates",()=>CheckUpdates(true),false,54);
 
   leftTools.Controls.Add(logoBox);
   leftTools.Controls.Add(addUrlBtn);
@@ -1488,8 +1512,8 @@ class Nodi : Form {
   leftTools.Controls.Add(settingsBtn);
   leftTools.Controls.Add(updatesBtn);
 
-  var rightTools=new Panel{Dock=DockStyle.Right,Width=174,BackColor=baseBg};
-  bridgeBadge.Location=new Point(6,12);
+  var rightTools=new Panel{Dock=DockStyle.Right,Width=158,BackColor=baseBg};
+  bridgeBadge.Location=new Point(4,9);
   bridgeBadge.Click+=(s,e)=>ShowAccountDialog();
   UpdateBridgeBadge();
   rightTools.Controls.Add(bridgeBadge);
@@ -1497,16 +1521,16 @@ class Nodi : Form {
   toolbarHost.Controls.Add(leftTools);
   toolbarHost.Controls.Add(rightTools);
 
-  var statusBar=new Panel{Dock=DockStyle.Bottom,Height=34,BackColor=baseBg,Padding=new Padding(12,0,12,0)};
+  var statusBar=new Panel{Dock=DockStyle.Bottom,Height=36,BackColor=baseBg,Padding=new Padding(12,0,12,0)};
   statusBar.Paint+=(s,e)=>{
    using(var p=new Pen(borderCol))e.Graphics.DrawLine(p,0,0,statusBar.Width,0);
   };
   statusLeft.Dock=DockStyle.Left;statusLeft.AutoSize=true;statusLeft.ForeColor=textSecondary;statusLeft.TextAlign=ContentAlignment.MiddleLeft;statusLeft.Font=statusBarFont;
-  var rightStatus=new FlowLayoutPanel{Dock=DockStyle.Right,AutoSize=true,FlowDirection=FlowDirection.LeftToRight,WrapContents=false,BackColor=Color.Transparent,Padding=new Padding(0,3,0,0)};
+  var rightStatus=new FlowLayoutPanel{Dock=DockStyle.Right,AutoSize=true,FlowDirection=FlowDirection.LeftToRight,WrapContents=false,BackColor=Color.Transparent,Padding=new Padding(0,4,0,0)};
   search.Font=statusBarFont;search.Margin=new Padding(0,1,8,0);
   search.Inner.AccessibleName="Search downloads";
   search.Inner.TextChanged+=(s,e)=>Filter();
-  limit.Font=statusBarFont;limit.ItemHeight=16;
+  limit.Font=statusBarFont;limit.ItemHeight=18;
   limit.Items.AddRange(new object[]{"Unlimited","256 KB/s","1 MB/s","4 MB/s"});
   limit.SelectedIndex=Math.Max(0,Math.Min(3,settings.SpeedLimitIndex));
   limit.Width=112;limit.Margin=new Padding(0);
@@ -1678,7 +1702,7 @@ class Nodi : Form {
    if(Visible&&WindowState!=FormWindowState.Minimized){
     Icon=waveIcons.GetTaskbarFrame(waveFrame,true);
     var old=logoBox.Image;
-    logoBox.Image=NodiWaveIcon.RenderWaveBitmap(36,(float)(waveFrame*(Math.PI*2.0/NodiWaveIcon.ActiveFrames)),true);
+    logoBox.Image=NodiWaveIcon.RenderWaveBitmap(32,(float)(waveFrame*(Math.PI*2.0/NodiWaveIcon.ActiveFrames)),true);
     if(old!=null&&old!=idleLogoBmp)old.Dispose();
    }
   };
@@ -1695,22 +1719,21 @@ class Nodi : Form {
   SyncButtons();
   UpdateStatusBar();
   timer.Interval=400;
-  int ticks=0;
-  timer.Tick+=(s,e)=>RefreshQueue(++ticks%25==0);
+  timer.Tick+=(s,e)=>RefreshQueue();
   watcher.Path=Shared.Inbox;watcher.Filter="*.job";watcher.SynchronizingObject=this;
-  watcher.Created+=(s,e)=>RefreshQueue();
-  watcher.Renamed+=(s,e)=>RefreshQueue();
-  watcher.Error+=(s,e)=>RefreshQueue();
-  var updateTimer=new System.Windows.Forms.Timer{Interval=7200000};
+  watcher.Created+=(s,e)=>ScanInboxAndRefresh();
+  watcher.Renamed+=(s,e)=>ScanInboxAndRefresh();
+  watcher.Error+=(s,e)=>ScanInboxAndRefresh();
   updateTimer.Tick+=(s,e)=>{if(settings.AutoCheckUpdates)CheckUpdates(false);};
   Shown+=(s,e)=>{
    formShown=true;
    StartBridge();
    fadeTimer.Start();
    SyncWaveState();
-   updateTimer.Start();
+   updateTimer.Enabled=settings.AutoCheckUpdates;
    watcher.EnableRaisingEvents=true;
-   RefreshQueue();
+   ScanInboxAndRefresh();
+   Task.Run(()=>Shared.RefreshExistingShortcuts(Application.ExecutablePath));
    if(settings.AutoCheckUpdates)CheckUpdates(false);
   };
   FormClosed+=(s,e)=>{
@@ -1808,10 +1831,15 @@ class Nodi : Form {
  }
 
  int CountForCategory(string key){
-  if(key=="All")return downloads.Count;
-  if(key=="Unfinished")return downloads.FindAll(d=>d.Status!="Completed").Count;
-  if(key=="Finished")return downloads.FindAll(d=>d.Status=="Completed").Count;
-  return downloads.FindAll(d=>(d.Category??"Other")==key).Count;
+  int n=0;
+  for(int i=0;i<downloads.Count;i++){
+   var d=downloads[i];
+   if(key=="All")n++;
+   else if(key=="Unfinished"){if(d.Status!="Completed")n++;}
+   else if(key=="Finished"){if(d.Status=="Completed")n++;}
+   else if((d.Category??"Other")==key)n++;
+  }
+  return n;
  }
  bool MatchesCategory(Download d){
   string key=sidebar.SelectedKey;
@@ -1966,39 +1994,56 @@ class Nodi : Form {
   }
  }
 
- void RefreshQueue(bool scan=true){
+ static bool SetSub(ListViewItem row,int idx,string val){
+  if(row.SubItems[idx].Text==val)return false;
+  row.SubItems[idx].Text=val;return true;
+ }
+
+ void RefreshQueue(){RefreshQueueCore(false);}
+
+ void ScanInboxAndRefresh(){RefreshQueueCore(true);}
+
+ void RefreshQueueCore(bool scan){
   if(IsDisposed||closing)return;
-  string[] pending;
-  try{pending=scan?Directory.GetFiles(Shared.Inbox,"*.job"):new string[0];}
-  catch(IOException){pending=new string[0];}
-  foreach(string file in pending){
-   try{
-    string url=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(file),null,DataProtectionScope.CurrentUser));
-    if(AddInternal(url,null,null,null,null,true,false))File.Delete(file);
-   }catch(IOException){}catch(CryptographicException){Text="NodiDM · Invalid request";}
+  if(scan){
+   string[] pending;
+   try{pending=Directory.GetFiles(Shared.Inbox,"*.job");}
+   catch(IOException){pending=new string[0];}
+   foreach(string file in pending){
+    try{
+     string url=Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(file),null,DataProtectionScope.CurrentUser));
+     if(AddInternal(url,null,null,null,null,true,false))File.Delete(file);
+    }catch(IOException){}catch(CryptographicException){Text="NodiDM · Invalid request";}
+   }
   }
+  bool anyRunning=false;
+  bool anyChanged=false;
   foreach(var d in downloads){
-   if(!scan&&!d.Running)continue;
+   if(d.Running)anyRunning=true;
+   if(!scan&&!d.Running&&d.Row.SubItems[2].Text==d.Status&&String.IsNullOrEmpty(d.Row.SubItems[3].Text)&&String.IsNullOrEmpty(d.Row.SubItems[4].Text))continue;
    string dispName=Path.GetFileName(d.FileName);
-   if(!String.IsNullOrEmpty(dispName)&&d.Row.Text!=dispName)d.Row.Text=dispName;
-   d.Row.SubItems[1].Text=d.Total>100?FormatSize(d.Total):(d.Done>100?FormatSize(d.Done):"—");
-   d.Row.SubItems[2].Text=d.Status;
+   if(!String.IsNullOrEmpty(dispName)&&d.Row.Text!=dispName){d.Row.Text=dispName;anyChanged=true;}
+   anyChanged|=SetSub(d.Row,1,d.Total>100?FormatSize(d.Total):(d.Done>100?FormatSize(d.Done):"—"));
+   anyChanged|=SetSub(d.Row,2,d.Status);
    string eta="",spd="";
-   if(d.Rate>0){
+   if(d.Running&&d.Rate>0){
     spd=FormatRateShort(d.Rate);
     if(d.Total>d.Done&&d.Total>100){
      long secs=(d.Total-d.Done)/d.Rate;
      eta=TimeSpan.FromSeconds(Math.Min(secs,86399)).ToString(secs>=3600?@"h\:mm\:ss":@"m\:ss");
     }
    }
-   d.Row.SubItems[3].Text=eta;
-   d.Row.SubItems[4].Text=spd;
-   d.Row.SubItems[5].Text=d.AddedAt.ToString("dd MMM, HH:mm");
+   anyChanged|=SetSub(d.Row,3,eta);
+   anyChanged|=SetSub(d.Row,4,spd);
+   anyChanged|=SetSub(d.Row,5,d.AddedAt.ToString("dd MMM, HH:mm"));
+   if(d.Running&&Visible&&WindowState!=FormWindowState.Minimized&&d.Row.ListView!=null){
+    try{list.Invalidate(d.Row.Bounds);}catch{}
+   }
   }
-  if(Visible&&WindowState!=FormWindowState.Minimized)list.Invalidate();
-  SyncButtons();
+  if(anyChanged&&Visible&&WindowState!=FormWindowState.Minimized)list.Invalidate();
+  if(scan||anyChanged)SyncButtons();
   UpdateStatusBar();
-  if(!downloads.Exists(d=>d.Running))timer.Stop();
+  if(!anyRunning&&timer.Enabled)timer.Stop();
  }
 
  bool checking;
@@ -2029,7 +2074,7 @@ class Nodi : Form {
  }
 
  void About(){
-  using(var dialog=new Form{Text="About NodiDM",Size=new Size(360,474),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=dialogBg,ForeColor=textPrimary,StartPosition=FormStartPosition.CenterParent,Font=Font,Icon=waveIcons.GetTaskbarFrame(0,false),KeyPreview=true}){
+  using(var dialog=new Form{Text="About NodiDM",Size=new Size(364,496),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,BackColor=dialogBg,ForeColor=textPrimary,StartPosition=FormStartPosition.CenterParent,Font=Font,Icon=waveIcons.GetTaskbarFrame(0,false),KeyPreview=true}){
    dialog.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)dialog.Close();};
    var body=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,Padding=new Padding(20),WrapContents=false};
    var header=new FlowLayoutPanel{AutoSize=true,FlowDirection=FlowDirection.LeftToRight,WrapContents=false,Margin=new Padding(0,0,0,14)};

@@ -22,8 +22,8 @@ final class BrowserBars {
  BrowserBars(Activity activity,boolean privateMode,Runnable submit,Runnable reload){
   owner=activity;isolated=privateMode;
   accent=isolated?0xffdbcbff:0xffa1e3cf;panel=isolated?0xff32323f:0xff2b2e33;
-  top=row();top.setPadding(dp(10),dp(6),dp(6),dp(6));
-  LinearLayout field=row();field.setBackground(bg(panel,22));field.setPadding(dp(12),0,dp(5),0);
+  top=row();top.setPadding(dp(10),dp(4),dp(6),dp(4));
+  LinearLayout field=row();field.setBackground(bg(panel,21));field.setPadding(dp(11),0,dp(4),0);
   ImageButton clear=key("close","Clear address",false,this::entryClear);
   clear.setVisibility(View.GONE);
   go=roundGoButton(()->submitAndBlur(submit));
@@ -42,7 +42,7 @@ final class BrowserBars {
   entry.setSingleLine();entry.setTextSize(14);
   entry.setHint(isolated?"Private search or URL":"Search or enter URL");
   entry.setHintTextColor(0xffbac0ca);entry.setTextColor(0xfff2f4f6);entry.setBackground(null);
-  entry.setPadding(0,dp(8),dp(4),dp(8));entry.setMinHeight(dp(46));
+  entry.setPadding(0,dp(6),dp(4),dp(6));entry.setMinHeight(dp(40));
   entry.setCompoundDrawables(icon(isolated?"private":"search",16,accent),null,null,null);
   entry.setCompoundDrawablePadding(dp(8));entry.setInputType(17);entry.setSelectAllOnFocus(true);
   entry.setSaveEnabled(false);entry.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
@@ -59,7 +59,7 @@ final class BrowserBars {
   gp.leftMargin=dp(2);
   field.addView(go,gp);
   top.addView(field,new LinearLayout.LayoutParams(0,-2,1));
-  refresh=key("refresh","Reload",false,reload);top.addView(refresh,dp(44),dp(44));
+  refresh=key("refresh","Reload",false,reload);top.addView(refresh,dp(40),dp(40));
   nav=row();nav.setBackground(bg(panel,32));nav.setPadding(dp(4),dp(3),dp(4),dp(3));
   count=new TextView(owner);count.setTextColor(accent);count.setTextSize(12);
   count.setTypeface(Typeface.DEFAULT_BOLD);count.setGravity(Gravity.CENTER);count.setBackground(bg(0xff394944,9));
@@ -97,19 +97,19 @@ final class BrowserBars {
  void submitAndBlur(Runnable submit){submit.run();if(entry!=null)entry.clearFocus();}
  void entryClear(){entry.setText("");entry.requestFocus();syncGo();}
  void attachNav(LinearLayout root){
-  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(dp(10),dp(6),dp(10),dp(8));root.addView(nav,lp);
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(dp(10),dp(4),dp(10),dp(6));root.addView(nav,lp);
  }
  void addKey(String icon,String label,boolean primary,Runnable run){
   ImageButton button=key(icon,label,primary,run);
   button.setBackground(navSurface(primary));
-  nav.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));
+  nav.addView(button,new LinearLayout.LayoutParams(0,dp(42),1));
  }
  void tabs(Runnable open){
   FrameLayout tab=new FrameLayout(owner);tab.setOnClickListener(v->open.run());tab.setFocusable(true);
   tab.setBackground(navSurface(false));tab.setTag("tabsButton");
-  GradientDrawable outline=bg(Color.TRANSPARENT,13);outline.setStroke(dp(2),accent);count.setBackground(outline);
-  tab.addView(count,new FrameLayout.LayoutParams(dp(28),dp(26),Gravity.CENTER));
-  nav.addView(tab,new LinearLayout.LayoutParams(0,dp(48),1));
+  GradientDrawable outline=bg(Color.TRANSPARENT,12);outline.setStroke(dp(2),accent);count.setBackground(outline);
+  tab.addView(count,new FrameLayout.LayoutParams(dp(26),dp(24),Gravity.CENTER));
+  nav.addView(tab,new LinearLayout.LayoutParams(0,dp(42),1));
  }
  void updateTabs(int total){
   count.setText(total>99?"99+":String.valueOf(total));

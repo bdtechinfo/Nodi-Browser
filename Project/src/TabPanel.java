@@ -102,7 +102,7 @@ final class TabPanel {
      View preview=card.getChildAt(1);
      if(preview==null||row.getMeasuredHeight()==0)continue;
      android.view.ViewGroup.LayoutParams params=preview.getLayoutParams();
-     params.height=Math.max(b.dp(74),preview.getMeasuredHeight()+rowHeight-row.getMeasuredHeight());
+     params.height=Math.min(b.dp(158),Math.max(b.dp(74),preview.getMeasuredHeight()+rowHeight-row.getMeasuredHeight()));
      preview.setLayoutParams(params);
     }
    }
@@ -120,7 +120,7 @@ final class TabPanel {
   int screenW=b.getResources().getDisplayMetrics().widthPixels;
   int screenH=b.getResources().getDisplayMetrics().heightPixels;
   int cardW=Math.max(b.dp(128),(screenW-b.dp(36))/2);
-  int previewH=Math.max(b.dp(74),((b.root.getHeight()>0?b.root.getHeight():screenH)-b.dp(268))/2);
+  int previewH=Math.min(b.dp(148),Math.max(b.dp(74),((b.root.getHeight()>0?b.root.getHeight():screenH)-b.dp(268))/2));
 
   LinearLayout pair=null;
   for(int i=0;i<b.tabs.size();i++){
@@ -158,7 +158,7 @@ final class TabPanel {
    if(tab.getFavicon()!=null){
     fav.setImageDrawable(new BitmapDrawable(b.getResources(),tab.getFavicon()));
    }else{
-    fav.setImageDrawable(b.icon(link.isEmpty()?"waves":"link",14,active?b.blue:b.muted));
+    fav.setImageDrawable(b.icon(link.isEmpty()?"home":"link",14,active?b.blue:b.muted));
    }
    LinearLayout.LayoutParams favLp=new LinearLayout.LayoutParams(b.dp(15),b.dp(15));
    favLp.setMargins(0,0,b.dp(6),0);
@@ -206,7 +206,7 @@ final class TabPanel {
     });
    }else{
     preview.setScaleType(ImageView.ScaleType.CENTER);
-    preview.setImageDrawable(b.icon(link.isEmpty()?"waves":"tabs",24,active?b.blue:0xff68707a));
+    preview.setImageDrawable(b.icon(link.isEmpty()?"home":"tabs",22,active?b.blue:0xff68707a));
    }
    viewport.addView(preview,-1,-1);
    LinearLayout.LayoutParams vpLp=new LinearLayout.LayoutParams(-1,previewH);

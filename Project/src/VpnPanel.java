@@ -54,9 +54,9 @@ final class VpnPanel {
   glass.setCornerRadius(b.dp(20));
   glass.setStroke(Math.max(1,b.dp(1)),protectedNow?0x486df2ce:0x36ffbca9);
   card.setBackground(glass);
-  card.setPadding(b.dp(16),b.dp(15),b.dp(16),b.dp(15));
+  card.setPadding(b.dp(13),b.dp(12),b.dp(13),b.dp(12));
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
-  cp.topMargin=b.dp(10);
+  cp.topMargin=b.dp(6);
   body.addView(card,cp);
 
   String headline=st.vpnActive?("VPN TUNNEL CONNECTED"+(st.interfaceName.isEmpty()?"":" ("+st.interfaceName+")"))
@@ -153,7 +153,7 @@ final class VpnPanel {
    final String label=preset[0],hostname=preset[1];
    boolean activeHost=st.privateDnsActive&&hostname.equalsIgnoreCase(st.privateDnsHost);
    LinearLayout r=ListUi.row(b,dnsSec,SettingsPanel.SKY,"shield",label,
-    hostname+(activeHost?"  •  Currently Active":"  •  Tap to copy & open Private DNS"));
+    hostname+(activeHost?"  •  Active":""));
    if(activeHost)addPill(r,"ACTIVE",true);
    else ListUi.end(b,r,"tabs",b.muted);
    r.setOnClickListener(v->{

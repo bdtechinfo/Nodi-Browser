@@ -46,7 +46,7 @@ final class SettingsPanel {
   for(int n=0;n<2;n++){
    final int k=n;
    Button tab=b.btn(tr(n==0?"Browser":"Downloads"),()->select(k));
-   tab.setMinHeight(dp(48));tabs[n]=tab;b.cell(segment,tab);
+   tab.setMinHeight(dp(38));tabs[n]=tab;b.cell(segment,tab);
   }
   sc=new ScrollView(b);sc.setVerticalScrollBarEnabled(false);body=b.box(false);
   body.setPadding(dp(16),0,dp(16),dp(24));sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
