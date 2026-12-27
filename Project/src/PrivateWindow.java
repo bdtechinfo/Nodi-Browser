@@ -29,8 +29,12 @@ public class PrivateWindow extends Activity {
   CookieManager.getInstance().setAcceptCookie(false);
   CookieManager.getInstance().removeAllCookies(null);
   WebStorage.getInstance().deleteAllData();
-  LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(0xff22222c);
-  getWindow().setStatusBarColor(0xff22222c);getWindow().setNavigationBarColor(0xff22222c);
+  LinearLayout root=new LinearLayout(this);root.setOrientation(1);
+  android.graphics.drawable.GradientDrawable privBg=new android.graphics.drawable.GradientDrawable(
+   android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+   new int[]{0xff1b1926,0xff262238,0xff181622});
+  root.setBackground(privBg);
+  getWindow().setStatusBarColor(0xff1b1926);getWindow().setNavigationBarColor(0xff181622);
   bars=new BrowserBars(this,true,this::navigate,()->{
    if(page.getUrl()!=null&&page.getUrl().startsWith("https://"))page.reload();
    else entry.requestFocus();
@@ -53,7 +57,7 @@ public class PrivateWindow extends Activity {
   TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);return t;
  }
  private View landing(){
-  ScrollView sc=new ScrollView(this);sc.setBackgroundColor(0xff22222c);sc.setFillViewport(true);
+  ScrollView sc=new ScrollView(this);sc.setBackgroundColor(Color.TRANSPARENT);sc.setFillViewport(true);
   LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER);
   int pad=bars.dp(16);body.setPadding(pad,pad,pad,pad);sc.addView(body);
   ImageView mark=new ImageView(this);mark.setImageDrawable(bars.icon("private",32,bars.accent));

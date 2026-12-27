@@ -1,5 +1,10 @@
 # Changes
 
+## Android 0.56
+
+- Redesigned `WaveIntro` & `splash_back.xml` with a Midnight Sapphire dual-aura backdrop, extended 1.92s duration, live vector logo animation (luminous N-stroke energy pulse + spring-rebound download arrow + glass prism card + orbital sweep), wordmark and compact bottom `jABER-IT™` brand badge.
+- Unified the full-window browser backdrop across status bar, top URL bar, page/home canvas and bottom navigation bar (`syncUnifiedBackdrop`), eliminating solid top/bottom cutoff bands and upgrading the top URL bar, Ad/VPN shield pill and bottom dock into floating frosted-glass surfaces with 60fps animated glass icons.
+
 ## Android 0.55
 
 - Expanded Home shortcuts to a balanced two-row grid with pinned badges, manual add/edit dialog, host-hide support and optional cloud backup/restore sync, while vertically centering the Home layout without altering user themes.

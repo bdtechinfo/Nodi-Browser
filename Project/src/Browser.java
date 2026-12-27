@@ -289,10 +289,10 @@ public class Browser extends Activity {
  boolean safe(String u){return u!=null&&(u.startsWith("https://")||u.startsWith("http://"));}
  public void onCreate(Bundle state){
   setTheme(getResources().getIdentifier("Nodi","style",getPackageName()));
-  super.onCreate(state);init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);getWindow().setStatusBarColor(base);getWindow().setNavigationBarColor(base);
-  root=box(false);root.setBackgroundColor(base);root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
+  super.onCreate(state);init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);
+  root=box(false);syncUnifiedBackdrop(true);root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
   bars=new BrowserBars(this,false,()->go(bar.getText().toString()),()->withPage(web::reload));
-  top=bars.top;top.setBackgroundColor(base);bar=bars.entry;root.addView(top);
+  top=bars.top;bar=bars.entry;root.addView(top);
   bar.setOnFocusChangeListener((v,focused)->{
    if(focused)addressActivity();else finishAddressEdit.run();
    if(!focused&&web!=null){
@@ -596,6 +596,32 @@ public class Browser extends Activity {
   if(v==null||link==null)return;
   v.evaluateJavascript("(function(u){document.querySelectorAll('a[href]').forEach(function(a){if(a.href===u)a.setAttribute('data-nodi-visited','1');});})("+JSONObject.quote(link)+")",null);
  }
+ static final int[][] HOME_THEMES={
+  {0xff181d24,0xff232f33,0xff181d24},
+  {0xff1c1d28,0xff312e40,0xff1c1d28},
+  {0xff201f21,0xff38312c,0xff201f21},
+  {0xff0f1219,0xff1c2230,0xff0f1219},
+  {0xff0f202e,0xff1b4143,0xff0f2028},
+  {0xff12232d,0xff223f4d,0xff11222b}
+ };
+ int[] currentThemeColors(){
+  return HOME_THEMES[Math.max(0,Math.min(HOME_THEMES.length-1,prefs.getInt("theme",0)))];
+ }
+ void syncSystemBars(){
+  int[] c=currentThemeColors();
+  getWindow().setStatusBarColor(c[0]);
+  getWindow().setNavigationBarColor(c[2]);
+ }
+ void syncUnifiedBackdrop(boolean onHome){
+  int[] c=currentThemeColors();
+  if(root!=null)root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,c));
+  if(frame!=null)frame.setBackgroundColor(Color.TRANSPARENT);
+  if(top!=null)top.setBackgroundColor(Color.TRANSPARENT);
+  if(getWindow()!=null){
+   getWindow().setStatusBarColor(c[0]);
+   getWindow().setNavigationBarColor(c[2]);
+  }
+ }
  final Map<WebView,Bitmap> previews=new HashMap<>();
  void snapshot(){
   if(web==null||frame.getWidth()==0||frame.getHeight()==0||full!=null)return;
@@ -645,17 +671,22 @@ public class Browser extends Activity {
   top.animate().cancel();top.setAlpha(1f);top.setTranslationY(0f);top.setScaleX(1f);top.setScaleY(1f);
   homeDockedSearch=false;
   top.setVisibility(View.GONE);
-  int[][] colors={{0xff202226,0xff303b3c,0xff202328},{0xff22232b,0xff3d3948,0xff22232b},{0xff242324,0xff423a34,0xff242324},{0xff111216,0xff23252d,0xff101115},{0xff102332,0xff1e4949,0xff10232a},{0xff142832,0xff294957,0xff122831}};
-  frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,colors[Math.max(0,Math.min(colors.length-1,prefs.getInt("theme",0)))]));
+  syncUnifiedBackdrop(true);
   frame.addView(new Horizon(this));
   ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
   LinearLayout h=box(false);h.setGravity(Gravity.CENTER_HORIZONTAL);
   int width=Math.min(dp(440),getResources().getDisplayMetrics().widthPixels-dp(32));
-  h.setPadding(0,dp(4),0,dp(20));
-  LinearLayout signals=box(true);signals.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
-  signals.addView(new ShieldLight(this,false,this::blocking),dp(46),dp(46));
-  signals.addView(new ShieldLight(this,true,()->new VpnPanel(this)),dp(46),dp(46));
-  h.addView(signals,width,dp(46));
+  h.setPadding(0,dp(6),0,dp(18));
+  LinearLayout signalsWrap=box(true);signalsWrap.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+  LinearLayout signals=box(true);
+  signals.setBackground(bars.glassSurface(0x9618242e,0x426df2ce,22));
+  signals.setPadding(dp(4),dp(3),dp(4),dp(3));
+  signals.addView(new ShieldLight(this,false,this::blocking),dp(40),dp(40));
+  View sigGap=new View(this);
+  signals.addView(sigGap,dp(4),dp(1));
+  signals.addView(new ShieldLight(this,true,()->new VpnPanel(this)),dp(40),dp(40));
+  signalsWrap.addView(signals,-2,-2);
+  h.addView(signalsWrap,width,dp(46));
   // Top flexible spacer balances with bottom spacer so Home content sits comfortably centered vertically
   h.addView(new Space(this),new LinearLayout.LayoutParams(1,0,0.92f));
   TextView brand=label("Nodi Browser",28,ink);brand.setGravity(Gravity.CENTER);brand.setAutoSizeTextTypeUniformWithConfiguration(18,28,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.setMaxLines(1);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));brand.setLetterSpacing(.035f);
@@ -702,7 +733,7 @@ public class Browser extends Activity {
    shortcut("settings","Settings",blue,this::settings));
   h.addView(new Space(this),new LinearLayout.LayoutParams(1,0,1.08f));
   TextView mark=label("jABER-IT™",12,muted);mark.setLetterSpacing(.12f);mark.setPadding(0,dp(16),0,0);h.addView(mark,-2,-2);
-  sc.addView(h);frame.addView(sc);reveal(brand,0);reveal(searchBox,50);reveal(groups,95);
+  sc.addView(h);frame.addView(sc);reveal(signals,0);reveal(brand,25);reveal(searchBox,55);reveal(groups,95);
  }
 
  void dockHomeSearchToTop(){
@@ -777,6 +808,7 @@ public class Browser extends Activity {
  }
  void attach(){
   homeDockedSearch=false;
+  syncUnifiedBackdrop(false);
   toolbar(true);
   boolean wasGone=top.getVisibility()!=View.VISIBLE;
   top.animate().cancel();top.setTranslationY(0f);top.setScaleX(1f);top.setScaleY(1f);
@@ -784,7 +816,7 @@ public class Browser extends Activity {
   if(wasGone&&motion()){top.setAlpha(0f);top.animate().alpha(1f).setDuration(170).setInterpolator(SMOOTH_OUT).start();}
   else top.setAlpha(1f);
   if(web.getParent()==frame)return;
-  frame.removeAllViews();frame.setBackgroundColor(base);frame.addView(web);
+  frame.removeAllViews();frame.setBackgroundColor(Color.TRANSPARENT);frame.addView(web);
   if(motion()){
    web.setAlpha(0f);web.setTranslationY(dp(8));
    web.animate().alpha(1f).translationY(0f).setDuration(195).setInterpolator(SMOOTH_OUT).start();

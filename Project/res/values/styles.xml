@@ -1,5 +1,5 @@
 <resources>
- <color name="launch_base">#131D22</color>
+ <color name="launch_base">#0D1322</color>
  <style name="Launch" parent="Nodi">
   <item name="android:windowBackground">@drawable/launch</item>
  </style>
