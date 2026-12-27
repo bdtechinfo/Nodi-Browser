@@ -37,7 +37,7 @@ if ($outParent) { New-Item -ItemType Directory -Force $outParent | Out-Null }
 
 $uninstExe = Join-Path $target 'Uninstall-NodiDM.exe'
 & $compiler /nologo /target:winexe /optimize+ /define:UNINSTALLER_ONLY `
- "/resource:$PSScriptRoot\..\Project\res\mipmap-xxxhdpi\nodi.png,NodiBrand.png" "/win32icon:$PSScriptRoot\src\nodi.ico" `
+ "/resource:$PSScriptRoot\src\nodi.png,NodiBrand.png" "/win32icon:$PSScriptRoot\src\nodi.ico" `
  "/win32manifest:$PSScriptRoot\src\setup.manifest" `
  /reference:System.Windows.Forms.dll /reference:System.Drawing.dll `
  "/out:$uninstExe" `
@@ -94,7 +94,7 @@ try {
 
 try {
  & $compiler /nologo /target:winexe /optimize+ `
-  "/resource:$PSScriptRoot\..\Project\res\mipmap-xxxhdpi\nodi.png,NodiBrand.png" "/win32icon:$PSScriptRoot\src\nodi.ico" `
+  "/resource:$PSScriptRoot\src\nodi.png,NodiBrand.png" "/win32icon:$PSScriptRoot\src\nodi.ico" `
   "/win32manifest:$PSScriptRoot\src\setup.manifest" `
   "/resource:$payloadZip,Payload.zip" `
   /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.IO.Compression.dll `

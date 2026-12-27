@@ -1,4 +1,4 @@
-# Browser extension listing · 0.49
+# Browser extension listing · 0.51
 
 **NodiDM Video Downloader** lets you select a supported media stream in your browser and send the request to the local NodiDM application on Windows.
 

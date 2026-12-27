@@ -18,21 +18,23 @@
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.50.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.50/Nodi-Browser-0.50.apk) | Browse on Android 10+, manage tabs and save supported media. |
-| **Windows** | [NodiDM-Setup-0.49.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.49/NodiDM-Setup-0.49.exe) | Queue files, resume supported transfers and merge compatible tracks. |
-| **Firefox** | [NodiDM-Firefox-0.49.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.49/NodiDM-Firefox-0.49.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
-| **Chrome** | [NodiDM-Chrome-0.49.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.49/NodiDM-Chrome-0.49.zip) | Choose a video on the page and send it to NodiDM on Windows. |
-| **Edge** | [NodiDM-Edge-0.49.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.49/NodiDM-Edge-0.49.zip) | Use the local download queue from Microsoft Edge. |
+| **Android** | [Nodi-Browser-0.51.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.51/Nodi-Browser-0.51.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Windows** | [NodiDM-Setup-0.51.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.51/NodiDM-Setup-0.51.exe) | Queue files, resume supported transfers and merge compatible tracks. |
+| **Firefox** | [NodiDM-Firefox-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.51/NodiDM-Firefox-0.51.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
+| **Chrome** | [NodiDM-Chrome-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.51/NodiDM-Chrome-0.51.zip) | Choose a video on the page and send it to NodiDM on Windows. |
+| **Edge** | [NodiDM-Edge-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.51/NodiDM-Edge-0.51.zip) | Use the local download queue from Microsoft Edge. |
 
-## Android 0.50
+## Android 0.51
 
-Home shows a shield for ad filtering and a key for the active Android VPN route. Mint means on. Tap either icon to open its controls. Try **Settings → Browser → Home theme → Tidal mint**.
+Home shows a shield for ad filtering and a key for the active Android VPN route. Mint means on. Tap either icon to open its controls. Try **Settings → Browser → Home theme → Harbor slate**.
 
-Install the signed APK over your current Nodi Browser. Android asks you to approve installation. Use **Settings → Check for updates** for GitHub builds. Under **Privacy & Data**, adjust filtering, pause it for a site or require an active VPN. Android provides the VPN connection. If you installed the local 0.50 preview, install the final APK manually once because both builds share the same version name.
+Install the signed APK over your current Nodi Browser. Android asks you to approve installation. Use **Settings → Check for updates** for GitHub builds. Under **Privacy & Data**, adjust filtering, pause it for a site or require an active VPN. Android provides the VPN connection.
 
 <p align="center"><img src="docs/screens/home.png" width="30%" alt="Home shortcuts"> <img src="docs/screens/settings.png" width="30%" alt="Settings and network controls"> <img src="docs/screens/downloads.png" width="30%" alt="Downloads"></p>
 
 ## Windows
+
+Use **Ctrl+A** to select all visible downloads or **Ctrl/Shift** for a subset. Resume or pause them together. **Tasks → Restart selected** starts over. Cancel keeps the queue entry. Delete removes entries and partial data while keeping completed files.
 
 Pause downloads and choose **Exit** in the tray menu. Run Setup as a normal user. Keep the media tools selected for supported streams. Use **Updates** for the signed application update. Use Setup to refresh the bundled tools, extension files and offline guide. For older machine-wide installations, migrate to the new per-user installation and avoid running both copies.
 

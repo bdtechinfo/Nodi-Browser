@@ -18,3 +18,5 @@ ID,Priority,Status,Task,Acceptance
 17,P1,Device test,Windows 0.49,Verify per-user migration and removal of older machine-wide installation
 18,P1,Verified,Local verification 0.49,Android simulations and Windows range fixtures plus extension validation
 19,P1,Verified,Android 0.50 UI,Check nested shield navigation and centered exit prompt in simulation
+20,P1,Device test,Android 0.51,Check OEM launcher masks and panel motion at high font scaling
+21,P1,Device test,Windows 0.51,Verify update from 0.49 and browser handoff on a second PC

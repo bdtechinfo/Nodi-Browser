@@ -161,8 +161,8 @@ final class SettingsPanel {
   toggle("image","Load page images",null,"images",true);
   choice("search","Search engine",new String[]{"Google","DuckDuckGo","Bing"},prefs.getInt("engine",0),i->prefs.edit().putInt("engine",i).apply());
   section("APPEARANCE",LAVENDER);
-  choice("moon","Home theme",new String[]{"Graphite","Smoky lilac","Warm stone","Midnight","Tidal mint"},prefs.getInt("theme",0),i->{
-   prefs.edit().putInt("theme",i).apply();if(b.url(b.web).isEmpty())b.select(b.web);
+  choice("moon","Home theme",new String[]{"Graphite","Smoky lilac","Warm stone","Midnight","Tidal mint","Harbor slate"},prefs.getInt("theme",0),i->{
+   prefs.edit().putInt("theme",i).apply();if(b.url(b.web).isEmpty()||b.homeOverlay.contains(b.web))b.select(b.web);
   });
   choice("text","Page text size",new String[]{"85%","100%","115%","130%"},(prefs.getInt("zoom",100)-85)/15,i->{
    prefs.edit().putInt("zoom",85+i*15).apply();for(android.webkit.WebView w:b.tabs)w.getSettings().setTextZoom(85+i*15);

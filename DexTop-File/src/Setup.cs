@@ -493,14 +493,14 @@ static class SetupEngine {
 
 #if !UNINSTALLER_ONLY
 sealed class SetupWizardForm : Form {
- static readonly Color BaseBg=Color.FromArgb(30,33,38);
- static readonly Color CardBg=Color.FromArgb(39,43,50);
- static readonly Color HeaderBg=Color.FromArgb(24,27,32);
- static readonly Color BorderCol=Color.FromArgb(56,62,72);
- static readonly Color Mint=Color.FromArgb(159,226,206);
- static readonly Color GreenBar=Color.FromArgb(46,160,67);
+ static readonly Color BaseBg=Color.FromArgb(38,68,81);
+ static readonly Color CardBg=Color.FromArgb(47,80,93);
+ static readonly Color HeaderBg=Color.FromArgb(29,55,68);
+ static readonly Color BorderCol=Color.FromArgb(76,108,122);
+ static readonly Color Mint=Color.FromArgb(128,247,213);
+ static readonly Color GreenBar=Color.FromArgb(54,211,169);
  static readonly Color TextPrimary=Color.FromArgb(244,246,249);
- static readonly Color TextMuted=Color.FromArgb(166,175,188);
+ static readonly Color TextMuted=Color.FromArgb(201,220,228);
 
  readonly Panel[] steps=new Panel[4];
  readonly Label stepTitle=new Label(),stepSub=new Label(),stepBadge=new Label();
@@ -548,8 +548,8 @@ sealed class SetupWizardForm : Form {
   ForeColor=TextPrimary;
   Font=new Font("Segoe UI",9.5f);
 
-  brandBmp=NodiWaveIcon.RenderApkBrandBitmap(48,0f,false);
-  using(var b32=NodiWaveIcon.RenderApkBrandBitmap(32,0f,false)){
+  brandBmp=NodiWaveIcon.RenderWaveBitmap(48,0f,false);
+  using(var b32=NodiWaveIcon.RenderWaveBitmap(32,0f,false)){
    IntPtr h=b32.GetHicon();
    using(var tmp=Icon.FromHandle(h))winIcon=(Icon)tmp.Clone();
   }
@@ -669,7 +669,7 @@ sealed class SetupWizardForm : Form {
 
   progBar.Location=new Point(22,46);progBar.Size=new Size(556,24);progBar.BackColor=CardBg;
   progBar.Paint+=(s,e)=>{
-   using(var b=new SolidBrush(Color.FromArgb(44,49,57)))e.Graphics.FillRectangle(b,progBar.ClientRectangle);
+   using(var b=new SolidBrush(Color.FromArgb(26,50,63)))e.Graphics.FillRectangle(b,progBar.ClientRectangle);
    int fw=(int)Math.Round((progBar.Width-2)*currentPct/100.0);
    if(fw>0){
     using(var fb=new SolidBrush(GreenBar))e.Graphics.FillRectangle(fb,1,1,fw,progBar.Height-2);
@@ -747,7 +747,7 @@ sealed class SetupWizardForm : Form {
   b.FlatStyle=FlatStyle.Flat;
   b.Cursor=Cursors.Hand;
   b.Font=primary?boldFont:Font;
-  b.BackColor=primary?Mint:Color.FromArgb(46,51,59);
+  b.BackColor=primary?Mint:Color.FromArgb(57,92,105);
   b.ForeColor=primary?Color.FromArgb(20,24,28):TextPrimary;
   b.FlatAppearance.BorderSize=primary?0:1;
   b.FlatAppearance.BorderColor=BorderCol;
@@ -879,12 +879,12 @@ sealed class SetupWizardForm : Form {
 #endif
 
 sealed class UninstallForm : Form {
- static readonly Color BaseBg=Color.FromArgb(30,33,38);
- static readonly Color CardBg=Color.FromArgb(39,43,50);
- static readonly Color BorderCol=Color.FromArgb(56,62,72);
- static readonly Color Mint=Color.FromArgb(159,226,206);
+ static readonly Color BaseBg=Color.FromArgb(38,68,81);
+ static readonly Color CardBg=Color.FromArgb(47,80,93);
+ static readonly Color BorderCol=Color.FromArgb(76,108,122);
+ static readonly Color Mint=Color.FromArgb(128,247,213);
  static readonly Color TextPrimary=Color.FromArgb(244,246,249);
- static readonly Color TextMuted=Color.FromArgb(166,175,188);
+ static readonly Color TextMuted=Color.FromArgb(201,220,228);
  Icon winIcon;
 
  public UninstallForm(string overrideDir){
@@ -898,7 +898,7 @@ sealed class UninstallForm : Form {
   ForeColor=TextPrimary;
   Font=new Font("Segoe UI",9.5f);
 
-  using(var b32=NodiWaveIcon.RenderApkBrandBitmap(32,0f,false)){
+  using(var b32=NodiWaveIcon.RenderWaveBitmap(32,0f,false)){
    IntPtr h=b32.GetHicon();
    using(var tmp=Icon.FromHandle(h))winIcon=(Icon)tmp.Clone();
   }

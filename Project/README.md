@@ -1,9 +1,9 @@
-# Nodi Browser 0.50
+# Nodi Browser 0.51
 
 Android 10 or later. Normal and private WebViews run separately. Under Settings, use Ad Shield for site exceptions and manual host-list updates. Require VPN checks the default app network for managed requests. It cannot replace Android lockdown. WebView proxies and downloads have different network paths.
 
-Keep the original signing key for in-place upgrades. The application ID is io.nodi.browser and versionCode is 50. Run ../build.ps1 -Unsigned from this directory for local builds. The GitHub variant supports self-update. The Play Store build uses a separate manifest.
+Keep the original signing key for in-place upgrades. The application ID is io.nodi.browser and versionCode is 51. Run ../build.ps1 -Unsigned from this directory for local builds. The GitHub variant supports self-update. The Play Store build uses a separate manifest.
 
 [Build instructions](../DEVELOPMENT.md) · [Data handling](../PRIVACY.md)
 
-Home theme index 4 is Tidal mint. Keep theme indices stable for cloud restores. Browser.openPanel owns window transitions and retains the parent for nested protection screens. The exit confirmation uses a centered Prompt. Other prompts keep their sheet layout.
+Home theme indices 4 and 5 are Tidal mint and Harbor slate. Keep theme indices stable for cloud restores. Browser.openPanel owns window transitions and retains the parent for nested protection screens. The exit confirmation uses a centered Prompt. Other prompts keep their sheet layout.

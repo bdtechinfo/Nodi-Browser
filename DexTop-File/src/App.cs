@@ -395,12 +395,12 @@ sealed class ToolIconButton : Control {
  readonly string iconKind;
  readonly Font labelFont=new Font("Segoe UI",8.5f);
  readonly System.Windows.Forms.Timer animTimer=new System.Windows.Forms.Timer{Interval=16};
- static readonly Color BarBg=Color.FromArgb(32,34,38);
- static readonly Color MintAccent=Color.FromArgb(159,226,206);
+ static readonly Color BarBg=Color.FromArgb(36,65,78);
+ static readonly Color MintAccent=Color.FromArgb(128,247,213);
  static readonly Color TextLight=Color.FromArgb(230,237,243);
- static readonly Color TextDisabled=Color.FromArgb(104,112,124);
- static readonly Color HoverBg=Color.FromArgb(46,52,60);
- static readonly Color PressBg=Color.FromArgb(57,73,68);
+ static readonly Color TextDisabled=Color.FromArgb(152,178,187);
+ static readonly Color HoverBg=Color.FromArgb(58,93,106);
+ static readonly Color PressBg=Color.FromArgb(42,101,100);
 
  public ToolIconButton(string text,string icon,Action onClick,bool isAccent=false,int width=62){
   Text=text;iconKind=icon;accent=isAccent;
@@ -453,18 +453,18 @@ sealed class SoftButton : Control {
  readonly SoftBtnStyle style;
  readonly Font boldFont=new Font("Segoe UI Semibold",9.5f);
  readonly System.Windows.Forms.Timer animTimer=new System.Windows.Forms.Timer{Interval=16};
- static readonly Color Mint=Color.FromArgb(159,226,206);
- static readonly Color MintHover=Color.FromArgb(182,238,221);
- static readonly Color DarkInk=Color.FromArgb(24,26,30);
- static readonly Color SecBg=Color.FromArgb(46,51,59);
- static readonly Color SecHover=Color.FromArgb(57,73,68);
+ static readonly Color Mint=Color.FromArgb(128,247,213);
+ static readonly Color MintHover=Color.FromArgb(161,255,229);
+ static readonly Color DarkInk=Color.FromArgb(25,49,62);
+ static readonly Color SecBg=Color.FromArgb(57,92,105);
+ static readonly Color SecHover=Color.FromArgb(42,101,100);
  static readonly Color DangerBg=Color.FromArgb(74,37,42);
  static readonly Color DangerHover=Color.FromArgb(96,44,50);
  static readonly Color DangerFg=Color.FromArgb(252,165,165);
  static readonly Color DangerBorder=Color.FromArgb(127,54,63);
- static readonly Color BorderCol=Color.FromArgb(53,57,66);
+ static readonly Color BorderCol=Color.FromArgb(71,103,115);
  static readonly Color TextLight=Color.FromArgb(245,246,248);
- static readonly Color TextMuted=Color.FromArgb(124,132,144);
+ static readonly Color TextMuted=Color.FromArgb(173,199,209);
 
  public SoftButton(string text,bool isPrimary,Action onClick):this(text,isPrimary?SoftBtnStyle.Primary:SoftBtnStyle.Secondary,onClick){}
  public SoftButton(string text,SoftBtnStyle btnStyle,Action onClick){
@@ -507,16 +507,16 @@ sealed class SoftButton : Control {
    using(var p=new Pen(bd,1f))
     e.Graphics.DrawPath(p,path);
   }
-  TextRenderer.DrawText(e.Graphics,Text,style==SoftBtnStyle.Primary?boldFont:Font,ClientRectangle,fg,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+  TextRenderer.DrawText(e.Graphics,Text,style==SoftBtnStyle.Primary?boldFont:Font,ClientRectangle,fg,TextFormatFlags.NoPrefix|TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
  }
 }
 
 sealed class SoftInput : Control {
  public readonly TextBox Inner=new TextBox();
  bool focused;
- static readonly Color Bg=Color.FromArgb(24,26,30);
- static readonly Color Border=Color.FromArgb(53,57,66);
- static readonly Color FocusBorder=Color.FromArgb(159,226,206);
+ static readonly Color Bg=Color.FromArgb(25,49,62);
+ static readonly Color Border=Color.FromArgb(71,103,115);
+ static readonly Color FocusBorder=Color.FromArgb(128,247,213);
  static readonly Color Fg=Color.FromArgb(245,246,248);
 
  public SoftInput(int width=240,int height=32,bool password=false){
@@ -550,10 +550,10 @@ sealed class SoftInput : Control {
 }
 
 sealed class SoftSelect : ComboBox {
- static readonly Color Bg=Color.FromArgb(24,26,30);
- static readonly Color SelBg=Color.FromArgb(57,73,68);
- static readonly Color Mint=Color.FromArgb(159,226,206);
- static readonly Color Fg=Color.FromArgb(245,246,248);
+ static readonly Color Bg=Color.FromArgb(237,247,249);
+ static readonly Color SelBg=Color.FromArgb(42,101,100);
+ static readonly Color Mint=Color.FromArgb(128,247,213);
+ static readonly Color Fg=Color.FromArgb(26,55,69);
  public SoftSelect(){
   DropDownStyle=ComboBoxStyle.DropDownList;
   DrawMode=DrawMode.OwnerDrawFixed;
@@ -584,12 +584,12 @@ sealed class BridgeBadge : Control {
  }
  protected override void OnPaint(PaintEventArgs e){
   e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
-  using(var wb=new SolidBrush(Color.FromArgb(32,34,38)))e.Graphics.FillRectangle(wb,ClientRectangle);
+  using(var wb=new SolidBrush(Color.FromArgb(36,65,78)))e.Graphics.FillRectangle(wb,ClientRectangle);
   using(var path=Nodi.Rounded(Width-1,Height-1,Height-2)){
-   using(var b=new SolidBrush(Color.FromArgb(40,44,52)))e.Graphics.FillPath(b,path);
-   using(var p=new Pen(Color.FromArgb(58,64,74),1f))e.Graphics.DrawPath(p,path);
+   using(var b=new SolidBrush(Color.FromArgb(29,55,68)))e.Graphics.FillPath(b,path);
+   using(var p=new Pen(Color.FromArgb(81,115,126),1f))e.Graphics.DrawPath(p,path);
   }
-  using(var dot=new SolidBrush(Connected?Color.FromArgb(63,185,80):Color.FromArgb(217,119,6)))
+  using(var dot=new SolidBrush(Connected?Color.FromArgb(76,222,175):Color.FromArgb(217,119,6)))
    e.Graphics.FillEllipse(dot,11,(Height-8)/2f,8,8);
   TextRenderer.DrawText(e.Graphics,StatusText,badgeFont,new Rectangle(24,0,Width-30,Height),Color.FromArgb(214,220,228),TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
  }
@@ -619,14 +619,14 @@ sealed class CategorySidebar : Control {
  readonly Font headerFont=new Font("Segoe UI Semibold",8f);
  readonly Font rowFont=new Font("Segoe UI",9.5f);
  readonly Font countFont=new Font("Segoe UI",8f);
- static readonly Color Bg=Color.FromArgb(34,37,42);
- static readonly Color Border=Color.FromArgb(53,57,66);
- static readonly Color ActiveBg=Color.FromArgb(57,73,68);
- static readonly Color Mint=Color.FromArgb(159,226,206);
- static readonly Color HovBg=Color.FromArgb(44,48,56);
- static readonly Color HeaderFg=Color.FromArgb(139,148,158);
+ static readonly Color Bg=Color.FromArgb(43,74,87);
+ static readonly Color Border=Color.FromArgb(71,103,115);
+ static readonly Color ActiveBg=Color.FromArgb(42,101,100);
+ static readonly Color Mint=Color.FromArgb(128,247,213);
+ static readonly Color HovBg=Color.FromArgb(56,92,106);
+ static readonly Color HeaderFg=Color.FromArgb(189,214,222);
  static readonly Color RowFg=Color.FromArgb(218,224,232);
- static readonly Color PillBg=Color.FromArgb(48,53,62);
+ static readonly Color PillBg=Color.FromArgb(32,58,71);
 
  public CategorySidebar(){
   Width=190;
@@ -717,16 +717,16 @@ sealed class DownloadProgressForm : Form {
  bool expanded;
  bool completionHandled;
 
- static readonly Color BaseBg=Color.FromArgb(32,34,38);
+ static readonly Color BaseBg=Color.FromArgb(36,65,78);
  static readonly Color CardBg=BaseBg;
- static readonly Color TabActiveBg=Color.FromArgb(57,73,68);
- static readonly Color TabIdleBg=Color.FromArgb(36,39,45);
- static readonly Color BorderCol=Color.FromArgb(62,67,78);
+ static readonly Color TabActiveBg=Color.FromArgb(42,101,100);
+ static readonly Color TabIdleBg=Color.FromArgb(50,84,98);
+ static readonly Color BorderCol=Color.FromArgb(76,111,125);
  static readonly Color TextPrimary=Color.FromArgb(245,246,248);
- static readonly Color TextMuted=Color.FromArgb(168,176,188);
- static readonly Color Mint=Color.FromArgb(159,226,206);
- static readonly Color GreenBar=Color.FromArgb(46,160,67);
- static readonly Color Sky=Color.FromArgb(88,166,255);
+ static readonly Color TextMuted=Color.FromArgb(199,220,228);
+ static readonly Color Mint=Color.FromArgb(128,247,213);
+ static readonly Color GreenBar=Color.FromArgb(54,211,169);
+ static readonly Color Sky=Color.FromArgb(148,213,255);
 
  const int CollapsedClientH=296;
  const int ExpandedClientH=476;
@@ -847,7 +847,7 @@ sealed class DownloadProgressForm : Form {
   mainBar.BackColor=Color.FromArgb(220,224,230);
   mainBar.Paint+=(s,e)=>{
    e.Graphics.SmoothingMode=SmoothingMode.None;
-   using(var tb=new SolidBrush(Color.FromArgb(50,55,64)))e.Graphics.FillRectangle(tb,mainBar.ClientRectangle);
+   using(var tb=new SolidBrush(Color.FromArgb(28,54,67)))e.Graphics.FillRectangle(tb,mainBar.ClientRectangle);
    double pct=GetPercent();
    int fw=(int)Math.Round((mainBar.Width-2)*pct/100.0);
    if(fw>0){
@@ -872,7 +872,7 @@ sealed class DownloadProgressForm : Form {
 
   segStrip.Location=new Point(8,8);
   segStrip.Size=new Size(520,22);
-  segStrip.BackColor=Color.FromArgb(28,31,36);
+  segStrip.BackColor=Color.FromArgb(29,56,69);
   segStrip.Paint+=(s,e)=>{
    long[] segStarts,segEnds,segDone;string[] _;
    d.GetSegmentSnapshot(out segStarts,out segEnds,out segDone,out _);
@@ -882,7 +882,7 @@ sealed class DownloadProgressForm : Form {
    int sw=Math.Max(6,avail/n);
    for(int i=0;i<n;i++){
     var sr=new Rectangle(4+i*(sw+gap),4,i==n-1?Math.Max(6,segStrip.Width-8-i*(sw+gap)):sw,14);
-    using(var tb=new SolidBrush(Color.FromArgb(52,57,66)))e.Graphics.FillRectangle(tb,sr);
+    using(var tb=new SolidBrush(Color.FromArgb(47,80,93)))e.Graphics.FillRectangle(tb,sr);
     long cap=(segStarts!=null&&segEnds!=null&&i<segStarts.Length&&i<segEnds.Length)?Math.Max(1,segEnds[i]-segStarts[i]+1):Math.Max(1,d.Total/Math.Max(1,n));
     long dn=segDone!=null&&i<segDone.Length?segDone[i]:d.Done;
     int fw=(int)Math.Min(sr.Width,sr.Width*dn/cap);
@@ -901,7 +901,7 @@ sealed class DownloadProgressForm : Form {
   segList.GridLines=false;
   segList.HeaderStyle=ColumnHeaderStyle.Nonclickable;
   segList.BorderStyle=BorderStyle.FixedSingle;
-  segList.BackColor=Color.FromArgb(30,33,38);
+  segList.BackColor=Color.FromArgb(38,68,81);
   segList.ForeColor=TextPrimary;
   segList.Font=monoFont;
   segList.Columns.Add("N",46);
@@ -1068,16 +1068,17 @@ class Nodi : Form {
  readonly Dictionary<Download,DownloadProgressForm> progressForms=new Dictionary<Download,DownloadProgressForm>();
  AppSettings settings=AppSettings.Load();
  NodiAccount account=NodiAccount.Load();
- readonly Color baseBg=Color.FromArgb(32,34,38);
- readonly Color surfaceBg=Color.FromArgb(38,40,45);
- readonly Color dialogBg=Color.FromArgb(48,50,55);
- readonly Color borderCol=Color.FromArgb(53,57,66);
- readonly Color rowDivider=Color.FromArgb(46,50,58);
+ readonly Color baseBg=Color.FromArgb(36,65,78);
+ readonly Color surfaceBg=Color.FromArgb(247,251,252);
+ readonly Color dialogBg=Color.FromArgb(47,78,91);
+ readonly Color borderCol=Color.FromArgb(71,103,115);
+ readonly Color rowDivider=Color.FromArgb(219,232,235);
  readonly Color textPrimary=Color.FromArgb(245,246,248);
- readonly Color textSecondary=Color.FromArgb(164,172,184);
- readonly Color mintAccent=Color.FromArgb(159,226,206);
- readonly Color skyAccent=Color.FromArgb(88,166,255);
- readonly Color greenComplete=Color.FromArgb(63,185,80);
+ readonly Color textSecondary=Color.FromArgb(195,218,225);
+ readonly Color mintAccent=Color.FromArgb(128,247,213);
+ readonly Color skyAccent=Color.FromArgb(148,213,255);
+ readonly Color greenComplete=Color.FromArgb(9,113,88);
+ readonly Color queueInk=Color.FromArgb(26,55,69),queueMuted=Color.FromArgb(66,95,108),queueActive=Color.FromArgb(10,102,156);
  readonly string records=Path.Combine(Shared.Inbox,"..","Queue");
  readonly FileSystemWatcher watcher=new FileSystemWatcher();
  readonly SoftSelect limit=new SoftSelect();
@@ -1340,6 +1341,11 @@ class Nodi : Form {
   var win=new DownloadProgressForm(this,d,waveIcons.GetTaskbarFrame(0,false));
   progressForms[d]=win;
   win.FormClosed+=(s,e)=>{progressForms.Remove(d);};
+  var area=Screen.FromControl(this).WorkingArea;
+  int offset=(progressForms.Count-1)*32;
+  win.StartPosition=FormStartPosition.Manual;
+  win.Location=new Point(area.Left+Math.Max(0,Math.Min(area.Width-win.Width,(area.Width-win.Width)/2+offset)),
+   area.Top+Math.Max(0,Math.Min(area.Height-win.Height,(area.Height-win.Height)/3+offset)));
   win.Show();
  }
 
@@ -1347,11 +1353,9 @@ class Nodi : Form {
  internal void StartFromPopup(Download d){if(d!=null&&!d.Running&&d.Status!="Completed")Start(d);}
  internal void CancelFromPopup(Download d,Form popup){
   if(d==null)return;
-  if(d.Done>0&&!AskSoft("Cancel Download","Cancel and discard this partial download?",true))return;
-  d.Cancelled=true;d.Paused=true;
-  Download.KillProcessTree(d.ActiveProc);
+  PauseItem(d);
   if(popup!=null&&!popup.IsDisposed)popup.Close();
-  if(!d.Running)Remove(d);
+  RefreshQueue();
  }
 
  Panel MakeSep(){
@@ -1378,8 +1382,10 @@ class Nodi : Form {
   var mTasks=new ToolStripMenuItem("Tasks"){ForeColor=textPrimary};
   mTasks.DropDownItems.Add("Add URL...",null,(s,e)=>ShowAddUrlDialog());
   mTasks.DropDownItems.Add(new ToolStripSeparator());
-  mTasks.DropDownItems.Add("Resume",null,(s,e)=>{var d=Selected();if(d!=null&&!d.Running&&d.Status!="Completed")Start(d);});
-  mTasks.DropDownItems.Add("Pause",null,(s,e)=>{var d=Selected();if(d!=null&&d.Running)PauseItem(d);});
+  mTasks.DropDownItems.Add("Select All    Ctrl+A",null,(s,e)=>SelectVisible());
+  mTasks.DropDownItems.Add("Restart selected...",null,(s,e)=>RestartSelected());
+  mTasks.DropDownItems.Add("Resume",null,(s,e)=>ResumeSelected());
+  mTasks.DropDownItems.Add("Pause",null,(s,e)=>PauseSelected());
   mTasks.DropDownItems.Add("Stop All",null,(s,e)=>PauseAll());
   mTasks.DropDownItems.Add(new ToolStripSeparator());
   mTasks.DropDownItems.Add("Exit",null,(s,e)=>{realExit=true;Close();});
@@ -1415,7 +1421,7 @@ class Nodi : Form {
   mSettings.DropDownItems.Add("Browser Extension Bridge",null,(s,e)=>ShowSettingsDialog());
 
   var mHelp=new ToolStripMenuItem("Help"){ForeColor=textPrimary};
-  mHelp.DropDownItems.Add("Privacy Policy & User Guide",null,(s,e)=>Process.Start(Shared.PrivacyUrl));
+  mHelp.DropDownItems.Add("Privacy Policy && User Guide",null,(s,e)=>Process.Start(Shared.PrivacyUrl));
   mHelp.DropDownItems.Add("About NodiDM",null,(s,e)=>About());
 
   foreach(var top in new[]{mTasks,mFile,mDownloads,mAccount,mSettings,mHelp}){
@@ -1457,8 +1463,8 @@ class Nodi : Form {
   logoBox.Margin=new Padding(2,8,10,0);
   logoBox.Image=idleLogoBmp;
   var addUrlBtn=new ToolIconButton("Add URL","add",ShowAddUrlDialog,true,62);
-  resumeBtn=new ToolIconButton("Resume","resume",()=>{var d=Selected();if(d!=null&&!d.Running&&d.Status!="Completed")Start(d);},false,56);
-  pauseBtn=new ToolIconButton("Pause","pause",()=>{var d=Selected();if(d!=null&&d.Running)PauseItem(d);},false,52);
+  resumeBtn=new ToolIconButton("Resume","resume",ResumeSelected,false,56);
+  pauseBtn=new ToolIconButton("Pause","pause",PauseSelected,false,52);
   stopAllBtn=new ToolIconButton("Stop All","stopall",PauseAll,false,56);
   openBtn=new ToolIconButton("Open","open",()=>{var d=Selected();if(d!=null&&d.Status=="Completed"&&File.Exists(d.FileName))Process.Start(d.FileName);},false,50);
   var folderBtn=new ToolIconButton("Folder","folder",()=>Process.Start(settings.DownloadFolder),false,54);
@@ -1491,19 +1497,19 @@ class Nodi : Form {
   toolbarHost.Controls.Add(leftTools);
   toolbarHost.Controls.Add(rightTools);
 
-  var statusBar=new Panel{Dock=DockStyle.Bottom,Height=28,BackColor=baseBg,Padding=new Padding(12,0,12,0)};
+  var statusBar=new Panel{Dock=DockStyle.Bottom,Height=34,BackColor=baseBg,Padding=new Padding(12,0,12,0)};
   statusBar.Paint+=(s,e)=>{
    using(var p=new Pen(borderCol))e.Graphics.DrawLine(p,0,0,statusBar.Width,0);
   };
   statusLeft.Dock=DockStyle.Left;statusLeft.AutoSize=true;statusLeft.ForeColor=textSecondary;statusLeft.TextAlign=ContentAlignment.MiddleLeft;statusLeft.Font=statusBarFont;
   var rightStatus=new FlowLayoutPanel{Dock=DockStyle.Right,AutoSize=true,FlowDirection=FlowDirection.LeftToRight,WrapContents=false,BackColor=Color.Transparent,Padding=new Padding(0,3,0,0)};
-  search.Font=statusBarFont;search.Margin=new Padding(0,0,8,0);
+  search.Font=statusBarFont;search.Margin=new Padding(0,1,8,0);
   search.Inner.AccessibleName="Search downloads";
   search.Inner.TextChanged+=(s,e)=>Filter();
   limit.Font=statusBarFont;limit.ItemHeight=16;
   limit.Items.AddRange(new object[]{"Unlimited","256 KB/s","1 MB/s","4 MB/s"});
   limit.SelectedIndex=Math.Max(0,Math.Min(3,settings.SpeedLimitIndex));
-  limit.Width=96;limit.Margin=new Padding(0);
+  limit.Width=112;limit.Margin=new Padding(0);
   limit.SelectedIndexChanged+=(s,e)=>{settings.SpeedLimitIndex=limit.SelectedIndex;settings.Save();UpdateStatusBar();};
   rightStatus.Controls.Add(search);
   rightStatus.Controls.Add(limit);
@@ -1526,7 +1532,7 @@ class Nodi : Form {
   list.HeaderStyle=ColumnHeaderStyle.Nonclickable;
   list.OwnerDraw=true;
   list.DrawColumnHeader+=(sender,e)=>{
-   using(var b=new SolidBrush(Color.FromArgb(36,39,45)))e.Graphics.FillRectangle(b,e.Bounds);
+   using(var b=new SolidBrush(Color.FromArgb(50,84,98)))e.Graphics.FillRectangle(b,e.Bounds);
    using(var p=new Pen(borderCol))e.Graphics.DrawLine(p,e.Bounds.Left,e.Bounds.Bottom-1,e.Bounds.Right,e.Bounds.Bottom-1);
    TextRenderer.DrawText(e.Graphics,e.Header.Text,headerFont,Rectangle.Inflate(e.Bounds,-10,0),textSecondary,TextFormatFlags.VerticalCenter);
   };
@@ -1534,7 +1540,7 @@ class Nodi : Form {
   list.DrawSubItem+=(sender,e)=>{
    bool selected=e.Item.Selected;
    bool hovered=!selected&&e.ItemIndex==list.HoverIndex;
-   Color bg=selected?Color.FromArgb(48,64,60):(hovered?Color.FromArgb(44,47,54):surfaceBg);
+   Color bg=selected?Color.FromArgb(195,237,225):(hovered?Color.FromArgb(229,243,246):surfaceBg);
    using(var b=new SolidBrush(bg))e.Graphics.FillRectangle(b,e.Bounds);
    using(var p=new Pen(rowDivider))e.Graphics.DrawLine(p,e.Bounds.Left,e.Bounds.Bottom-1,e.Bounds.Right,e.Bounds.Bottom-1);
    var d=e.Item.Tag as Download;
@@ -1558,21 +1564,22 @@ class Nodi : Form {
     }
     TextRenderer.DrawText(e.Graphics,tag,badgeFont,pr,pillFg,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
     var tr=new Rectangle(e.Bounds.X+52,e.Bounds.Y,Math.Max(10,e.Bounds.Width-58),e.Bounds.Height);
-    TextRenderer.DrawText(e.Graphics,e.SubItem.Text,Font,tr,textPrimary,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
+    TextRenderer.DrawText(e.Graphics,e.SubItem.Text,Font,tr,queueInk,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
     return;
    }
    if(e.ColumnIndex==2&&d!=null){
     e.Graphics.SmoothingMode=SmoothingMode.AntiAlias;
     string st=d.Status=="Completed"?"Complete":d.Status;
-    Color stCol=d.Status=="Completed"?greenComplete:(d.Running?mintAccent:(d.Status=="Paused"||d.Status=="Queued"?Color.FromArgb(245,185,96):Color.FromArgb(242,138,138)));
+    Color stCol=d.Status=="Completed"?greenComplete:(d.Running?queueActive:(d.Status=="Paused"||d.Status=="Queued"?Color.FromArgb(139,76,3):Color.FromArgb(175,44,56)));
     double pctVal=d.Status=="Completed"?100.0:(d.Total>100?Math.Min(100.0,100.0*d.Done/Math.Max(1,d.Total)):(d.Percent>=0?d.Percent:0.0));
     string pctText=pctVal.ToString("0.0")+"%";
     var topR=new Rectangle(e.Bounds.X+10,e.Bounds.Y+5,Math.Max(10,e.Bounds.Width-20),17);
-    TextRenderer.DrawText(e.Graphics,st,statusFont,topR,stCol,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
-    TextRenderer.DrawText(e.Graphics,pctText,pctFont,topR,textSecondary,TextFormatFlags.Right|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
-    var barR=new Rectangle(e.Bounds.X+10,e.Bounds.Y+26,Math.Max(10,e.Bounds.Width-20),6);
+    var labelBounds=topR;labelBounds.Width=Math.Max(1,topR.Width-TextRenderer.MeasureText(pctText,pctFont).Width-4);
+    TextRenderer.DrawText(e.Graphics,st,statusFont,labelBounds,stCol,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
+    TextRenderer.DrawText(e.Graphics,pctText,pctFont,topR,queueMuted,TextFormatFlags.Right|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+    var barR=new Rectangle(e.Bounds.X+10,e.Bounds.Y+25,Math.Max(10,e.Bounds.Width-20),5);
     using(var trackPath=Rounded(barR.Width,barR.Height,6))
-    using(var trackBrush=new SolidBrush(borderCol)){
+    using(var trackBrush=new SolidBrush(Color.FromArgb(207,224,229))){
      e.Graphics.TranslateTransform(barR.X,barR.Y);
      e.Graphics.FillPath(trackBrush,trackPath);
      e.Graphics.ResetTransform();
@@ -1580,7 +1587,7 @@ class Nodi : Form {
     int fillW=(int)Math.Round(barR.Width*pctVal/100.0);
     if(fillW>=4){
      using(var fillPath=Rounded(fillW,barR.Height,6))
-     using(var fillBrush=new SolidBrush(d.Status=="Completed"?greenComplete:mintAccent)){
+     using(var fillBrush=new SolidBrush(d.Status=="Completed"?greenComplete:queueActive)){
       e.Graphics.TranslateTransform(barR.X,barR.Y);
       e.Graphics.FillPath(fillBrush,fillPath);
       e.Graphics.ResetTransform();
@@ -1588,12 +1595,12 @@ class Nodi : Form {
     }
     return;
    }
-   Color col=e.ColumnIndex==1||e.ColumnIndex==5?Color.FromArgb(204,212,222):textSecondary;
+   Color col=e.ColumnIndex==1||e.ColumnIndex==5?queueInk:queueMuted;
    TextRenderer.DrawText(e.Graphics,e.SubItem.Text,Font,Rectangle.Inflate(e.Bounds,-10,0),col,TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
   };
-  list.SmallImageList=new ImageList{ImageSize=new Size(1,44)};
-  list.View=View.Details;list.MultiSelect=false;list.FullRowSelect=true;
-  list.BackColor=surfaceBg;list.ForeColor=textPrimary;
+  list.SmallImageList=new ImageList{ImageSize=new Size(1,40)};
+  list.View=View.Details;list.MultiSelect=true;list.HideSelection=false;list.FullRowSelect=true;
+  list.BackColor=surfaceBg;list.ForeColor=queueInk;
   list.Columns.Add("File Name",270);
   list.Columns.Add("Size",95);
   list.Columns.Add("Status / Progress",195);
@@ -1601,7 +1608,13 @@ class Nodi : Form {
   list.Columns.Add("Transfer Rate",95);
   list.Columns.Add("Date",110);
   list.Resize+=(s,e)=>list.Columns[0].Width=Math.Max(180,list.ClientSize.Width-585);
-  list.SelectedIndexChanged+=(s,e)=>SyncButtons();
+  list.SelectedIndexChanged+=(s,e)=>{if(!selecting)SyncButtons();};
+  list.KeyDown+=(s,e)=>{
+   if(e.Control&&e.KeyCode==Keys.A)SelectVisible();
+   else if(e.KeyCode==Keys.Delete)RemoveSelected();
+   else return;
+   e.SuppressKeyPress=true;
+  };
   list.DoubleClick+=(s,e)=>{
    var item=Selected();
    if(item==null)return;
@@ -1611,8 +1624,10 @@ class Nodi : Form {
 
   rowMenu.Renderer=new ToolStripProfessionalRenderer(new SoftDarkMenuColors());
   rowMenu.ForeColor=textPrimary;
-  rowMenu.Items.Add("Resume / Retry",null,(s,e)=>{var d=Selected();if(d!=null&&!d.Running&&d.Status!="Completed")Start(d);});
-  rowMenu.Items.Add("Pause",null,(s,e)=>{var d=Selected();if(d!=null&&d.Running)PauseItem(d);});
+  rowMenu.Items.Add("Select All    Ctrl+A",null,(s,e)=>SelectVisible());
+  rowMenu.Items.Add("Restart selected...",null,(s,e)=>RestartSelected());
+  rowMenu.Items.Add("Resume / Retry",null,(s,e)=>ResumeSelected());
+  rowMenu.Items.Add("Pause",null,(s,e)=>PauseSelected());
   rowMenu.Items.Add(new ToolStripSeparator());
   rowMenu.Items.Add("Open File",null,(s,e)=>{var d=Selected();if(d!=null&&d.Status=="Completed"&&File.Exists(d.FileName))Process.Start(d.FileName);});
   rowMenu.Items.Add("Open Folder",null,(s,e)=>{var d=Selected();string dir=d!=null?Path.GetDirectoryName(d.FileName):settings.DownloadFolder;if(Directory.Exists(dir))Process.Start(dir);});
@@ -1623,7 +1638,7 @@ class Nodi : Form {
   list.ContextMenuStrip=rowMenu;
 
   emptyHint.Text="No downloads yet\nClick Add URL above or send a link from Chrome, Edge or Firefox.";
-  emptyHint.ForeColor=textSecondary;emptyHint.BackColor=surfaceBg;emptyHint.TextAlign=ContentAlignment.MiddleCenter;
+  emptyHint.ForeColor=queueMuted;emptyHint.BackColor=surfaceBg;emptyHint.TextAlign=ContentAlignment.MiddleCenter;
   emptyHint.Dock=DockStyle.Fill;emptyHint.Font=Font;
 
   listHost.Controls.Add(list);
@@ -1735,25 +1750,61 @@ class Nodi : Form {
   Activate();
  }
 
+ bool selecting;
+ List<Download> Selection(){
+  var items=new List<Download>();
+  foreach(ListViewItem row in list.SelectedItems)items.Add((Download)row.Tag);
+  return items;
+ }
+ void SelectVisible(){
+  selecting=true;list.BeginUpdate();
+  try{foreach(ListViewItem row in list.Items)row.Selected=true;}
+  finally{list.EndUpdate();selecting=false;SyncButtons();}
+ }
+ void ResumeSelected(){foreach(var d in Selection())if(!d.Running&&d.Status!="Completed")Start(d);}
+ void PauseSelected(){foreach(var d in Selection())PauseItem(d);RefreshQueue();}
+ readonly HashSet<Download> restarting=new HashSet<Download>();
+ void RestartSelected(){
+  var batch=Selection();
+  if(batch.Count==0||!AskSoft("Restart downloads","Start "+batch.Count+" selected download(s) from zero? Partial progress will be lost. Completed files will be kept.",true))return;
+  foreach(var d in batch){
+   if(!downloads.Contains(d)||d.Cancelled)continue;
+   if(d.Running){PauseItem(d);restarting.Add(d);}
+   else Restart(d);
+  }
+ }
+ void Restart(Download d){
+  if(File.Exists(d.FileName)){
+   AddInternal(d.Url.AbsoluteUri,d.Category,Path.GetFileName(d.FileName),d.Referer,d.FormatId,true,true);
+   return;
+  }
+  try{
+   File.Delete(d.Partial);File.Delete(d.FileName+".ytdl");
+   d.SegDone=d.SegStarts=d.SegEnds=null;d.SegStatus=null;
+   d.Validator=null;d.Done=d.Total=0;d.Percent=-1;d.Save();Start(d);
+  }catch(Exception){d.Status="Restart failed";RefreshQueue();}
+ }
  void PauseItem(Download d){
-  if(d==null||!d.Running)return;
+  if(d==null)return;
+  restarting.Remove(d);
+  if(!d.Running){
+   if(d.Status=="Queued"){d.Paused=true;d.Status="Paused";try{d.Save();}catch{d.Status="Queue save failed";}}
+   return;
+  }
   d.Paused=true;
   Download.KillProcessTree(d.ActiveProc);
  }
- void PauseAll(){foreach(var d in downloads)PauseItem(d);}
+ void PauseAll(){foreach(var d in downloads)PauseItem(d);RefreshQueue();}
  void ResumeAll(){foreach(var d in downloads)if(!d.Running&&d.Status!="Completed")Start(d);}
 
  void RemoveSelected(){
-  var item=Selected();
-  if(item==null)return;
-  if(item.Status=="Completed"){
-   if(!AskSoft("Delete from list","Remove this entry from the list? (The downloaded file on disk will be kept.)",true))return;
-   Remove(item);return;
+  var batch=Selection();
+  if(batch.Count==0||!AskSoft("Delete from list","Remove "+batch.Count+" selected item(s) and their partial files? Completed files will be kept.",true))return;
+  foreach(var item in batch){
+   if(!downloads.Contains(item))continue;
+   item.Cancelled=true;PauseItem(item);
+   if(!item.Running)Remove(item);
   }
-  if(!AskSoft("NodiDM","Cancel and remove this partial download?",true))return;
-  item.Cancelled=true;item.Paused=true;
-  Download.KillProcessTree(item.ActiveProc);
-  if(!item.Running)Remove(item);
  }
 
  int CountForCategory(string key){
@@ -1772,10 +1823,11 @@ class Nodi : Form {
 
  void SyncButtons(){
   var d=Selected();
-  pauseBtn.Enabled=d!=null&&d.Running;
-  resumeBtn.Enabled=d!=null&&!d.Running&&d.Status!="Completed";
-  stopAllBtn.Enabled=downloads.Exists(x=>x.Running);
-  openBtn.Enabled=d!=null&&d.Status=="Completed"&&File.Exists(d.FileName);
+  var batch=Selection();
+  pauseBtn.Enabled=batch.Exists(x=>x.Running||x.Status=="Queued");
+  resumeBtn.Enabled=batch.Exists(x=>!x.Running&&x.Status!="Completed"&&x.Status!="Queued");
+  stopAllBtn.Enabled=downloads.Exists(x=>x.Running||x.Status=="Queued");
+  openBtn.Enabled=batch.Count==1&&d!=null&&d.Status=="Completed"&&File.Exists(d.FileName);
   deleteBtn.Enabled=d!=null;
   emptyHint.Visible=list.Items.Count==0;
   sidebar.Invalidate();
@@ -1799,11 +1851,12 @@ class Nodi : Form {
  }
 
  void Filter(){
-  list.BeginUpdate();
+  var selected=new HashSet<Download>(Selection());
+  selecting=true;list.BeginUpdate();
   list.Items.Clear();
   foreach(var item in downloads)
-   if(MatchesCategory(item)&&item.Row.Text.IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0)list.Items.Insert(0,item.Row);
-  list.EndUpdate();
+   if(MatchesCategory(item)&&item.Row.Text.IndexOf(search.Text,StringComparison.OrdinalIgnoreCase)>=0){list.Items.Insert(0,item.Row);item.Row.Selected=selected.Contains(item);}
+  list.EndUpdate();selecting=false;
   SyncButtons();
   UpdateStatusBar();
  }
@@ -1829,11 +1882,6 @@ class Nodi : Form {
    progressForms.Remove(item);
    if(File.Exists(item.Partial))File.Delete(item.Partial);
    if(File.Exists(item.FileName+".ytdl"))File.Delete(item.FileName+".ytdl");
-   string pDir=Path.GetDirectoryName(item.FileName);
-   string pStem=Path.GetFileNameWithoutExtension(item.FileName);
-   if(!String.IsNullOrEmpty(pDir)&&Directory.Exists(pDir)&&!String.IsNullOrEmpty(pStem)){
-    foreach(string sidecar in Directory.GetFiles(pDir,pStem+"*.part"))try{File.Delete(sidecar);}catch{}
-   }
    if(File.Exists(item.Record))File.Delete(item.Record);
    downloads.Remove(item);
    Filter();
@@ -1856,7 +1904,7 @@ class Nodi : Form {
    Uri url=Shared.Parse(text);
    var existing=downloads.Find(d=>d.Url==url&&(d.Running||d.Status=="Queued"));
    if(existing!=null){
-    if(allowPopup&&settings.ShowProgressPopup&&formShown&&Location.X>-2000)ShowDetailsDialog(existing);
+    if(allowPopup&&existing.Running&&settings.ShowProgressPopup&&formShown)ShowDetailsDialog(existing);
     return true;
    }
    bool customName=!String.IsNullOrWhiteSpace(suggestedFile);
@@ -1868,8 +1916,8 @@ class Nodi : Form {
    string catDir=Path.Combine(settings.DownloadFolder,cat);
    Directory.CreateDirectory(catDir);
    string file=Path.Combine(catDir,name);
-   if(File.Exists(file)||File.Exists(file+".part")||downloads.Exists(d=>d.FileName==file))
-    file=Path.Combine(catDir,Guid.NewGuid().ToString("N").Substring(0,8)+"-"+name);
+   for(int n=2;File.Exists(file)||File.Exists(file+".part")||downloads.Exists(d=>String.Equals(d.FileName,file,StringComparison.OrdinalIgnoreCase));n++)
+    file=Path.Combine(catDir,Path.GetFileNameWithoutExtension(name)+" ("+n+")"+Path.GetExtension(name));
    var item=new Download{
     Url=url,FileName=file,Category=cat,Referer=referer,FormatId=formatId,
     AllowAutoRename=!customName,
@@ -1878,9 +1926,7 @@ class Nodi : Form {
     AddedAt=DateTime.Now
    };
    item.Save();Attach(item);Start(item);
-   if(allowPopup&&settings.ShowProgressPopup&&formShown&&Location.X>-2000){
-    ShowDetailsDialog(item);
-   }
+
    return true;
   }catch(Exception ex){
    if(showModalError&&Visible)AskSoft("NodiDM",ex.Message,false);
@@ -1891,12 +1937,13 @@ class Nodi : Form {
 
  async void Start(Download item){
   if(item.Running||item.Cancelled||closing)return;
-  if(downloads.FindAll(d=>d.Running).Count>=settings.MaxConcurrent){item.Status="Queued";return;}
+  if(downloads.FindAll(d=>d.Running).Count>=settings.MaxConcurrent){item.Status="Queued";item.Row.SubItems[2].Text=item.Status;SyncButtons();return;}
   if(item.SpeedLimit==0&&limit.SelectedIndex>0)
    item.SpeedLimit=new[]{0,262144,1048576,4194304}[limit.SelectedIndex];
   item.Running=true;timer.Start();item.Paused=false;item.Status="Downloading";
   SyncWaveState();SyncButtons();UpdateStatusBar();
   try{
+   if(settings.ShowProgressPopup&&formShown)try{ShowDetailsDialog(item);}catch(InvalidOperationException){}
    await Task.Run(()=>item.Run());
    item.Status=item.Paused?"Paused":"Completed";
    if(item.Status=="Completed"&&(!Visible||WindowState==FormWindowState.Minimized))
@@ -1908,12 +1955,13 @@ class Nodi : Form {
    DownloadProgressForm pf;
    if(progressForms.TryGetValue(item,out pf)&&pf!=null&&!pf.IsDisposed)pf.RefreshView();
    if(item.Cancelled)Remove(item);
+   else if(restarting.Remove(item)&&!closing)Restart(item);
    else try{item.Save();}catch(Exception){item.Status="Queue save failed";}
    RefreshQueue();
    if(closing&&!downloads.Exists(d=>d.Running)){realExit=true;Close();}
    else if(!closing){
     var next=downloads.Find(d=>d.Status=="Queued"&&!d.Running);
-    if(next!=null)Start(next);
+    if(next!=null&&downloads.FindAll(d=>d.Running).Count<settings.MaxConcurrent)Start(next);
    }
   }
  }

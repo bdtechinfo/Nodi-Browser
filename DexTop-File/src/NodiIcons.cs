@@ -48,7 +48,7 @@ sealed class NodiWaveIcon : IDisposable {
    using(var image=new Bitmap(stream))return new Bitmap(image);
   }
  }
- public static Bitmap RenderApkBrandBitmap(int targetSize,float phase,bool active){
+ public static Bitmap RenderWaveBitmap(int targetSize,float phase,bool active){
   var result=new Bitmap(targetSize,targetSize,PixelFormat.Format32bppArgb);
   using(var g=Graphics.FromImage(result)){
    g.InterpolationMode=InterpolationMode.HighQualityBicubic;
@@ -66,12 +66,10 @@ sealed class NodiWaveIcon : IDisposable {
   return result;
  }
 
- public static Bitmap RenderWaveBitmap(int size,float phase,bool active){
-  return RenderApkBrandBitmap(size,phase,active);
- }
+
 
  static Icon CreateWaveIcon(int size,float phase,bool active){
-  using(var bmp=RenderApkBrandBitmap(size,phase,active)){
+  using(var bmp=RenderWaveBitmap(size,phase,active)){
    IntPtr hIcon=bmp.GetHicon();
    try{
     using(var tmp=Icon.FromHandle(hIcon))
@@ -218,19 +216,19 @@ static class NodiVector {
 }
 
 sealed class SoftDarkMenuColors : ProfessionalColorTable {
- public override Color MenuItemSelected{get{return Color.FromArgb(57,73,68);}}
+ public override Color MenuItemSelected{get{return Color.FromArgb(42,101,100);}}
  public override Color MenuItemBorder{get{return Color.FromArgb(95,148,134);}}
- public override Color MenuBorder{get{return Color.FromArgb(58,64,74);}}
- public override Color MenuItemSelectedGradientBegin{get{return Color.FromArgb(57,73,68);}}
- public override Color MenuItemSelectedGradientEnd{get{return Color.FromArgb(57,73,68);}}
- public override Color MenuItemPressedGradientBegin{get{return Color.FromArgb(46,52,62);}}
- public override Color MenuItemPressedGradientEnd{get{return Color.FromArgb(46,52,62);}}
- public override Color MenuStripGradientBegin{get{return Color.FromArgb(32,34,38);}}
- public override Color MenuStripGradientEnd{get{return Color.FromArgb(32,34,38);}}
- public override Color ToolStripDropDownBackground{get{return Color.FromArgb(42,45,52);}}
- public override Color ImageMarginGradientBegin{get{return Color.FromArgb(42,45,52);}}
- public override Color ImageMarginGradientMiddle{get{return Color.FromArgb(42,45,52);}}
- public override Color ImageMarginGradientEnd{get{return Color.FromArgb(42,45,52);}}
- public override Color SeparatorDark{get{return Color.FromArgb(58,64,74);}}
- public override Color SeparatorLight{get{return Color.FromArgb(48,52,60);}}
+ public override Color MenuBorder{get{return Color.FromArgb(81,115,126);}}
+ public override Color MenuItemSelectedGradientBegin{get{return Color.FromArgb(42,101,100);}}
+ public override Color MenuItemSelectedGradientEnd{get{return Color.FromArgb(42,101,100);}}
+ public override Color MenuItemPressedGradientBegin{get{return Color.FromArgb(46,88,100);}}
+ public override Color MenuItemPressedGradientEnd{get{return Color.FromArgb(46,88,100);}}
+ public override Color MenuStripGradientBegin{get{return Color.FromArgb(36,65,78);}}
+ public override Color MenuStripGradientEnd{get{return Color.FromArgb(36,65,78);}}
+ public override Color ToolStripDropDownBackground{get{return Color.FromArgb(42,75,88);}}
+ public override Color ImageMarginGradientBegin{get{return Color.FromArgb(42,75,88);}}
+ public override Color ImageMarginGradientMiddle{get{return Color.FromArgb(42,75,88);}}
+ public override Color ImageMarginGradientEnd{get{return Color.FromArgb(42,75,88);}}
+ public override Color SeparatorDark{get{return Color.FromArgb(81,115,126);}}
+ public override Color SeparatorLight{get{return Color.FromArgb(45,79,92);}}
 }

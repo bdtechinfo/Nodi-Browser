@@ -598,7 +598,7 @@ public class Browser extends Activity {
    attach();if(w.getUrl()==null)w.loadUrl(url(w));return;
   }
   top.setVisibility(View.GONE);
-  int[][] colors={{0xff202226,0xff303b3c,0xff202328},{0xff22232b,0xff3d3948,0xff22232b},{0xff242324,0xff423a34,0xff242324},{0xff111216,0xff23252d,0xff101115},{0xff102332,0xff1e4949,0xff10232a}};
+  int[][] colors={{0xff202226,0xff303b3c,0xff202328},{0xff22232b,0xff3d3948,0xff22232b},{0xff242324,0xff423a34,0xff242324},{0xff111216,0xff23252d,0xff101115},{0xff102332,0xff1e4949,0xff10232a},{0xff142832,0xff294957,0xff122831}};
   frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,colors[Math.max(0,Math.min(colors.length-1,prefs.getInt("theme",0)))]));
   frame.addView(new Horizon(this));
   ScrollView sc=new ScrollView(this);sc.setFillViewport(true);
@@ -610,8 +610,8 @@ public class Browser extends Activity {
   signals.addView(new ShieldLight(this,true,()->new VpnPanel(this)),dp(48),dp(48));
   h.addView(signals,width,Math.max(dp(48),getResources().getDisplayMetrics().heightPixels/10));
   TextView brand=label("Nodi Browser",28,ink);brand.setGravity(Gravity.CENTER);brand.setAutoSizeTextTypeUniformWithConfiguration(18,28,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.setMaxLines(1);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));brand.setLetterSpacing(.035f);
-  Drawable brandLogo=getDrawable(getResources().getIdentifier("ic_brand","drawable",getPackageName()));
-  if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(58),dp(55));}
+  Drawable brandLogo=getDrawable(getResources().getIdentifier("nodi","mipmap",getPackageName()));
+  if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(58),dp(58));}
   brand.setCompoundDrawables(brandLogo,null,null,null);brand.setCompoundDrawablePadding(dp(11));h.addView(brand,-2,-2);h.setFocusableInTouchMode(true);h.requestFocus();
   GradientDrawable searchGlass=bg(0xee24363f,19);searchGlass.setStroke(Math.max(1,dp(1)),0x546df2ce);
   LinearLayout searchBox=box(true);searchBox.setBackground(searchGlass);searchBox.setPadding(dp(3),dp(2),dp(5),dp(2));
@@ -630,10 +630,10 @@ public class Browser extends Activity {
    searchGlass.setColor(f?0xff19333b:0xee24363f);
    syncHomeGo.run();
   });
-  submit.setImageDrawable(icon("go",18,0xff102b32));
-  submit.setBackground(control(0xff6df2ce,14));
+  submit.setImageDrawable(icon("go",14,0xff102b32));
+  submit.setBackground(new InsetDrawable(control(0xff80f7d5,11),dp(7)));
   search.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable s){syncHomeGo.run();}});
-  searchBox.addView(submit,new LinearLayout.LayoutParams(dp(44),dp(44)));
+  searchBox.addView(submit,new LinearLayout.LayoutParams(dp(48),dp(48)));
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(24);h.addView(searchBox,p);
   LinearLayout groups=box(false);h.addView(groups,width,-2);
   shortcuts(groups,"LIBRARY",blue,
@@ -856,7 +856,7 @@ public class Browser extends Activity {
   }
 
   TextView empty=label("No matching links",14,muted);l.addView(empty);list.setEmptyView(empty);l.addView(list);
-  Dialog d=sheet(l);head.addView(glyph("close","Close",d::dismiss));d.getWindow().setBackgroundDrawable(bg(base,22));list.setOnItemClickListener((v,x,i,id)->{d.dismiss();go(adapter.getItem(i));});
+  Dialog d=librarySheet(l);head.addView(glyph("close","Close",d::dismiss));d.getWindow().setBackgroundDrawable(bg(base,22));list.setOnItemClickListener((v,x,i,id)->{d.dismiss();go(adapter.getItem(i));});
   list.setOnItemLongClickListener((v,x,i,id)->{
    String link=adapter.getItem(i);choose("Saved link",key.equals("marks")?new String[]{"Open in new tab","Copy","Remove","Edit bookmark"}:new String[]{"Open in new tab","Copy","Remove"},n->{
     if(n==0){d.dismiss();openInNewTab(link);}
@@ -893,15 +893,19 @@ public class Browser extends Activity {
   public void beforeTextChanged(CharSequence s,int a,int b,int c){}
   public void onTextChanged(CharSequence s,int a,int b,int c){}
  }
+ Dialog librarySheet(View v){
+  return present(new Dialog(this),v,false,true);
+ }
  Dialog sheet(View v){
   return present(new Dialog(this),v,false);
  }
- Dialog present(Dialog d,View v,boolean centered){
+ Dialog present(Dialog d,View v,boolean centered){return present(d,v,centered,false);}
+ Dialog present(Dialog d,View v,boolean centered,boolean page){
   registerDialog(d);
   d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(v);
   Window win=d.getWindow();
   win.setBackgroundDrawable(bg(centered?panel:base,centered?26:22));
-  win.setWindowAnimations(!motion()?0:centered?android.R.style.Animation_Dialog:getResources().getIdentifier("Slide","style",getPackageName()));
+  win.setWindowAnimations(page?panelAnimStyle():!motion()?0:centered?android.R.style.Animation_Dialog:getResources().getIdentifier("Slide","style",getPackageName()));
   win.setGravity(centered?Gravity.CENTER:Gravity.BOTTOM);
   win.setDimAmount(centered?.58f:.48f);
   win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -1199,7 +1203,7 @@ public class Browser extends Activity {
   l.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   if(compact)l.addView(selectionBar);
   l.setFocusableInTouchMode(true);l.requestFocus();
-  Dialog d=sheet(l);d.getWindow().setBackgroundDrawable(bg(base,22));library=d;
+  Dialog d=librarySheet(l);d.getWindow().setBackgroundDrawable(bg(base,22));library=d;
   if(compact)d.getWindow().setLayout(-1,-1);
   else d.getWindow().setLayout(Math.min(dp(460),getResources().getDisplayMetrics().widthPixels-dp(16)),(int)(getResources().getDisplayMetrics().heightPixels*.82f));
   Runnable update=new Runnable(){

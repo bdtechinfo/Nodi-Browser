@@ -1,6 +1,6 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
  <background android:drawable="@drawable/nodi_back"/>
  <foreground>
-  <inset android:drawable="@drawable/ic_brand" android:inset="23%"/>
+  <inset android:drawable="@mipmap/nodi" android:inset="23%"/>
  </foreground>
 </adaptive-icon>

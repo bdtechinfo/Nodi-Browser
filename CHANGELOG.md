@@ -1,5 +1,11 @@
 # Changes
 
+## 0.51
+
+- Android, Windows and all three extensions share the mint N and arrow. Android adds Harbor slate, a 1.5-second splash, sliding panels and a compact Go control with a 48 dp touch target.
+- Windows adds multi-selection, batch pause, resume, restart and removal. Cancel keeps the entry. Automatic progress windows follow running transfers including queued starts.
+- Windows Setup and the signed in-app update are separate downloads. Firefox remains ZIP-only.
+
 ## Android 0.50
 
 - Added the adaptive launcher icon, larger Nodi Browser wordmark, jABER-IT™ footer, updated search field and optional Tidal mint theme.

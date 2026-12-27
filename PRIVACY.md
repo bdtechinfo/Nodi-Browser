@@ -1,12 +1,12 @@
-# Privacy and user guide · Android 0.50 · Desktop and extensions 0.49
+# Privacy and user guide · Android 0.51 · Desktop and extensions 0.51
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.50.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.50/Nodi-Browser-0.50.apk) | Browse on Android 10+, manage tabs and save supported media. |
-| **Windows** | [NodiDM-Setup-0.49.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.49/NodiDM-Setup-0.49.exe) | Queue files, resume supported transfers and merge compatible tracks. |
-| **Firefox** | [NodiDM-Firefox-0.49.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.49/NodiDM-Firefox-0.49.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
-| **Chrome** | [NodiDM-Chrome-0.49.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.49/NodiDM-Chrome-0.49.zip) | Choose a video on the page and send it to NodiDM on Windows. |
-| **Edge** | [NodiDM-Edge-0.49.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.49/NodiDM-Edge-0.49.zip) | Use the local download queue from Microsoft Edge. |
+| **Android** | [Nodi-Browser-0.51.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.51/Nodi-Browser-0.51.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Windows** | [NodiDM-Setup-0.51.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.51/NodiDM-Setup-0.51.exe) | Queue files, resume supported transfers and merge compatible tracks. |
+| **Firefox** | [NodiDM-Firefox-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.51/NodiDM-Firefox-0.51.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
+| **Chrome** | [NodiDM-Chrome-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.51/NodiDM-Chrome-0.51.zip) | Choose a video on the page and send it to NodiDM on Windows. |
+| **Edge** | [NodiDM-Edge-0.51.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.51/NodiDM-Edge-0.51.zip) | Use the local download queue from Microsoft Edge. |
 
 ## Install and connect
 
