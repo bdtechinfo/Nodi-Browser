@@ -1,5 +1,11 @@
 # Changes
 
+## Windows 0.55
+
+- Reuse full responses when servers ignore range requests. Isolate blocking segment reads and retry stalled ranges sooner.
+- Share one speed limiter across ranges, reduce media progress output and remove the unused legacy transfer loop.
+- APK and extensions remain at 0.54.
+
 ## 0.54
 
 - Android adds Recent shortcuts with local pins and manual entries.

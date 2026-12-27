@@ -47,7 +47,7 @@ sealed class SegmentEngine {
   var req=(HttpWebRequest)WebRequest.Create(u);
   req.AllowAutoRedirect=false;
   req.Timeout=15000;
-  req.ReadWriteTimeout=25000;
+  req.ReadWriteTimeout=end>start?10000:25000;
   req.UserAgent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 NodiDM/"+Shared.Version;
   req.Accept="*/*";
   req.KeepAlive=true;
@@ -147,9 +147,11 @@ sealed class SegmentEngine {
      rangeSupported=true;
     }
    }else if(probe.StatusCode==HttpStatusCode.OK){
-    total=probe.ContentLength;
-    validator=StrongValidator(probe);
-    rangeSupported=false;
+    // Range was ignored. This response already contains the entire file.
+    if(!String.IsNullOrEmpty(probedName)&&d.Done==0&&d.AllowAutoRename)
+     d.TryAdoptServerFileName(probedName);
+    ReceiveSingle(d,probe);
+    return;
    }else if((int)probe.StatusCode==416){
     rangeSupported=false;
    }
@@ -219,8 +221,7 @@ sealed class SegmentEngine {
   Exception firstErr=null;
   var rateWatch=Stopwatch.StartNew();
   long rateBaseBytes=d.Done;
-  long throttleBaseBytes=d.Done;
-  var throttleWatch=Stopwatch.StartNew();
+  var pacer=new Pacer();
   object rateLock=new object();
 
   Func<int> acquireNextSlot=()=>{
@@ -261,7 +262,8 @@ sealed class SegmentEngine {
   int workerCount=Math.Max(desiredWorkers,Math.Min(MaxWorkers,slots.Count));
   Task[] tasks=new Task[workerCount];
   for(int idx=0;idx<workerCount;idx++){
-   tasks[idx]=Task.Run(()=>{
+   // Blocking range reads must not starve the shared pool used by HTTP callbacks.
+   tasks[idx]=Task.Factory.StartNew(()=>{
     while(!d.Paused&&!d.Cancelled&&!fallback.Value&&firstErr==null){
      int slotIdx=acquireNextSlot();
      if(slotIdx<0)break;
@@ -321,29 +323,15 @@ sealed class SegmentEngine {
           got+=n;
           long slotDone=Interlocked.Add(ref slot.Done,n);
           d.UpdateSlotDone(slotIdx,slotDone);
-          long totalDone=Interlocked.Add(ref d.Done,n);
+          Interlocked.Add(ref d.Done,n);
 
-          int limitBps=d.SpeedLimit;
-          if(limitBps>0){
-           int sleepMs=0;
-           lock(rateLock){
-            long elapsed=Math.Max(1,throttleWatch.ElapsedMilliseconds);
-            long rem=(totalDone-throttleBaseBytes)*1000/limitBps-elapsed;
-            if(rem>15){
-             sleepMs=(int)Math.Min(60,rem);
-            }else if(elapsed>=1000){
-             throttleBaseBytes=totalDone;
-             throttleWatch.Restart();
-            }
-           }
-           if(sleepMs>0&&!d.Paused)Thread.Sleep(sleepMs);
-          }
-
+          pacer.Wait(d,n);
           if(rateWatch.ElapsedMilliseconds>=400){
            if(Monitor.TryEnter(rateLock)){
             try{
              long ms=rateWatch.ElapsedMilliseconds;
              if(ms>=400){
+              long totalDone=Interlocked.Read(ref d.Done);
               long instant=Math.Max(0,(totalDone-rateBaseBytes)*1000/ms);
               d.Rate=d.Rate>0?(d.Rate*3+instant*7)/10:instant;
               rateBaseBytes=totalDone;
@@ -382,7 +370,7 @@ sealed class SegmentEngine {
       }
      }
     }
-   });
+   },CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default);
   }
   Task.WaitAll(tasks);
   SyncSlotTelemetry(d,slots,segLock);
@@ -402,9 +390,37 @@ sealed class SegmentEngine {
 
  sealed class volatileFlag { public volatile bool Value; }
 
+ // One monotonic schedule per transfer, shared by all ranges. Never sleep under a lock.
+ sealed class Pacer {
+  readonly Stopwatch clock=Stopwatch.StartNew();
+  double next;
+  int rate;
+  public void Wait(Download d,int bytes){
+   int limit=d.SpeedLimit;
+   if(limit<=0)return;
+   double due;
+   lock(clock){
+    long now=clock.ElapsedMilliseconds;
+    if(rate!=limit){rate=limit;next=now;}
+    due=next=Math.Max(next,now)+bytes*1000.0/limit;
+   }
+   while(!d.Paused&&!d.Cancelled&&d.SpeedLimit==limit){
+    double left=due-clock.ElapsedMilliseconds;
+    if(left<2)return;
+    Thread.Sleep((int)Math.Min(50,left));
+   }
+  }
+ }
+
  static void DownloadSingle(Download d,Uri targetUri){
   Uri u;
   using(var resp=GetFollowingRedirects(targetUri,-1,-1,null,d.Referer,out u)){
+   ReceiveSingle(d,resp);
+  }
+ }
+
+ static void ReceiveSingle(Download d,HttpWebResponse resp){
+   d.Status="Downloading";
    if(resp.StatusCode!=HttpStatusCode.OK)throw new IOException("HTTP "+(int)resp.StatusCode);
    if(resp.ContentType!=null&&(resp.ContentType.StartsWith("text/html",StringComparison.OrdinalIgnoreCase)||resp.ContentType.StartsWith("application/xhtml",StringComparison.OrdinalIgnoreCase)))
     throw new IOException("Web page returned.");
@@ -415,6 +431,7 @@ sealed class SegmentEngine {
    d.SegStatus=new[]{"Receiving data..."};
    d.Save();
    var watch=Stopwatch.StartNew();
+   var pacer=new Pacer();
    long prev=0;
    using(var input=resp.GetResponseStream())
    using(var output=new FileStream(d.Partial,FileMode.Create,FileAccess.Write,FileShare.Read,FlushThreshold,FileOptions.None)){
@@ -425,10 +442,7 @@ sealed class SegmentEngine {
      if(d.Total>=0&&d.Done+n>d.Total)throw new IOException("Unexpected size.");
      output.Write(readBuf,0,n);
      d.Done+=n;
-     if(d.SpeedLimit>0){
-      long rem=(d.Done-prev)*1000/d.SpeedLimit-watch.ElapsedMilliseconds;
-      while(rem>15&&!d.Paused){Thread.Sleep((int)Math.Min(60,rem));rem=(d.Done-prev)*1000/d.SpeedLimit-watch.ElapsedMilliseconds;}
-     }
+     pacer.Wait(d,n);
      if(watch.ElapsedMilliseconds>=400){
       long instant=Math.Max(0,(d.Done-prev)*1000/watch.ElapsedMilliseconds);
       d.Rate=d.Rate>0?(d.Rate*3+instant*7)/10:instant;
@@ -442,7 +456,6 @@ sealed class SegmentEngine {
    if(d.SegStatus!=null)d.SegStatus[0]="Completed";
    if(File.Exists(d.FileName))File.Delete(d.FileName);
    File.Move(d.Partial,d.FileName);
-  }
  }
 
  static string ParseContentDisposition(string header){

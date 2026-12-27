@@ -1,9 +1,9 @@
-# Privacy and user guide · Unified Release 0.54
+# Privacy and user guide · Windows 0.55 · Android and extensions 0.54
 
 | Product | Download | What it does |
 |---|---|---|
 | **Android** | [Nodi-Browser-0.54.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.54/Nodi-Browser-0.54.apk) | Browse on Android 10+, manage tabs and save supported media. |
-| **Windows** | [NodiDM-Setup-0.54.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.54/NodiDM-Setup-0.54.exe) | Queue files, resume supported transfers and merge compatible tracks. |
+| **Windows** | [NodiDM-Setup-0.55.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.55/NodiDM-Setup-0.55.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.54/NodiDM-Firefox-0.54.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.54/NodiDM-Chrome-0.54.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.54/NodiDM-Edge-0.54.zip) | Use the local download queue from Microsoft Edge. |

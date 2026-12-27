@@ -211,7 +211,7 @@ class Download {
   SegStatus=new[]{"Streaming via media engine..."};
   string dir=Path.GetDirectoryName(FileName);
   string ffmpeg=FindTool("ffmpeg.exe");
-  var args=new StringBuilder("--ignore-config --newline --progress --no-playlist --concurrent-fragments 4 --buffer-size 64K --merge-output-format mp4 --print \"after_move:__NODI_DEST__:%(filepath)s\" ");
+  var args=new StringBuilder("--ignore-config --newline --progress --progress-delta 0.25 --socket-timeout 15 --no-playlist --concurrent-fragments 4 --buffer-size 64K --merge-output-format mp4 --print \"after_move:__NODI_DEST__:%(filepath)s\" ");
   if(ffmpeg!=null)args.Append("--ffmpeg-location \"").Append(Path.GetDirectoryName(ffmpeg).TrimEnd('\\')).Append("\" ");
   if(!String.IsNullOrEmpty(Referer))args.Append("--referer \"").Append(Referer.Replace("\"","").TrimEnd('\\')).Append("\" ");
   if(!String.IsNullOrEmpty(FormatId)&&FormatId!="direct"&&SafeFormatRe.IsMatch(FormatId))
@@ -281,92 +281,6 @@ class Download {
   }
  }
 
- internal Uri Receive(HttpWebRequest request){
-  Shared.ConfigureNetwork();
-  request.AllowAutoRedirect=false;
-  request.Timeout=15000;
-  request.ReadWriteTimeout=20000;
-  request.UserAgent="NodiDM/"+Shared.Version;
-  request.Accept="*/*";
-  long offset=File.Exists(Partial)?new FileInfo(Partial).Length:0;
-  if(offset>0&&(Total<=0||String.IsNullOrEmpty(Validator)))throw new IOException("Resume unavailable. Start a new copy.");
-  if(offset>0){
-   request.AddRange(offset);
-   request.Headers["If-Range"]=Validator;
-  }
-  HttpWebResponse response=null;
-  try{
-   response=(HttpWebResponse)request.GetResponse();
-  }catch(WebException ex){
-   var err=ex.Response as HttpWebResponse;
-   if(err!=null){
-    int sc=(int)err.StatusCode;
-    if(sc==301||sc==302||sc==303||sc==307||sc==308){
-     string loc=err.Headers["Location"];
-     err.Dispose();
-     if(String.IsNullOrEmpty(loc))throw new IOException("Invalid redirect.");
-     Uri next;
-     if(!Uri.TryCreate(request.RequestUri,loc,out next)||next.Scheme!="https")throw new IOException("Unsafe redirect.");
-     return next;
-    }
-    err.Dispose();
-   }
-   throw;
-  }
-  using(response){
-   int code=(int)response.StatusCode;
-   if(code==301||code==302||code==303||code==307||code==308){
-    string loc=response.Headers["Location"];
-    if(String.IsNullOrEmpty(loc))throw new IOException("Invalid redirect.");
-    Uri next;
-    if(!Uri.TryCreate(request.RequestUri,loc,out next)||next.Scheme!="https")throw new IOException("Unsafe redirect.");
-    return next;
-   }
-   string tag=response.Headers["ETag"];
-   if(offset>0){
-    if(response.StatusCode!=HttpStatusCode.PartialContent||tag!=Validator||
-       response.Headers["Content-Range"]!="bytes "+offset+"-"+(Total-1)+"/"+Total)
-     throw new IOException("File changed. Partial copy kept.");
-   }else{
-    if(response.StatusCode!=HttpStatusCode.OK)throw new IOException("Unexpected response.");
-    Total=response.ContentLength;
-    Validator=tag!=null&&!tag.StartsWith("W/")?tag:null;
-   }
-   if(response.ContentType!=null&&(response.ContentType.StartsWith("text/",StringComparison.OrdinalIgnoreCase)||response.ContentType.StartsWith("application/json",StringComparison.OrdinalIgnoreCase)))
-    throw new IOException("Video unavailable.");
-   Done=offset;
-   Save();
-   var watch=Stopwatch.StartNew();
-   long previous=Done;
-   using(var input=response.GetResponseStream())
-   using(var output=new FileStream(Partial,offset==0?FileMode.CreateNew:FileMode.Append,FileAccess.Write,FileShare.Read)){
-    var buffer=new byte[65536];
-    while(!Paused){
-     int bytes=input.Read(buffer,0,buffer.Length);
-     if(bytes==0)break;
-     if(Total>0&&Done+bytes>Total)throw new IOException("Unexpected size.");
-     output.Write(buffer,0,bytes);
-     Done+=bytes;
-     if(SpeedLimit>0){
-      long remaining=(Done-previous)*1000/SpeedLimit-watch.ElapsedMilliseconds;
-      while(remaining>0&&!Paused){
-       Thread.Sleep((int)Math.Min(100,remaining));
-       remaining=(Done-previous)*1000/SpeedLimit-watch.ElapsedMilliseconds;
-      }
-     }
-     if(watch.ElapsedMilliseconds>=1000){
-      Rate=(Done-previous)*1000/watch.ElapsedMilliseconds;
-      previous=Done;
-      watch.Restart();
-     }
-    }
-   }
-   if(Paused)return null;
-   if(Done==0||Total>=0&&Done!=Total)throw new IOException("Incomplete download.");
-   File.Move(Partial,FileName);
-   return null;
-  }
- }
 }
 
 sealed class BufferedListView : ListView {

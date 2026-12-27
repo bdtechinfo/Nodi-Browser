@@ -60,8 +60,9 @@ try {
   $archive, (Join-Path $PSScriptRoot 'README.md'), 'README.md', [IO.Compression.CompressionLevel]::Optimal
  )
  $root = Split-Path $PSScriptRoot -Parent
+  # The Windows release bundles the last verified protocol-1 extension set.
   $manifest = Get-Content "$root/Firefox_Extensions/src/manifest.json" -Raw | ConvertFrom-Json
-  if ($manifest.version -ne $version) { throw 'Firefox source version mismatch' }
+  if ($manifest.version -ne '0.54') { throw 'Firefox source version mismatch' }
   foreach ($name in 'manifest.json','background.js','content.js','popup.js','about.html','popup.html','icon16.png','icon32.png','icon48.png','icon96.png','icon128.png') {
    $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,"$root/Firefox_Extensions/src/$name","Extensions/Firefox/source/$name")
   }
@@ -73,7 +74,7 @@ try {
  )
  foreach ($browser in 'Chrome', 'Edge') {
   $dir = Join-Path $root "$($browser)_Extensions\src"
-  if ((Get-Content "$dir\manifest.json" -Raw | ConvertFrom-Json).version -ne $version) { throw "$browser version mismatch" }
+  if ((Get-Content "$dir\manifest.json" -Raw | ConvertFrom-Json).version -ne $manifest.version) { throw "$browser version mismatch" }
   foreach ($name in 'manifest.json', 'background.js', 'content.js', 'popup.js', 'about.html', 'popup.html', 'icon16.png', 'icon32.png', 'icon48.png', 'icon96.png', 'icon128.png') {
    $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
     $archive, (Join-Path $dir $name), "Extensions/$browser/$name", [IO.Compression.CompressionLevel]::Optimal

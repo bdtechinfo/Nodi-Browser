@@ -25,3 +25,5 @@ ID,Priority,Status,Task,Acceptance
 24,P0,Verified,Windows 0.54,Chromium Edge and Firefox embedded video handoff with identical hashes and alternate port health check
 25,P1,Device test,Android 0.54,Check recent shortcuts on a phone after updating from 0.53
 26,P1,Verified,Firefox 0.54,Keep overlay after direct MP4 playback ends
+27,P1,Verified,Windows 0.55,Test full response reuse and stalled segment recovery with SHA-256 verification
+28,P1,Field test,Windows 0.55,Compare transfer timing on the originally affected site
