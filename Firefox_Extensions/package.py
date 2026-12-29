@@ -6,13 +6,15 @@ src = root / 'Firefox_Extensions' / 'src'
 base = json.loads((src / 'manifest.json').read_text(encoding='utf8'))
 
 
-def build_target_files(target: str, store_safe: bool) -> dict[str, bytes]:
+def build_target_files(target: str, store_safe: bool, version_override: str | None = None) -> dict[str, bytes]:
     files = {
         f.name: f.read_bytes()
         for f in src.iterdir()
         if f.is_file() and f.suffix in ('.js', '.html', '.png', '.json')
     }
     manifest = json.loads(json.dumps(base))
+    if version_override:
+        manifest['version'] = version_override
     if target != 'Firefox':
         manifest.pop('browser_specific_settings')
         manifest['background'] = {'service_worker': 'background.js'}
@@ -144,7 +146,8 @@ if store_dir.is_dir():
     write_verified_zip(cws_zip, cws_files)
     print(cws_zip.relative_to(root))
 
-    edge_files = build_target_files('Edge', store_safe=True)
-    edge_zip = store_dir / 'Edge-Addons' / f'NodiDM-Edge-Addons-StoreSafe-{ver}.zip'
+    edge_ver = '0.55'
+    edge_files = build_target_files('Edge', store_safe=True, version_override=edge_ver)
+    edge_zip = store_dir / 'Edge-Addons' / f'NodiDM-Edge-Addons-{edge_ver}.zip'
     write_verified_zip(edge_zip, edge_files)
     print(edge_zip.relative_to(root))
