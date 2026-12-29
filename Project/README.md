@@ -1,4 +1,4 @@
-# Nodi Browser 0.54
+# Nodi Browser 0.61
 
 Android 10 or later. Normal and private WebViews run separately. Under Settings, use Ad Shield for site exceptions and manual host-list updates. Require VPN checks the default app network for managed requests. It cannot replace Android lockdown. WebView proxies and downloads have different network paths.
 

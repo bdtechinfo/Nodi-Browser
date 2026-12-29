@@ -17,3 +17,7 @@ Use Windows, PowerShell 7 and .NET Framework 4.8. Run ./DexTop-File/build.ps1. R
 ## Verification and publication
 
 The full QA suite is retained locally by maintainers. A public checkout can build without it. Before publishing, verify the Android simulation, media fixtures, Windows range tests, rollback, archive signing, extension lint and a controlled media handoff. A tag points to a reviewed commit. The desktop updater requires the exact Windows ZIP name and detached signature. Publish Firefox ZIP only. Verify the SHA-256 digest for every asset against GitHub. See [AGENTS.md](AGENTS.md).
+
+## Independent releases
+
+Read each MV3 manifest separately when building Setup. Verify the three embedded manifests in Payload.zip and the protocol 1 health check. Keep Android as GitHub Latest. Verify the five product links in docs/privacy.html both online and with the API rate limited. Keep the alternative Firefox AMO ZIP under Backup-only/.

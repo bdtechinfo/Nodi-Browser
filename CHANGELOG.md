@@ -1,5 +1,11 @@
 # Changes
 
+## Android and Windows 0.61
+
+- Android keeps GitHub Latest as a fallback. When it points to another product, the check reports a temporary failure instead of caching an incorrect result for 15 minutes.
+- Windows Setup bundles the available Firefox, Chrome and Edge packages independently. This build includes 0.55 for all three. The local connection still uses protocol 1.
+- The privacy guide resolves stable downloads per product and keeps release search links available if the API fails. Firefox submission backups have their own directory.
+
 ## Extensions 0.55
 
 - Unified Firefox, Chrome and Edge extension packages at `0.55` alongside store-compliant submission archives (`exclude_matches` for restricted streaming domains and deduplicated host permissions).

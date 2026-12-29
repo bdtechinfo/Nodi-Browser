@@ -214,7 +214,7 @@ public final class UpdateJob extends JobService {
   String tag=Uri.decode(path.substring(prefix.length()));
   if(tag==null||tag.contains("/"))throw new IOException();
   String version=apkVersion(tag);
-  if(version.isEmpty())return null; // Latest GitHub release is Windows/Extension-only
+  if(version.isEmpty())throw new IOException("Latest release is not Android"); // Inconclusive, never cache as current.
   if(!newer(version,installed))return null;
   String name="Nodi-Browser-"+version+".apk";
   String sumsUrl="https://github.com/"+REPO+"/releases/download/"+tag+"/SHA256SUMS.txt";
@@ -248,11 +248,11 @@ public final class UpdateJob extends JobService {
   return best;
  }
  interface PageReader{String read(String url,int cap)throws IOException;}
- static Release latest(Context ctx)throws Exception{
+ static synchronized Release latest(Context ctx)throws Exception{
   String version=ctx.getPackageManager().getPackageInfo(ctx.getPackageName(),0).versionName;
   long now=System.currentTimeMillis();
   if(NetworkShield.shouldBlockWithoutVpn(ctx))throw new IOException("VPN Kill-Switch active");
-  if(hasCache&&version.equals(cachedForVersion)&&now-cachedAt<CACHE_TTL)return cachedRelease;
+  if(hasCache&&version.equals(cachedForVersion)&&now>=cachedAt&&now-cachedAt<CACHE_TTL)return cachedRelease;
   Release r;
   try{
    r=latest(version,(url,cap)->{

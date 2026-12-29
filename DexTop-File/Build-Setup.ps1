@@ -60,24 +60,22 @@ try {
   $archive, (Join-Path $PSScriptRoot 'README.md'), 'README.md', [IO.Compression.CompressionLevel]::Optimal
  )
  $root = Split-Path $PSScriptRoot -Parent
-  # The Windows release bundles the last verified protocol-1 extension set.
-  $manifest = Get-Content "$root/Firefox_Extensions/src/manifest.json" -Raw | ConvertFrom-Json
-  if ($manifest.version -ne '0.54') { throw 'Firefox source version mismatch' }
-  foreach ($name in 'manifest.json','background.js','content.js','popup.js','about.html','popup.html','icon16.png','icon32.png','icon48.png','icon96.png','icon128.png') {
-   $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,"$root/Firefox_Extensions/src/$name","Extensions/Firefox/source/$name")
-  }
  $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
   $archive, (Join-Path $root 'docs\index.html'), 'Connect.html', [IO.Compression.CompressionLevel]::Optimal
  )
  $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
   $archive, (Join-Path $root 'docs\privacy.html'), 'Privacy.html', [IO.Compression.CompressionLevel]::Optimal
  )
- foreach ($browser in 'Chrome', 'Edge') {
+ foreach ($browser in 'Firefox', 'Chrome', 'Edge') {
   $dir = Join-Path $root "$($browser)_Extensions\src"
-  if ((Get-Content "$dir\manifest.json" -Raw | ConvertFrom-Json).version -ne $manifest.version) { throw "$browser version mismatch" }
+  $manifest = Get-Content "$dir/manifest.json" -Raw | ConvertFrom-Json
+  if ($manifest.manifest_version -ne 3 -or !$manifest.version) { throw "Invalid $browser extension manifest" }
+  $destination = "Extensions/$browser"
+  if ($browser -eq 'Firefox') { $destination += '/source' }
+  Write-Host "Bundling $browser $($manifest.version)"
   foreach ($name in 'manifest.json', 'background.js', 'content.js', 'popup.js', 'about.html', 'popup.html', 'icon16.png', 'icon32.png', 'icon48.png', 'icon96.png', 'icon128.png') {
    $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-    $archive, (Join-Path $dir $name), "Extensions/$browser/$name", [IO.Compression.CompressionLevel]::Optimal
+    $archive, (Join-Path $dir $name), "$destination/$name", [IO.Compression.CompressionLevel]::Optimal
    )
   }
  }

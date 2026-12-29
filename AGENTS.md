@@ -4,7 +4,7 @@
 - **Live Releases:** `https://github.com/bdtechinfo/Nodi-Browser/releases`
 - **Canonical Evergreen Privacy Policy & User Guide:** `https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html`
 - **Android Package:** `io.nodi.browser` (`minSdkVersion="29"`, GitHub `targetSdkVersion="34"`, Play Store `targetSdkVersion="35"`)
-- **Active Baseline:** Android `0.60` (`versionCode="60"`) · Windows NodiDM `0.55` · Chrome / Edge / Firefox Extensions `0.55`
+- **Active Baseline:** Android `0.61` (`versionCode="61"`) · Windows NodiDM `0.61` · Chrome / Edge / Firefox Extensions `0.55`
 
 Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qoder`, etc.) working on this repository **MUST read and obey every rule in this file before modifying code, building binaries, or publishing releases**.
 
@@ -20,7 +20,7 @@ Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qod
    - `Store-Submission/` MUST remain **100% Store-Policy-Safe** (Google Play APK built with `-PlayStore` has `targetSdk=35`, no `REQUEST_INSTALL_PACKAGES`/`UpdateJob`/`UpdateFile`, and `HostRules.isPlayStoreBuild == true`; Chrome Web Store & Edge Add-ons ZIPs are built with `store_safe=True` containing `exclude_matches` for YouTube domains and `0` YouTube/yt-dlp strings).
 4. **NEVER click "Delete Add-on" on Mozilla AMO (`addons.mozilla.org`):** Deleting an add-on permanently burns `nodidm-addon@bdtechinfo.github.io`. Always bump `version` in `Firefox_Extensions/src/manifest.json` and use **"Upload New Version"**. Also, never publish `.xpi` files on GitHub Releases — publish only `.zip` for Firefox on GitHub.
 5. **NEVER hardcode version numbers inside the hosted Blogger Privacy Policy (`Blogger-Privacy-Page-HTML.html`):** Keep all links evergreen (`/releases/latest`, `/releases?q=windows-v`, `/releases?q=firefox-v`, `/releases?q=chrome-v`, `/releases?q=edge-v`) so future releases never require editing the Privacy Policy.
-6. **NEVER move or delete an existing source Git tag (`v0.50`..`v0.60`), force-push `main`, `git reset --hard`, or delete `04-Credentials-And-Keys` in the Cloud Backup.**
+6. **NEVER move or delete an existing source Git tag (`v0.50`..`v0.61`), force-push `main`, `git reset --hard`, or delete `04-Credentials-And-Keys` in the Cloud Backup.**
 7. **NEVER write UTF-8 BOM (`EF BB BF`) into `SHA256SUMS.txt`:** Always write BOM-free UTF-8 (`New-Object System.Text.UTF8Encoding($false)`).
 8. **NEVER swap Brand Logos with Action Icons:** Keep the Nodi/NodiDM brand mark (`N + Arrow`) strictly in app launchers, splash screens, and popup/dialog headers; use dedicated download action icons (`arrow + tray`) on video player overlays and download rows.
 
@@ -53,7 +53,7 @@ Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qod
 
 ---
 
-## 3. Architecture & Technical Reference (Everything Built Through `0.60`)
+## 3. Architecture & Technical Reference (Everything Built Through `0.61`)
 
 ### A. Android Browser (`Project/src/*.java`)
 - **UI, Backdrop & Splash (`Browser.java`, `BrowserBars.java`, `WaveIntro.java`, `RecentSites.java`, `UrlSuggestions.java`):**
@@ -73,7 +73,7 @@ Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qod
   - Includes a **15-minute in-memory cache**, skips mid-upload assets (`state != "uploaded"`), honors `NetworkShield.shouldBlockWithoutVpn`, verifies SHA-256 + package name + higher `versionCode` + exact signing certificate before `UpdateFile` ContentProvider shares the APK, and **falls back automatically to GitHub's rate-limit-free `releases/latest` 302 redirect + `SHA256SUMS.txt` + `HEAD` size check** whenever mobile 4G+ CGNAT / shared Wi-Fi hits `api.github.com` `HTTP 403/429` (60 req/hr limit).
 
 ### B. Windows NodiDM (`DexTop-File/src/*.cs`)
-- 8-segment work-stealing HTTP range downloader (`Download.cs` — reuses HTTP 200 full responses, isolates stalled segment reads, shares one global speed limiter across segments, zero idle UI timers), 3-tab live progress dialog, multi-select batch controls, and local HTTP loopback bridge (`BrowserBridge.cs` on `127.0.0.1:17891–17893` with `X-Nodi-Bridge: 1` header and protocol `1`).
+- 8-segment work-stealing HTTP range downloader (`Engine.cs` — reuses HTTP 200 full responses, isolates stalled segment reads, shares one global speed limiter across segments, zero idle UI timers), 3-tab live progress dialog, multi-select batch controls, and local HTTP loopback bridge (`BrowserBridge.cs` on `127.0.0.1:17891–17893` with `X-Nodi-Bridge: 1` header and protocol `1`).
 - `Setup.cs` builds a real multi-step per-user Setup Wizard (`NodiDM-Setup-<VER>.exe`) bundling `NodiDM.exe`, `NodiDM-Host.exe`, unpacked extensions, `Connect.html`, and optional `ffmpeg.exe` (GPLv3/LGPL) + `yt-dlp.exe` (Unlicense), refreshing Windows shell/Desktop shortcut icons cleanly.
 - `Updater.cs` checks GitHub Releases with a 15-minute cache, friendly 403/429 rate-limit handling, SHA-256 digest check, and RSA-3072 signature verification (`NodiDM-Windows-<VER>.zip` + `384`-byte `.zip.sig`).
 
@@ -122,3 +122,7 @@ python Firefox_Extensions/package.py
    - Place full-featured binaries + `Unpacked/` + recalculated BOM-free `SHA256SUMS.txt` into `GitHub-Releases/` (update `GitHub-Releases/README.md`).
    - Place Store-Safe packages (`Nodi-Browser-PlayStore-<VER>.apk`, `NodiDM-Chrome-WebStore-<VER>.zip`, `NodiDM-Edge-Addons-<VER>.zip`, `NodiDM-Firefox-AMO-<VER>.zip`) into `Store-Submission/` (update `*GUIDE.md` & `Store-Submission/README.md`).
    - Remove stale APKs/ZIPs from `Project/out/`, `GitHub-Releases/`, and `Store-Submission/`, and mirror everything cleanly to the Cloud Backup (`04-Credentials-And-Keys/` untouched).
+
+## Independent package versions
+
+Do not tie the Setup version to an extension version. Verify each manifest and bridge protocol independently. Keep the primary AMO ZIP separate from the alternate profile in Backup-only/. Keep docs/privacy.html release links version-independent.

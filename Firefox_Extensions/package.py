@@ -157,6 +157,8 @@ if store_dir.is_dir():
     print(amo_zip.relative_to(root))
 
     amo_safe_files = build_target_files('Firefox', store_safe=True)
-    amo_safe_zip = store_dir / 'Firefox-AMO' / f'NodiDM-Firefox-AMO-StoreSafe-{ver}.zip'
+    backup = store_dir / 'Firefox-AMO' / 'Backup-only'
+    backup.mkdir(exist_ok=True)
+    amo_safe_zip = backup / f'NodiDM-Firefox-AMO-StoreSafe-{ver}.zip'
     write_verified_zip(amo_safe_zip, amo_safe_files)
     print(amo_safe_zip.relative_to(root))

@@ -33,3 +33,6 @@ ID,Priority,Status,Task,Acceptance
 32,P0,Verified,Android 0.58 Cloud Auth Fix + Bookmark HTML/JSON + URL History Suggestions,Google BUNDLE_KEY_ID_TOKEN fix + OAuth fallback, redesigned segmented Auth sheet, JSON/HTML bookmark import-export, Privacy & Data audit and live URL history autocomplete verified
 33,P0,Verified,Android 0.59 UpdateJob Rate-Limit Fallback & Caching,15-minute release cache, rate-limit-free web SHA256SUMS.txt fallback for carrier CGNAT IPs, mid-upload asset state guard and clear network diagnostics verified
 34,P0,Verified,Store-Safe CWS & Play Store Compliance Profile 0.60,Play Store APK & Chrome Web Store MV3 ZIP isolate restricted YouTube hooks while preserving 100% direct GitHub features; evergreen PRIVACY.md links and upstream license notices verified
+35,P0,Verified,Windows 0.61,Independent extension versions and embedded manifests verified in mixed-version Setup
+36,P1,Verified,Privacy guide,Five live asset links and HTTP 429 fallback verified in Chromium
+37,P1,Field test,Android 0.61,Verify update checks on a physical device behind a shared-network API limit

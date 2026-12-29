@@ -18,13 +18,15 @@
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.60.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.60/Nodi-Browser-0.60.apk) | Browse on Android 10+, manage tabs and save supported media. |
-| **Windows** | [NodiDM-Setup-0.55.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.55/NodiDM-Setup-0.55.exe) | Queue files, resume supported transfers and merge compatible tracks. |
+| **Android** | [Nodi-Browser-0.61.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.61/Nodi-Browser-0.61.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Windows** | [NodiDM-Setup-0.61.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.61/NodiDM-Setup-0.61.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.55/NodiDM-Firefox-0.55.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.55/NodiDM-Chrome-0.55.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.55/NodiDM-Edge-0.55.zip) | Use the local download queue from Microsoft Edge. |
 
-## Android 0.60
+## Android 0.61
+
+If GitHub limits update checks, Nodi checks GitHub Latest. If that points to another product, retry later. An inconclusive check no longer counts as being up to date.
 
 Separates the full-featured GitHub APK from the Google Play Store compliant profile (`-PlayStore`), automatically disabling restricted streaming download/ad-skip hooks when `UpdateFile` is absent while preserving all 222,413 general web ad/tracker rules. **Check for updates** (`UpdateJob`) caches GitHub release responses for 15 minutes, skips mid-upload release assets cleanly, honors **VPN Kill-Switch**, shows specific network/rate-limit diagnostics, and falls back automatically to GitHub's rate-limit-free `releases/latest` + `SHA256SUMS.txt` endpoint whenever carrier CGNAT or shared Wi-Fi exhausts GitHub's 60 req/hr unauthenticated REST API quota.
 
@@ -44,7 +46,9 @@ Install the signed APK over your current Nodi Browser. Android asks you to appro
 
 <p align="center"><img src="docs/screens/home.png" width="23%" alt="Home shortcuts"> <img src="docs/screens/harbor.png" width="23%" alt="Harbor slate with a typed address"> <img src="docs/screens/settings.png" width="23%" alt="Settings and network controls"> <img src="docs/screens/downloads.png" width="23%" alt="Downloads"></p>
 
-## Windows
+## Windows 0.61
+
+Setup includes the 0.55 extensions for Firefox, Chrome and Edge. Each extension can update independently while it supports the same local protocol. Use Setup to refresh bundled files or Updates to replace just the application and its host.
 
 Use **Ctrl+A** to select all visible downloads or **Ctrl/Shift** for a subset. Resume or pause them together. **Tasks → Restart selected** starts over. Cancel keeps the queue entry. Delete removes entries and partial data while keeping completed files.
 

@@ -5,12 +5,12 @@
 @media(prefers-color-scheme:dark){:root{--bg:#191d22;--fg:#edf4f5;--card:#252b31;--a:#9be3cd;--line:#39434a}}
 body{margin:auto;padding:clamp(16px,5vw,60px);max-width:920px;font:17px/1.65 system-ui;background:radial-gradient(ellipse at top right,#52caa52b,transparent 32rem),var(--bg);color:var(--fg);overflow-wrap:anywhere}
 h1{font-size:clamp(32px,6vw,60px);line-height:1.1;letter-spacing:-.04em}h2{font-size:1.2em;margin:0}section{padding:22px 0;border-bottom:1px solid var(--line)}p{margin:.6em 0}a{color:var(--a)}nav{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}nav a{display:block;background:var(--card);border-radius:18px;padding:18px;text-decoration:none;border:1px solid var(--line)}nav a:hover,nav a:focus-visible{border-color:var(--a)}small{display:block;color:var(--fg)}@media(prefers-reduced-motion:no-preference){nav a{transition:transform .2s,border-color .2s}nav a:hover{transform:translateY(-2px)}}</style>
-<header><b>Windows 0.55 · Android and extensions 0.54 · Android, Windows &amp; Browser Extensions</b><h1>Privacy and user guide</h1><p>Choose a download for your platform.</p></header><nav>
-<a href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.54/Nodi-Browser-0.54.apk"><b>Nodi-Browser-0.54.apk</b><small>Browse on Android 10+, manage tabs and save supported media.</small></a>
-<a href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.55/NodiDM-Setup-0.55.exe"><b>NodiDM-Setup-0.55.exe</b><small>Queue files, resume supported transfers and merge compatible tracks.</small></a>
-<a href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.54/NodiDM-Firefox-0.54.zip"><b>NodiDM-Firefox-0.54.zip</b><small>Send media to Windows or, with a compatible signed add-on, to Android.</small></a>
-<a href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.54/NodiDM-Chrome-0.54.zip"><b>NodiDM-Chrome-0.54.zip</b><small>Choose a video on the page and send it to NodiDM on Windows.</small></a>
-<a href="https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.54/NodiDM-Edge-0.54.zip"><b>NodiDM-Edge-0.54.zip</b><small>Use the local download queue from Microsoft Edge.</small></a>
+<header><b>Android, Windows &amp; Browser Extensions</b><h1>Privacy and user guide</h1><p>Choose a download for your platform.</p></header><nav>
+<a data-product="android" href="https://github.com/bdtechinfo/Nodi-Browser/releases?q=android-v"><b>Nodi-Browser.apk</b><small>Browse on Android 10+, manage tabs and save supported media.</small></a>
+<a data-product="windows" href="https://github.com/bdtechinfo/Nodi-Browser/releases?q=windows-v"><b>NodiDM-Setup.exe</b><small>Queue files, resume supported transfers and merge compatible tracks.</small></a>
+<a data-product="firefox" href="https://github.com/bdtechinfo/Nodi-Browser/releases?q=firefox-v"><b>NodiDM-Firefox.zip</b><small>Send media to Windows or, with a compatible signed add-on, to Android.</small></a>
+<a data-product="chrome" href="https://github.com/bdtechinfo/Nodi-Browser/releases?q=chrome-v"><b>NodiDM-Chrome.zip</b><small>Choose a video on the page and send it to NodiDM on Windows.</small></a>
+<a data-product="edge" href="https://github.com/bdtechinfo/Nodi-Browser/releases?q=edge-v"><b>NodiDM-Edge.zip</b><small>Use the local download queue from Microsoft Edge.</small></a>
 </nav>
 <section><h2>Install and connect</h2><p>Install the APK on Android or run Setup as a normal Windows user after exiting any earlier version. Open Connect.html in the installation directory. In Chrome or Edge enable Developer mode on the extensions page. Choose Load unpacked and select the browser folder containing manifest.json. Keep that folder in place. Firefox Desktop accepts the extracted manifest temporarily through about:debugging. Permanent installation and Android require a compatible Mozilla-signed add-on.</p></section>
 <section><h2>Download a file</h2><p>Play media you are allowed to save in a normal window. Choose the download arrow and a quality. Keep NodiDM open on Windows. On Android allow the link to open in Nodi Browser. Some sites require their own login. Protected streams are unsupported.</p></section>
@@ -21,4 +21,25 @@ h1{font-size:clamp(32px,6vw,60px);line-height:1.1;letter-spacing:-.04em}h2{font-
 <section><h2>Ad Shield and network settings</h2><p>Filtering checks local host rules. Manual list refresh contacts pgl.yoyo.org. Require VPN checks the default Android network for intercepted requests and managed transfers. It is not a device firewall. Use Android always-on VPN and Block connections without VPN where supported for device-wide coverage. WebView proxies do not cover every native request. The optional IP test contacts Cloudflare at 1.1.1.1. Selected proxy and DNS providers can process connection data.</p></section>
 <section><h2>Updates and providers</h2><p>GitHub receives update checks and downloads. Automatic checks can be disabled in Settings. Android requires approval to install a GitHub update. Windows verifies the signed archive. Websites, Firebase, Google, GitHub and extension stores have their own policies. Network requests can disclose the IP address and request metadata.</p></section>
 <section><h2>Retention and support</h2><p>Remove the extension to revoke site access. Clear records before sharing a device. Uninstalling does not erase all downloaded files or remote backups. For cloud deletion or privacy questions request a private contact channel through project support. Never post passwords, personal addresses or tokens publicly.</p></section>
-<footer><a href="https://github.com/bdtechinfo/Nodi-Browser/issues">Project support</a> · <a href="https://github.com/bdtechinfo/Nodi-Browser#connect-your-browser">Setup instructions</a></footer></html>
+<footer><a href="https://github.com/bdtechinfo/Nodi-Browser/issues">Project support</a> · <a href="https://github.com/bdtechinfo/Nodi-Browser#connect-your-browser">Setup instructions</a></footer><script>
+(async () => {
+  const repo = 'bdtechinfo/Nodi-Browser';
+  const response = await fetch('https://api.github.com/repos/' + repo + '/releases?per_page=100', {credentials:'omit',referrerPolicy:'no-referrer'});
+  if (!response.ok) return;
+  const releases = await response.json();
+  for (const link of document.querySelectorAll('a[data-product]')) {
+    const prefix = link.dataset.product + '-v';
+    for (const r of releases) {
+      if (r.draft || r.prerelease || !r.tag_name.startsWith(prefix)) continue;
+      const version = r.tag_name.slice(prefix.length);
+      if (!/^\d+\.\d+(?:\.\d+)*$/.test(version)) continue;
+      const name = link.querySelector('b').textContent.replace('.', '-' + version + '.');
+      const url = 'https://github.com/' + repo + '/releases/download/' + r.tag_name + '/' + name;
+      if (!r.assets.some(a => a.state === 'uploaded' && a.size > 0 && a.name === name && a.browser_download_url === url)) continue;
+      link.href = url;
+      link.querySelector('b').textContent = name;
+      break;
+    }
+  }
+})().catch(() => {}); // Keep the per-product release links offline or when rate limited.
+</script></html>
