@@ -23,6 +23,7 @@ public class Browser extends Activity {
  EditText homeSearch;
  LinearLayout homeSearchBox;
  boolean homeDockedSearch;
+ UrlSuggestions urlSuggestions;
  void privateWindow(){
   startActivity(new Intent(this,PrivateWindow.class).putExtra("filter",prefs.getBoolean("block",true)));
  }
@@ -293,11 +294,26 @@ public class Browser extends Activity {
   root=box(false);syncUnifiedBackdrop(true);root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
   bars=new BrowserBars(this,false,()->go(bar.getText().toString()),()->withPage(web::reload));
   top=bars.top;bar=bars.entry;root.addView(top);
+  urlSuggestions=new UrlSuggestions(this);
   bar.setOnFocusChangeListener((v,focused)->{
-   if(focused)addressActivity();else finishAddressEdit.run();
+   if(focused){
+    addressActivity();
+    if(urlSuggestions!=null)urlSuggestions.update(bar,false);
+   }else{
+    finishAddressEdit.run();
+    if(urlSuggestions!=null)urlSuggestions.hide();
+   }
    if(!focused&&web!=null){
     if(homeDockedSearch&&(url(web).isEmpty()||homeOverlay.contains(web)))undockHomeSearch();
     else{bar.setText(url(web));bar.setSelection(0);}
+   }
+  });
+  bar.addTextChangedListener(new Watch(){
+   public void afterTextChanged(android.text.Editable s){
+    if(bar.hasFocus()){
+     addressActivity();
+     if(urlSuggestions!=null)urlSuggestions.update(bar,false);
+    }
    }
   });
   loading=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);loading.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));
@@ -395,8 +411,9 @@ public class Browser extends Activity {
  WebView newTab(){
   if(tabs.size()>=30){toast("Maximum 30 tabs open");return null;}
   WebView w=new WebView(this);w.setBackgroundColor(base);tabs.add(w);bars.updateTabs(tabs.size());animateTab();
-  w.setImportantForAutofill(prefs.getBoolean("fill",true)?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-  WebSettings s=w.getSettings();s.setTextZoom(prefs.getInt("zoom",100));s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+  boolean fillOn=prefs.getBoolean("fill",true);
+  w.setImportantForAutofill(fillOn?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+  WebSettings s=w.getSettings();s.setSaveFormData(fillOn);s.setTextZoom(prefs.getInt("zoom",100));s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setLoadsImagesAutomatically(prefs.getBoolean("images",true));s.setBuiltInZoomControls(true);s.setDisplayZoomControls(false);
   s.setSupportMultipleWindows(true);s.setJavaScriptCanOpenWindowsAutomatically(false);
   PageCache.configure(s,prefs.getBoolean("fastBack",true));
@@ -708,17 +725,25 @@ public class Browser extends Activity {
   search.setOnClickListener(v->{addressActivity();if(motion())dockHomeSearchToTop();});
   searchBox.setOnClickListener(v->{if(motion())dockHomeSearchToTop();else{search.requestFocus();addressActivity();}});
   search.setOnFocusChangeListener((v,f)->{
-   if(f)addressActivity();else finishAddressEdit.run();
+   if(f)addressActivity();else{finishAddressEdit.run();if(urlSuggestions!=null&&!homeDockedSearch)urlSuggestions.hide();}
    searchGlass.setStroke(Math.max(1,dp(1)),f?0xff6df2ce:0x546df2ce);
    searchGlass.setColor(f?0xff19333b:0xee24363f);
    syncHomeGo.run();
    if(f&&motion()&&search.isShown()&&!homeDockedSearch&&search.getText().length()==0)dockHomeSearchToTop();
+   else if(f&&urlSuggestions!=null&&!homeDockedSearch)urlSuggestions.update(search,true);
   });
   submit.setImageDrawable(icon("go",16,0xff80f7d5));
   submit.setBackground(null);
-  search.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable s){if(search.hasFocus())addressActivity();syncHomeGo.run();}});
+  search.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable s){
+   if(search.hasFocus()){
+    addressActivity();
+    if(urlSuggestions!=null&&!homeDockedSearch)urlSuggestions.update(search,true);
+   }
+   syncHomeGo.run();
+  }});
   searchBox.addView(submit,new LinearLayout.LayoutParams(dp(48),dp(48)));
   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(width,-2);p.topMargin=dp(14);h.addView(searchBox,p);
+  if(urlSuggestions!=null)urlSuggestions.attachInlineSlot(h,width);
   LinearLayout groups=box(false);h.addView(groups,width,-2);
   ListUi.section(this,groups,"SHORTCUTS",blue).addView(new RecentSites(this),-1,-2);
   shortcuts(groups,"LIBRARY",blue,
@@ -752,6 +777,7 @@ public class Browser extends Activity {
   bar.setText(draft);
   bar.requestFocus();
   bar.setSelection(bar.getText().length());
+  if(urlSuggestions!=null)urlSuggestions.update(bar,false);
   InputMethodManager imm=getSystemService(InputMethodManager.class);
   if(imm!=null)imm.showSoftInput(bar,InputMethodManager.SHOW_IMPLICIT);
 
@@ -774,6 +800,7 @@ public class Browser extends Activity {
  void undockHomeSearch(){
   if(!homeDockedSearch)return;
   homeDockedSearch=false;
+  if(urlSuggestions!=null)urlSuggestions.hide();
   String draft=bar.getText()!=null?bar.getText().toString():"";
   if(homeSearch!=null&&homeSearch.isAttachedToWindow())homeSearch.setText(draft);
   if(!motion()||homeSearchBox==null||!homeSearchBox.isAttachedToWindow()){
@@ -824,6 +851,7 @@ public class Browser extends Activity {
  }
  void go(String text){
   String u=text.trim();if(u.isEmpty())return;
+  if(urlSuggestions!=null)urlSuggestions.hide();
   if(u.startsWith("http://"))u="https://"+u.substring(7);
   if(!safe(u))u=u.contains(".")&&!u.contains(" ")&&!u.contains("://")?"https://"+u:new String[]{"https://www.google.com/search?q=","https://duckduckgo.com/?q=","https://www.bing.com/search?q="}[prefs.getInt("engine",0)]+Uri.encode(u);
   if(getCurrentFocus()!=null)getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);bar.clearFocus();getSystemService(InputMethodManager.class).hideSoftInputFromWindow(bar.getWindowToken(),0);
@@ -927,6 +955,10 @@ public class Browser extends Activity {
   if(full!=null){exitVideo();return;}
   toolbar(true);
   if(top.getVisibility()==View.GONE&&web.getParent()==frame)top.setVisibility(View.VISIBLE);
+  if(urlSuggestions!=null&&(urlSuggestions.overlayCard.getVisibility()==View.VISIBLE||(urlSuggestions.inlineCard!=null&&urlSuggestions.inlineCard.getVisibility()==View.VISIBLE))){
+   urlSuggestions.hide();
+   if(homeDockedSearch){root.requestFocus();undockHomeSearch();return;}
+  }
   if(homeDockedSearch||bar.hasFocus()||(homeSearch!=null&&homeSearch.hasFocus()&&homeSearch.isAttachedToWindow()&&addressEditing)){
    root.requestFocus();
    if(homeDockedSearch)undockHomeSearch();
@@ -1170,27 +1202,45 @@ public class Browser extends Activity {
  void clear(){
   boolean[] enabled={false,true,true};
   LinearLayout root=box(false);root.setPadding(dp(14),dp(10),dp(14),dp(14));
-  line(root,label("Clear browsing data",19,ink));
+  LinearLayout head=box(true);
+  cell(head,label("Clear browsing data",19,ink));
+  root.addView(head);
   LinearLayout group=box(false);group.setBackground(bg(panel,18));root.addView(group);
-  String[] titles={"Cookies","History","Cache"},icons={"shield","history","file"};
+  String[] titles={"Cookies & site storage","Browsing history","Cached images & files"};
+  String[] hints={"Signs you out of websites & clears local storage","Clears visited URLs (bookmarks & pinned shortcuts stay)","Frees temporary page files"};
+  String[] icons={"lock","history","file"};
   for(int n=0;n<titles.length;n++){
    final int i=n;
-   LinearLayout row=ListUi.row(this,group,blue,icons[i],titles[i],i==0?"May sign you out of websites":null);
-   CheckBox check=new CheckBox(this);check.setChecked(enabled[i]);check.setFocusable(false);check.setClickable(false);
-   check.setButtonTintList(android.content.res.ColorStateList.valueOf(blue));row.addView(check);
-   row.setOnClickListener(v->{enabled[i]=!enabled[i];check.setChecked(enabled[i]);});
+   LinearLayout row=ListUi.row(this,group,blue,icons[i],titles[i],hints[i]);
+   SettingsPanel.attachKnob(this,row,"clearOpt"+i,titles[i],hints[i],enabled[i],on->enabled[i]=on);
   }
-  LinearLayout buttons=box(true);line(root,buttons);
+  LinearLayout buttons=box(true);buttons.setPadding(0,dp(8),0,0);root.addView(buttons);
   ScrollView scroll=new ScrollView(this);scroll.addView(root);Dialog dialog=sheet(scroll);
+  head.addView(glyph("close","Close",dialog::dismiss));
   dialog.getWindow().setBackgroundDrawable(bg(base,22));
   cell(buttons,btn("Cancel",dialog::dismiss));
-  cell(buttons,btn("Clear",()->{
+  Button clearBtn=btn("Clear",()->{
    if(!enabled[0]&&!enabled[1]&&!enabled[2]){toast("Select data to clear");return;}
-   if(enabled[0])CookieManager.getInstance().removeAllCookies(null);
-   if(enabled[1]){temporaryClosed=null;LibraryInfo.clearHistory();for(WebView w:tabs)w.clearHistory();}
-   if(enabled[2])web.clearCache(true);
+   if(enabled[0]){
+    CookieManager cm=CookieManager.getInstance();
+    cm.removeAllCookies(v->cm.flush());
+    try{WebStorage.getInstance().deleteAllData();}catch(Exception ignored){}
+   }
+   if(enabled[1]){
+    temporaryClosed=null;
+    LibraryInfo.clearHistory();
+    prefs.edit().remove(RecentSites.HIDDEN_KEY).apply();
+    for(WebView w:tabs)w.clearHistory();
+    if(urlSuggestions!=null)urlSuggestions.hide();
+   }
+   if(enabled[2]){
+    for(WebView w:tabs)w.clearCache(true);
+   }
    dialog.dismiss();toast("Browsing data cleared");
-  }));
+  });
+  clearBtn.setBackground(control(0xffffbca9,12));
+  clearBtn.setTextColor(base);
+  cell(buttons,clearBtn);
  }
  void settings(){new SettingsPanel(this,library!=null&&library.isShowing());}
  String size(long n){return n<0?"Unknown size":android.text.format.Formatter.formatFileSize(this,n);}

@@ -103,16 +103,22 @@ final class SettingsPanel {
    if(key.equals("fill")){
     android.view.autofill.AutofillManager manager=b.getSystemService(android.view.autofill.AutofillManager.class);
     if(!on&&manager!=null)manager.cancel();
-    for(android.webkit.WebView w:b.tabs)w.setImportantForAutofill(on?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+    for(android.webkit.WebView w:b.tabs){
+     w.getSettings().setSaveFormData(on);
+     w.setImportantForAutofill(on?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
+    }
    }
    if(key.equals("fastBack"))for(android.webkit.WebView w:b.tabs){
     if(!PageCache.configure(w.getSettings(),on)){b.toast("WebView could not apply this change");break;}
    }
    if(key.equals("autobar"))b.toolbar(true);
    if(key.equals("images"))for(android.webkit.WebView w:b.tabs)w.getSettings().setLoadsImagesAutomatically(on);
-   if(key.equals("block"))for(android.webkit.WebView w:b.tabs){
-    FilteredClient fc=(FilteredClient)w.getWebViewClient();
-    fc.enabled=on;fc.syncDocumentStart(w);
+   if(key.equals("block")){
+    for(android.webkit.WebView w:b.tabs){
+     FilteredClient fc=(FilteredClient)w.getWebViewClient();
+     fc.enabled=on;fc.syncDocumentStart(w);
+    }
+    if(b.web!=null&&b.safe(b.url(b.web)))b.web.reload();
    }
    if(key.equals("notify")&&on&&android.os.Build.VERSION.SDK_INT>=33&&b.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
     b.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);
@@ -191,20 +197,33 @@ final class SettingsPanel {
   section("PRIVACY & DATA",SKY);
   toggle("history","Save browsing history","Record new visits and recently closed pages","saveHistory",true);
   toggle("shield","Ad & tracker filter",java.text.NumberFormat.getIntegerInstance().format(HostRules.activeRuleCount())+" active host rules","block",true);
-  link("shield","Nodi Ad Shield dashboard","Per-site pause, strict mode, pop-ups & live updates",()->new AdShieldPanel(b,()->{int y=sc.getScrollY();body.removeAllViews();browser();sc.post(()->sc.scrollTo(0,y));}));
-  link("wifi","VPN, Proxy & DNS Shield","Kill-Switch, SOCKS5/HTTP proxy & AdGuard Private DNS",()->new VpnPanel(b));
-  link("shield","System VPN settings","Open Android network settings",()->{
+  Runnable refreshBrowserTab=()->{int y=sc.getScrollY();body.removeAllViews();browser();sc.post(()->sc.scrollTo(0,y));};
+  link("bolt","Nodi Ad Shield dashboard","Per-site pause, strict mode, pop-ups & live updates",()->new AdShieldPanel(b,refreshBrowserTab));
+  link("wifi","VPN, Proxy & DNS Shield","Kill-Switch, SOCKS5/HTTP proxy & AdGuard Private DNS",()->new VpnPanel(b,refreshBrowserTab));
+  link("vpn","System VPN settings","Open Android network settings",()->{
    try{b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_VPN_SETTINGS));}
-   catch(android.content.ActivityNotFoundException e){b.toast("VPN settings unavailable");}
+   catch(Exception e){
+    try{b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS));}
+    catch(Exception ex){b.toast("VPN settings unavailable");}
+   }
   });
-  toggle("shield","Form autofill","Use the Android provider","fill",true);
-  link("shield","Passwords & autofill","Android service settings",()->{
-   try{b.startActivity(new android.content.Intent("android.settings.AUTOFILL_SETTINGS"));}
-   catch(android.content.ActivityNotFoundException unavailable){b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS));}
+  toggle("text","Form autofill","Use the Android provider","fill",true);
+  link("lock","Passwords & autofill","Android service settings",()->{
+   try{
+    b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE,
+     android.net.Uri.parse("package:"+b.getPackageName())));
+   }catch(Exception first){
+    try{b.startActivity(new android.content.Intent("android.settings.AUTOFILL_SETTINGS"));}
+    catch(Exception second){
+     try{b.startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS));}
+     catch(Exception third){b.toast("Autofill settings unavailable");}
+    }
+   }
   });
-  link("book","Bookmark backup","Import or export",b.extras::backups);
-  link("trash","Clear browsing data",null,b::clear);
-  link("shield","Privacy policy & user guide","How Nodi protects your data & how to use",()->{
+  int bmCount=b.extras.savedBookmarkCount();
+  link("book","Bookmark backup",(bmCount>0?(bmCount+" saved • "):"")+"Import or export JSON & HTML",()->b.extras.backups(refreshBrowserTab));
+  link("trash","Clear browsing data","Cookies, site storage, history & cache",b::clear);
+  link("file","Privacy policy & user guide","How Nodi protects your data & how to use",()->{
    dialog.dismiss();
    b.openInNewTab(CloudAccount.PRIVACY_URL);
   });

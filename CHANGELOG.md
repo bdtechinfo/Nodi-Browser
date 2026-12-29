@@ -1,5 +1,12 @@
 # Changes
 
+## Android 0.58
+
+- Fixed silent Google Sign-In failure by extracting `com.google.android.libraries.identity.googleid.BUNDLE_KEY_ID_TOKEN` (supporting both `TYPE_GOOGLE_ID_TOKEN_CREDENTIAL` and `TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL`) with automatic fallback to an SHA-1-independent in-app Google OAuth sheet.
+- Redesigned **Nodi Cloud Sync** (`Sign in` / `Create account`) with a segmented tab switcher, multicolor vector Google button, icon inputs, password show/hide toggle, inline error/progress banner (never auto-closing on validation errors), profile hero card and cloud account deletion.
+- Added live **URL & History Autocomplete** (`UrlSuggestions`) while typing from Home or the top address bar, ranking pinned shortcuts, bookmarks and browsing history with one-tap `↖` address fill and long-press history removal.
+- Audited **Privacy & Data** and upgraded **Bookmark backup** to support both Nodi JSON and universal Netscape Bookmark HTML (`.html`) export/import with safe SAF stream fallback, plus upgraded **Clear browsing data** with animated switches and HTML5 site storage cleanup.
+
 ## Android 0.57
 
 - Redesigned the bottom navigation bar into a sleek, compact floating crystal-glass capsule dock (removing the cluttered 5-box inner borders) with a glowing mint-jewel center Hub action and a custom vector navigation icon set (`ic_nav_back`, `ic_nav_forward`, `ic_nav_hub`, layered `ic_nav_tabs` card stack with live pill badge, and curved `ic_nav_home`).

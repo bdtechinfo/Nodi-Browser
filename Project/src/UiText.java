@@ -94,6 +94,16 @@ final class UiText {
    case "CLOUD BACKUP":return "ক্লাউড ব্যাকআপ";
    case "SESSION":return "সেশন";
    case "Sign in or create account":return "সাইন ইন বা নতুন অ্যাকাউন্ট";
+   case "Nodi Cloud Sync":return "Nodi ক্লাউড সিঙ্ক";
+   case "Encrypted backup for bookmarks, shortcuts & settings":return "বুকমার্ক, শর্টকাট ও সেটিংসের নিরাপদ ক্লাউড ব্যাকআপ";
+   case "Sign in":return "সাইন ইন";
+   case "Create account":return "নতুন অ্যাকাউন্ট";
+   case "OR WITH EMAIL":return "অথবা ইমেইল দিয়ে";
+   case "Email address":return "ইমেইল ঠিকানা";
+   case "Password (min 6 characters)":return "পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)";
+   case "Confirm password":return "পাসওয়ার্ড নিশ্চিত করুন";
+   case "Forgot password?":return "পাসওয়ার্ড ভুলে গেছেন?";
+   case "ACCOUNT & SECURITY":return "অ্যাকাউন্ট ও নিরাপত্তা";
    case "Continue with Google":return "Google দিয়ে লগইন করুন";
    case "Sign up with Google":return "Google দিয়ে অ্যাকাউন্ট তৈরি করুন";
    case "Back up bookmarks, history & settings":return "বুকমার্ক, ইতিহাস ও সেটিংস ব্যাকআপ রাখুন";

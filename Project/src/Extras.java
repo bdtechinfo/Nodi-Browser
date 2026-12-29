@@ -5,21 +5,32 @@ import android.graphics.*;
 import android.net.*;
 import android.os.*;
 import android.provider.*;
+import android.text.Html;
 import android.webkit.*;
 import android.widget.*;
 import java.io.*;
 import java.util.*;
+import java.util.regex.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import static io.nodi.browser.Transfers.prefs;
 
 final class Extras {
- static final int FILES=21,QR=22,IMPORT=23,EXPORT=24,DICTATE=25,COPY=26;
+ static final int FILES=21,QR=22,IMPORT=23,EXPORT=24,DICTATE=25,COPY=26,EXPORT_HTML=27;
  Uri copySource;
  EditText draft;
+ Runnable bookmarkChangeCallback;
  final Browser b;
  ValueCallback<Uri[]> pending;
  Extras(Browser owner){b=owner;}
+
+ static final class BookmarkEntry {
+  final String url,name,folder;
+  BookmarkEntry(String url,String name,String folder){
+   this.url=url;this.name=name==null?"":name.trim();this.folder=folder==null?"":folder.trim();
+  }
+ }
+
  void launch(Intent i,int request){
   try{b.startActivityForResult(i,request);}
   catch(ActivityNotFoundException e){b.toast("No app can open this action");if(request==FILES)cancelFiles();}
@@ -34,6 +45,16 @@ final class Extras {
   i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,params.getMode()==WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE);
   launch(i,FILES);return true;
  }
+
+ /** Safe OutputStream opener across all Android SAF providers (Google Drive, Samsung Files, Local Storage). */
+ static OutputStream openSafeWriteStream(ContentResolver cr,Uri uri)throws IOException{
+  OutputStream out=null;
+  try{out=cr.openOutputStream(uri,"wt");}
+  catch(Exception fallback){out=cr.openOutputStream(uri);}
+  if(out==null)throw new IOException("Output stream unavailable");
+  return out;
+ }
+
  void result(int code,int result,Intent data){
   if(code==DICTATE){
    if(result==Activity.RESULT_OK&&data!=null&&draft!=null){
@@ -52,7 +73,7 @@ final class Extras {
    chosen.removeIf(u->u==null||!"content".equals(u.getScheme()));
    ValueCallback<Uri[]> cb=pending;pending=null;cb.onReceiveValue(chosen.isEmpty()?null:chosen.toArray(new Uri[0]));return;
   }
-  if(code!=IMPORT&&code!=EXPORT&&code!=QR&&code!=COPY)return;
+  if(code!=IMPORT&&code!=EXPORT&&code!=EXPORT_HTML&&code!=QR&&code!=COPY)return;
   if(result!=Activity.RESULT_OK||data==null||data.getData()==null)return;
   Uri uri=data.getData();
   if(!"content".equals(uri.getScheme()))return;
@@ -62,18 +83,25 @@ final class Extras {
      Uri source=copySource;
      if(source==null||source.equals(uri))throw new IOException();
      try(InputStream in=b.getContentResolver().openInputStream(source);
-         OutputStream out=b.getContentResolver().openOutputStream(uri,"wt")){
+         OutputStream out=openSafeWriteStream(b.getContentResolver(),uri)){
+      if(in==null)throw new IOException();
       byte[] bytes=new byte[65536];for(int n;(n=in.read(bytes))!=-1;)out.write(bytes,0,n);
      }
      message("Copy saved");
     }
     if(code==QR)decode(uri);
     if(code==IMPORT)restore(uri);
-    if(code==EXPORT)backup(uri);
-   }catch(Exception e){message(code==QR?"No readable QR code found":"Could not read or write backup");}
+    if(code==EXPORT)backup(uri,false);
+    if(code==EXPORT_HTML)backup(uri,true);
+   }catch(Exception e){
+    message(code==QR?"No readable QR code found"
+     :(code==IMPORT?"Invalid bookmark file (use Nodi JSON or Browser HTML)":"Could not save bookmark backup"));
+   }
   }).start();
  }
+
  void message(String s){b.runOnUiThread(()->{if(!b.isDestroyed())b.toast(s);});}
+
  void qrMenu(){
   b.choose("QR code",new String[]{"Read QR from image","Show QR for this page"},i->{
    if(i==0)launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),QR);
@@ -88,6 +116,7 @@ final class Extras {
    }
   });
  }
+
  void decode(Uri uri)throws Exception{
   Bitmap image=ImageDecoder.decodeBitmap(ImageDecoder.createSource(b.getContentResolver(),uri),(dec,info,src)->{
    int longest=Math.max(info.getSize().getWidth(),info.getSize().getHeight());
@@ -102,40 +131,216 @@ final class Extras {
    dialog.setNeutralButton("Copy",(d,i)->b.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("QR",value))).show();
   });
  }
- void backups(){
-  b.choose("Bookmarks • phone or cloud provider",new String[]{"Export URLs to JSON","Import and merge JSON"},i->{
-   if(i==0)launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE,"Nodi-bookmarks.json"),EXPORT);
-   else launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE),IMPORT);
+
+ int savedBookmarkCount(){
+  int count=0;
+  for(String u:prefs.getString("marks","").split("\n"))if(b.safe(u))count++;
+  return count;
+ }
+
+ void backups(){backups(null);}
+
+ void backups(Runnable onChanged){
+  bookmarkChangeCallback=onChanged;
+  int count=savedBookmarkCount();
+  b.choose("Bookmark backup ("+count+" saved)",
+   new String[]{"Export bookmarks (.json)","Export universal HTML (.html)","Import bookmarks (.json or .html)"},i->{
+   if(i==0){
+    if(count==0){b.toast("No saved bookmarks to export yet");return;}
+    launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+     .setType("application/json").putExtra(Intent.EXTRA_TITLE,"Nodi-bookmarks.json"),EXPORT);
+   }else if(i==1){
+    if(count==0){b.toast("No saved bookmarks to export yet");return;}
+    launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+     .setType("text/html").putExtra(Intent.EXTRA_TITLE,"Nodi-bookmarks.html"),EXPORT_HTML);
+   }else{
+    Intent open=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+    open.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/html","text/plain","application/octet-stream","*/*"});
+    launch(open,IMPORT);
+   }
   });
  }
- void backup(Uri uri)throws Exception{
+
+ static String formatBookmarksJson(){
   JSONArray list=new JSONArray();
-  for(String u:prefs.getString("marks","").split("\n"))if(b.safe(u)){
-   list.put(new JSONObject().put("url",u).put("name",LibraryInfo.name(u)).put("folder",LibraryInfo.folder(u)));
+  for(String u:prefs.getString("marks","").split("\n")){
+   if(u!=null&&(u.startsWith("https://")||u.startsWith("http://"))){
+    try{
+     list.put(new JSONObject().put("url",u).put("name",LibraryInfo.name(u)).put("folder",LibraryInfo.folder(u)));
+    }catch(Exception ignored){}
+   }
   }
-  try(OutputStream out=b.getContentResolver().openOutputStream(uri,"wt")){out.write(list.toString().getBytes("UTF-8"));}
-  message("Exported "+list.length()+" bookmarks");
+  return list.toString();
  }
+
+ static String formatBookmarksHtml(){
+  StringBuilder sb=new StringBuilder();
+  sb.append("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n")
+    .append("<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n")
+    .append("<TITLE>Nodi Browser Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n");
+  Map<String,List<String>> byFolder=new LinkedHashMap<>();
+  for(String u:prefs.getString("marks","").split("\n")){
+   if(u!=null&&(u.startsWith("https://")||u.startsWith("http://"))){
+    String f=LibraryInfo.folder(u);
+    byFolder.computeIfAbsent(f,k->new ArrayList<>()).add(u);
+   }
+  }
+  for(Map.Entry<String,List<String>> group:byFolder.entrySet()){
+   String folder=group.getKey();
+   if(!folder.isEmpty()){
+    sb.append("    <DT><H3>").append(Html.escapeHtml(folder)).append("</H3>\n    <DL><p>\n");
+   }
+   for(String u:group.getValue()){
+    String name=LibraryInfo.name(u);
+    String title=name.isEmpty()?u:name;
+    sb.append(folder.isEmpty()?"    ":"        ")
+      .append("<DT><A HREF=\"").append(Html.escapeHtml(u)).append("\">")
+      .append(Html.escapeHtml(title)).append("</A>\n");
+   }
+   if(!folder.isEmpty())sb.append("    </DL><p>\n");
+  }
+  sb.append("</DL><p>\n");
+  return sb.toString();
+ }
+
+ void backup(Uri uri,boolean asHtml)throws Exception{
+  String payload=asHtml?formatBookmarksHtml():formatBookmarksJson();
+  int exported=savedBookmarkCount();
+  try(OutputStream out=openSafeWriteStream(b.getContentResolver(),uri)){
+   out.write(payload.getBytes("UTF-8"));
+   out.flush();
+  }
+  message("Exported "+exported+" bookmarks ("+(asHtml?"HTML":"JSON")+")");
+ }
+
+ /** Parses Nodi JSON array, Cloud/wrapper JSON object, Netscape Bookmark HTML (Chrome/Firefox/Edge), or URL lines. */
+ static List<BookmarkEntry> parseBookmarkPayload(String raw)throws Exception{
+  if(raw==null)throw new IOException("Empty file");
+  String text=raw.startsWith("\uFEFF")?raw.substring(1).trim():raw.trim();
+  if(text.isEmpty())throw new IOException("Empty file");
+  List<BookmarkEntry> out=new ArrayList<>();
+
+  if(text.startsWith("[")||text.startsWith("{")){
+   JSONArray arr;
+   if(text.startsWith("[")){
+    arr=new JSONArray(text);
+   }else{
+    JSONObject obj=new JSONObject(text);
+    arr=obj.optJSONArray("marks");
+    if(arr==null)arr=obj.optJSONArray("bookmarks");
+    if(arr==null)throw new IOException("Unrecognized JSON bookmark structure");
+   }
+   for(int i=0;i<arr.length();i++){
+    JSONObject entry=arr.optJSONObject(i);
+    String u=entry==null?arr.optString(i):entry.optString("url",entry.optString("href",""));
+    String name=entry==null?"":entry.optString("name",entry.optString("title",""));
+    String folder=entry==null?"":entry.optString("folder",entry.optString("category",""));
+    if(validImportUrl(u))out.add(new BookmarkEntry(u.trim(),name,folder));
+   }
+   return out;
+  }
+
+  String lower=text.toLowerCase(Locale.ROOT);
+  if(lower.contains("<a ")||lower.contains("netscape-bookmark")){
+   Pattern tokenPat=Pattern.compile("(?is)<h3[^>]*>(.*?)</h3>|</dl>|<a\\s+[^>]*?href\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>(.*?)</a>");
+   Matcher m=tokenPat.matcher(text);
+   Deque<String> folders=new ArrayDeque<>();
+   while(m.find()){
+    String h3=m.group(1);
+    String href=m.group(2);
+    String label=m.group(3);
+    String full=m.group(0);
+    if(h3!=null){
+     String cleanFolder=Html.fromHtml(h3,Html.FROM_HTML_MODE_LEGACY).toString().trim();
+     if(!cleanFolder.equalsIgnoreCase("Bookmarks")&&!cleanFolder.equalsIgnoreCase("Bookmarks bar")&&!cleanFolder.equalsIgnoreCase("Bookmarks Menu"))
+      folders.push(cleanFolder);
+     else folders.push("");
+    }else if(full.regionMatches(true,0,"</dl>",0,5)){
+     if(!folders.isEmpty())folders.pop();
+    }else if(href!=null){
+     String decodedUrl=Html.fromHtml(href,Html.FROM_HTML_MODE_LEGACY).toString().trim();
+     String decodedName=label==null?"":Html.fromHtml(label,Html.FROM_HTML_MODE_LEGACY).toString().trim();
+     String curFolder="";
+     for(String f:folders)if(!f.isEmpty()){curFolder=f;break;}
+     if(validImportUrl(decodedUrl)){
+      out.add(new BookmarkEntry(decodedUrl,decodedName.equals(decodedUrl)?"":decodedName,curFolder));
+     }
+    }
+   }
+   if(out.isEmpty())throw new IOException("No valid HTTP/HTTPS bookmarks found in HTML");
+   return out;
+  }
+
+  // Plain-text URL list fallback (one URL per line)
+  for(String line:text.split("\\r?\\n")){
+   String u=line.trim();
+   if(validImportUrl(u))out.add(new BookmarkEntry(u,"",""));
+  }
+  if(out.isEmpty())throw new IOException("No valid bookmarks found");
+  return out;
+ }
+
+ private static boolean validImportUrl(String u){
+  if(u==null)return false;
+  String s=u.trim();
+  if(s.length()<8||s.length()>=8192||s.contains("\n")||s.contains("\r"))return false;
+  if(!s.startsWith("https://")&&!s.startsWith("http://"))return false;
+  try{
+   Uri parsed=Uri.parse(s);
+   return parsed.getHost()!=null&&!parsed.getHost().isEmpty();
+  }catch(Exception e){return false;}
+ }
+
  void restore(Uri uri)throws Exception{
   ByteArrayOutputStream bytes=new ByteArrayOutputStream();
   try(InputStream in=b.getContentResolver().openInputStream(uri)){
-   byte[] buf=new byte[4096];for(int n;(n=in.read(buf))!=-1;){if(bytes.size()+n>2000000)throw new IOException();bytes.write(buf,0,n);}
+   if(in==null)throw new IOException("Input stream unavailable");
+   byte[] buf=new byte[4096];
+   for(int n;(n=in.read(buf))!=-1;){
+    if(bytes.size()+n>2000000)throw new IOException("Bookmark file too large");
+    bytes.write(buf,0,n);
+   }
   }
-  JSONArray list=new JSONArray(bytes.toString("UTF-8"));
+  List<BookmarkEntry> parsed=parseBookmarkPayload(bytes.toString("UTF-8"));
   Set<String> links=new LinkedHashSet<>();
   for(String u:prefs.getString("marks","").split("\n"))if(b.safe(u))links.add(u);
-  int old=links.size();SharedPreferences.Editor changes=prefs.edit();
-  for(int i=0;i<list.length()&&links.size()<300;i++){
-   JSONObject entry=list.optJSONObject(i);
-   String u=entry==null?list.optString(i):entry.optString("url");
-   if(u.length()<8192&&b.safe(u)&&!u.contains("\n")&&!u.contains("\r")&&Uri.parse(u).getHost()!=null&&links.add(u)&&entry!=null)
-    LibraryInfo.store(changes,u,entry.optString("name"),entry.optString("folder"));
+  final int existingCount=links.size();
+  int metadataUpdated=0;
+  SharedPreferences.Editor changes=prefs.edit();
+  for(BookmarkEntry entry:parsed){
+   if(links.size()>=300&&!links.contains(entry.url))continue;
+   boolean added=links.add(entry.url);
+   if(added){
+    if(!entry.name.isEmpty()||!entry.folder.isEmpty())
+     LibraryInfo.store(changes,entry.url,entry.name,entry.folder);
+   }else if((LibraryInfo.name(entry.url).isEmpty()&&!entry.name.isEmpty())||(LibraryInfo.folder(entry.url).isEmpty()&&!entry.folder.isEmpty())){
+    LibraryInfo.store(changes,entry.url,
+     LibraryInfo.name(entry.url).isEmpty()?entry.name:LibraryInfo.name(entry.url),
+     LibraryInfo.folder(entry.url).isEmpty()?entry.folder:LibraryInfo.folder(entry.url));
+    metadataUpdated++;
+   }
   }
+  final int addedCount=links.size()-existingCount;
+  final int updatedMeta=metadataUpdated;
+  final int skippedCount=Math.max(0,parsed.size()-addedCount);
   b.runOnUiThread(()->{
-   if(!b.isDestroyed())new Prompt.Builder(b).setTitle("Import bookmarks?").setMessage("Add "+(links.size()-old)+" bookmarks? Maximum 300.")
-    .setPositiveButton("Merge",(d,i)->changes.putString("marks",String.join("\n",links)).apply()).setNegativeButton("Cancel",null).show();
+   if(b.isDestroyed())return;
+   if(addedCount==0&&updatedMeta==0){
+    b.toast("All "+parsed.size()+" bookmarks are already saved");
+    return;
+   }
+   String summary=addedCount>0
+    ?("Add "+addedCount+" new bookmark"+(addedCount==1?"":"s")+(skippedCount>0?" ("+skippedCount+" already saved)":"")+"? Maximum 300 bookmarks.")
+    :("Update names or folders for "+updatedMeta+" saved bookmark"+(updatedMeta==1?"":"s")+"?");
+   new Prompt.Builder(b).setTitle("Import bookmarks?").setMessage(summary)
+    .setPositiveButton("Merge",(d,i)->{
+     changes.putString("marks",String.join("\n",links)).apply();
+     b.toast(addedCount>0?("Imported "+addedCount+" bookmark"+(addedCount==1?"":"s")):("Updated "+updatedMeta+" bookmark"+(updatedMeta==1?"":"s")));
+     if(bookmarkChangeCallback!=null)bookmarkChangeCallback.run();
+    }).setNegativeButton("Cancel",null).show();
   });
  }
+
  void translate(){
   String link=b.url(b.web);
   if(!link.startsWith("https://")){b.toast("Open an HTTPS page first");return;}
