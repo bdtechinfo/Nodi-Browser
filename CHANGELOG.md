@@ -1,5 +1,10 @@
 # Changes
 
+## Android 0.59
+
+- Hardened **Check for updates** (`UpdateJob`) against mobile carrier CGNAT / shared Wi-Fi GitHub REST API rate limits (`HTTP 403/429`, 60 req/hr per shared IP) with a 15-minute in-memory cache (matching Windows `Updater.cs`) and automatic fallback to GitHub's rate-limit-free `releases/latest` redirect + `SHA256SUMS.txt` digest verification.
+- Ignored mid-upload release assets (`state != "uploaded"`), enforced **VPN Kill-Switch** during update checks, and replaced the generic verification error toast with clear network/rate-limit/VPN diagnostics.
+
 ## Android 0.58
 
 - Fixed silent Google Sign-In failure by extracting `com.google.android.libraries.identity.googleid.BUNDLE_KEY_ID_TOKEN` (supporting both `TYPE_GOOGLE_ID_TOKEN_CREDENTIAL` and `TYPE_GOOGLE_ID_TOKEN_SIWG_CREDENTIAL`) with automatic fallback to an SHA-1-independent in-app Google OAuth sheet.
