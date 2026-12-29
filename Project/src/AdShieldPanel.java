@@ -106,8 +106,9 @@ final class AdShieldPanel {
    });
   }
 
+  boolean playBuild=HostRules.isPlayStoreBuild(b);
   LinearLayout modeRow=ListUi.row(b,prot,SettingsPanel.LAVENDER,"bolt",tr("Filtering mode"),
-   aggressive?"Aggressive (Ads + Trackers + YouTube Ad-Skip + Popunders)":"Standard (Balanced Ads & Trackers)");
+   aggressive?(playBuild?"Aggressive (Strict Ads, Trackers & Popunders)":"Aggressive (Ads + Trackers + YouTube Ad-Skip + Popunders)"):"Standard (Balanced Ads & Trackers)");
   SettingsPanel.attachKnob(b,modeRow,"shieldStrict",tr("Filtering mode"),null,aggressive,strict->{
    prefs.edit().putBoolean("blockAggressive",strict).apply();
    for(WebView tab:b.tabs)((FilteredClient)tab.getWebViewClient()).syncDocumentStart(tab);

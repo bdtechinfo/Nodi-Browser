@@ -1,12 +1,12 @@
-# Privacy and user guide · Windows 0.55 · Android and extensions 0.54
+# Privacy and user guide · Android 0.60 · Windows 0.55 · Extensions 0.54
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.54.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.54/Nodi-Browser-0.54.apk) | Browse on Android 10+, manage tabs and save supported media. |
-| **Windows** | [NodiDM-Setup-0.55.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.55/NodiDM-Setup-0.55.exe) | Queue files, resume supported transfers and merge compatible tracks. |
-| **Firefox** | [NodiDM-Firefox-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.54/NodiDM-Firefox-0.54.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
-| **Chrome** | [NodiDM-Chrome-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.54/NodiDM-Chrome-0.54.zip) | Choose a video on the page and send it to NodiDM on Windows. |
-| **Edge** | [NodiDM-Edge-0.54.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.54/NodiDM-Edge-0.54.zip) | Use the local download queue from Microsoft Edge. |
+| **Android** | [Latest Android APK](https://github.com/bdtechinfo/Nodi-Browser/releases/latest) | Browse on Android 10+, manage tabs and save supported media. |
+| **Windows** | [Latest Windows Setup EXE](https://github.com/bdtechinfo/Nodi-Browser/releases?q=windows-v) | Queue files, resume supported transfers and merge compatible tracks. |
+| **Firefox** | [Latest Firefox Extension](https://github.com/bdtechinfo/Nodi-Browser/releases?q=firefox-v) | Send media to Windows or, with a compatible signed add-on, to Android. |
+| **Chrome** | [Latest Chrome Extension](https://github.com/bdtechinfo/Nodi-Browser/releases?q=chrome-v) | Choose a video on the page and send it to NodiDM on Windows. |
+| **Edge** | [Latest Edge Extension](https://github.com/bdtechinfo/Nodi-Browser/releases?q=edge-v) | Use the local download queue from Microsoft Edge. |
 
 ## Install and connect
 

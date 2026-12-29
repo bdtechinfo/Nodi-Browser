@@ -53,6 +53,20 @@ final class HostRules {
  private static final java.util.concurrent.atomic.AtomicBoolean updating=new java.util.concurrent.atomic.AtomicBoolean();
  private static volatile android.content.SharedPreferences shieldPrefs;
  private static volatile boolean loaded;
+ static volatile boolean playStoreCompliant;
+
+ static boolean isPlayStoreBuild(Context c){
+  if(!loaded&&c!=null)ensureLoaded(c);
+  return playStoreCompliant;
+ }
+
+ static boolean isRestrictedMediaHost(String urlOrHost){
+  String h=extractHost(urlOrHost);
+  return h.equals("youtube.com")||h.endsWith(".youtube.com")
+   ||h.equals("youtu.be")
+   ||h.equals("youtube-nocookie.com")||h.endsWith(".youtube-nocookie.com")
+   ||h.equals("googlevideo.com")||h.endsWith(".googlevideo.com");
+ }
 
  static String buildDocumentStartJs(boolean aggressive,boolean blockPopups){
   StringBuilder allowJson=new StringBuilder("[");
@@ -84,13 +98,16 @@ final class HostRules {
    +"injectStyle();document.addEventListener('DOMContentLoaded',injectStyle,{once:true});"
    +"window.adsbygoogle=window.adsbygoogle||{loaded:true,push:function(){}};"
    +(blockPopups?"const origOpen=window.open;window.open=function(u,t,f){const s=String(u||'').toLowerCase();const active=navigator.userActivation?navigator.userActivation.isActive:true;if(!active||/doubleclick|googlesyndication|popads|popcash|propeller|adsterra|exoclick|clickadu|monetag|popunder/.test(s))return null;return origOpen?origOpen.apply(this,arguments):null;};":"")
-   +(aggressive?"if(/(^|\\.)youtube\\.com$/.test(h)){let queued=0,changed=null,bound=null;const restore=()=>{if(!changed)return;const [v,m,r]=changed;changed=null;if(v.playbackRate===16)v.playbackRate=r;if(v.muted)v.muted=m;};const skipYt=()=>{queued=0;if(document.hidden)return;const p=document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting,.html5-video-player.ad-showing');if(!p){restore();return;}const v=p.querySelector('video');if(v){if(!changed||changed[0]!==v){restore();changed=[v,v.muted,v.playbackRate];}v.muted=true;if(isFinite(v.duration)&&v.duration>0&&v.duration<180)v.currentTime=v.duration;else v.playbackRate=16;}const b=p.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-overlay-close-button');if(b)b.click();};const schedule=()=>{if(!queued&&!document.hidden)queued=setTimeout(skipYt,140);};const obs=new MutationObserver(schedule);const bindPlayer=()=>{obs.disconnect();if(document.hidden){clearTimeout(queued);queued=0;restore();return;}const pl=document.getElementById('movie_player')||document.querySelector('.html5-video-player');if(pl){bound=pl;obs.observe(pl,{attributes:true,attributeFilter:['class']});schedule();}};document.addEventListener('visibilitychange',bindPlayer);document.addEventListener('DOMContentLoaded',bindPlayer,{once:true});window.addEventListener('yt-navigate-finish',bindPlayer);document.addEventListener('loadedmetadata',()=>{if(!bound||!bound.isConnected)bindPlayer();schedule();},true);bindPlayer();}":"")
+   +(aggressive&&!playStoreCompliant?"if(/(^|\\.)youtube\\.com$/.test(h)){let queued=0,changed=null,bound=null;const restore=()=>{if(!changed)return;const [v,m,r]=changed;changed=null;if(v.playbackRate===16)v.playbackRate=r;if(v.muted)v.muted=m;};const skipYt=()=>{queued=0;if(document.hidden)return;const p=document.querySelector('#movie_player.ad-showing,#movie_player.ad-interrupting,.html5-video-player.ad-showing');if(!p){restore();return;}const v=p.querySelector('video');if(v){if(!changed||changed[0]!==v){restore();changed=[v,v.muted,v.playbackRate];}v.muted=true;if(isFinite(v.duration)&&v.duration>0&&v.duration<180)v.currentTime=v.duration;else v.playbackRate=16;}const b=p.querySelector('.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad-button,.ytp-ad-overlay-close-button');if(b)b.click();};const schedule=()=>{if(!queued&&!document.hidden)queued=setTimeout(skipYt,140);};const obs=new MutationObserver(schedule);const bindPlayer=()=>{obs.disconnect();if(document.hidden){clearTimeout(queued);queued=0;restore();return;}const pl=document.getElementById('movie_player')||document.querySelector('.html5-video-player');if(pl){bound=pl;obs.observe(pl,{attributes:true,attributeFilter:['class']});schedule();}};document.addEventListener('visibilitychange',bindPlayer);document.addEventListener('DOMContentLoaded',bindPlayer,{once:true});window.addEventListener('yt-navigate-finish',bindPlayer);document.addEventListener('loadedmetadata',()=>{if(!bound||!bound.isConnected)bindPlayer();schedule();},true);bindPlayer();}":"")
    +"})();";
  }
 
  static synchronized void ensureLoaded(Context c){
   if(loaded||c==null)return;
   loaded=true;
+  try{
+   playStoreCompliant=c.getPackageManager().resolveContentProvider(c.getPackageName()+".update",0)==null;
+  }catch(Exception ignored){playStoreCompliant=false;}
   shieldPrefs=c.getSharedPreferences("nodi",0);
   if(shieldPrefs!=null){
    totalBlocked.set(shieldPrefs.getLong("blockedTotal",0L));
@@ -265,7 +282,10 @@ final class HostRules {
    for(String pat:THIRD_PARTY_PATTERNS)if(full.contains(pat))return true;
   }
   if(aggressive){
-   for(String pat:AGGRESSIVE_PATTERNS)if(full.contains(pat))return true;
+   for(String pat:AGGRESSIVE_PATTERNS){
+    if(playStoreCompliant&&pat.contains("youtubei"))continue;
+    if(full.contains(pat))return true;
+   }
   }
   return false;
  }

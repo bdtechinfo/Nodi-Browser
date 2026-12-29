@@ -608,7 +608,7 @@ sealed class SetupWizardForm : Form {
     +"1. Grant of License: You are free to install, run, and update NodiDM on personal or commercial Windows PCs.\r\n"
     +"2. System Changes: Setup installs program files & browser extensions, registers the local Browser Bridge (127.0.0.1:17891–17893) & Firefox Native Host, and registers an uninstaller in Windows Installed Apps.\r\n"
     +"3. Authorized Media Only: Use NodiDM only for files and streams you have permission to download. Respect copyright and DRM.\r\n"
-    +"4. Bundled Open-Source Tools: Includes NodiDM.exe, NodiDM-Host.exe, browser extensions, yt-dlp, and FFmpeg 9.0.2.\r\n"
+    +"4. Bundled Open-Source Tools: NodiDM.exe, NodiDM-Host.exe, and browser extensions are licensed under Apache License 2.0. Optional bundled third-party CLI tools FFmpeg and yt-dlp remain under their respective upstream open-source licenses (GPLv3/LGPL and The Unlicense).\r\n"
     +"5. No Warranty: Provided \"AS IS\" without warranties of any kind under Apache License 2.0."
   };
   acceptRadio.Text="I accept the agreement and grant permission to install NodiDM";

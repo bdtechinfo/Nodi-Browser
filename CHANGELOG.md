@@ -1,5 +1,10 @@
 # Changes
 
+## Android 0.60
+
+- Added automatic Google Play Store policy isolation (`HostRules.isPlayStoreBuild`): `-PlayStore` builds disable YouTube ad-skip and restricted streaming download hooks while keeping all 222,413 web ad/tracker rules active and preserving 100% full features in direct GitHub APKs.
+- Added store-safe extension packaging (`Firefox_Extensions/package.py`) for Chrome Web Store and Edge Add-ons (`exclude_matches` for YouTube domains, deduplicated host permissions, and zero restricted downloader references), updated `PRIVACY.md` to evergreen links, and clarified upstream FFmpeg/yt-dlp open-source licenses in Windows `Setup.cs`.
+
 ## Android 0.59
 
 - Hardened **Check for updates** (`UpdateJob`) against mobile carrier CGNAT / shared Wi-Fi GitHub REST API rate limits (`HTTP 403/429`, 60 req/hr per shared IP) with a 15-minute in-memory cache (matching Windows `Updater.cs`) and automatic fallback to GitHub's rate-limit-free `releases/latest` redirect + `SHA256SUMS.txt` digest verification.

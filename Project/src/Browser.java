@@ -407,7 +407,10 @@ public class Browser extends Activity {
  String modeScript(){
   return ";if(typeof window.__nodiMode==='function')window.__nodiMode('"+new String[]{"auto","always","off"}[prefs.getInt("player_mode",1)]+"',"+!motion()+")";
  }
- void injectPlayer(WebView v){v.evaluateJavascript(playerScript+modeScript(),null);}
+ void injectPlayer(WebView v){
+  if(HostRules.isPlayStoreBuild(this)&&HostRules.isRestrictedMediaHost(v.getUrl()))return;
+  v.evaluateJavascript(playerScript+modeScript(),null);
+ }
  WebView newTab(){
   if(tabs.size()>=30){toast("Maximum 30 tabs open");return null;}
   WebView w=new WebView(this);w.setBackgroundColor(base);tabs.add(w);bars.updateTabs(tabs.size());animateTab();
@@ -502,6 +505,9 @@ public class Browser extends Activity {
     }
     v.post(()->{
      if(v!=web||isFinishing()||isDestroyed())return;
+     if(HostRules.isPlayStoreBuild(Browser.this)&&(HostRules.isRestrictedMediaHost(v.getUrl())||HostRules.isRestrictedMediaHost(u))){
+      toast("Downloading from this streaming platform is disabled");return;
+     }
      if(protectedVideo){toast("Protected playback cannot be downloaded");return;}
      if(candidates||!MediaLinks.secure(u)){
       LinkedHashSet<String> choices=new LinkedHashSet<>();
