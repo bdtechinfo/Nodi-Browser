@@ -1,4 +1,4 @@
-# Privacy and user guide · Android 0.60 · Windows 0.55 · Extensions 0.54
+# Privacy and user guide · Android 0.60 · Windows & Extensions 0.55
 
 | Product | Download | What it does |
 |---|---|---|

@@ -2,8 +2,10 @@
 /Nodi-Private-*
 /Portable-*/
 /Releases/
+/GitHub-Releases/
 /History/
 /Store-Submission/
+/WORKSPACE-INDEX.md
 *.apk
 *.idsig
 *.keystore

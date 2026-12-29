@@ -137,7 +137,7 @@ for target in ('Firefox', 'Chrome', 'Edge'):
     write_verified_zip(archive, files)
     print(archive.name)
 
-# 2. Official Chrome Web Store & Edge Add-ons Store-Safe MV3 ZIPs (zero YouTube/yt-dlp/cross-store links)
+# 2. Official Store-Safe Submission Packages (Chrome Web Store, Edge Add-ons, Firefox AMO)
 store_dir = root / 'Store-Submission'
 if store_dir.is_dir():
     ver = base['version']
@@ -146,8 +146,17 @@ if store_dir.is_dir():
     write_verified_zip(cws_zip, cws_files)
     print(cws_zip.relative_to(root))
 
-    edge_ver = '0.55'
-    edge_files = build_target_files('Edge', store_safe=True, version_override=edge_ver)
-    edge_zip = store_dir / 'Edge-Addons' / f'NodiDM-Edge-Addons-{edge_ver}.zip'
+    edge_files = build_target_files('Edge', store_safe=True)
+    edge_zip = store_dir / 'Edge-Addons' / f'NodiDM-Edge-Addons-{ver}.zip'
     write_verified_zip(edge_zip, edge_files)
     print(edge_zip.relative_to(root))
+
+    amo_files = build_target_files('Firefox', store_safe=False)
+    amo_zip = store_dir / 'Firefox-AMO' / f'NodiDM-Firefox-AMO-{ver}.zip'
+    write_verified_zip(amo_zip, amo_files)
+    print(amo_zip.relative_to(root))
+
+    amo_safe_files = build_target_files('Firefox', store_safe=True)
+    amo_safe_zip = store_dir / 'Firefox-AMO' / f'NodiDM-Firefox-AMO-StoreSafe-{ver}.zip'
+    write_verified_zip(amo_safe_zip, amo_safe_files)
+    print(amo_safe_zip.relative_to(root))

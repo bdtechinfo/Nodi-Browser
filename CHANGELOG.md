@@ -1,5 +1,9 @@
 # Changes
 
+## Extensions 0.55
+
+- Unified Firefox, Chrome and Edge extension packages at `0.55` alongside store-compliant submission archives (`exclude_matches` for restricted streaming domains and deduplicated host permissions).
+
 ## Android 0.60
 
 - Added automatic Google Play Store policy isolation (`HostRules.isPlayStoreBuild`): `-PlayStore` builds disable YouTube ad-skip and restricted streaming download hooks while keeping all 222,413 web ad/tracker rules active and preserving 100% full features in direct GitHub APKs.
