@@ -17,7 +17,6 @@ import static io.nodi.browser.Transfers.prefs;
 final class RecentSites extends HorizontalScrollView implements SharedPreferences.OnSharedPreferenceChangeListener {
  static final String KEY="homeShortcuts";
  static final String HIDDEN_KEY="homeShortcutsHidden";
- private static final int[] PALETTE={0xffa1e3cf,0xffabcfff,0xffcbbefd,0xffffcc97,0xff9ef4db,0xfff2b8c6};
  final Browser b;
  final LinearLayout grid,rowTop,rowBottom;
 
@@ -216,9 +215,9 @@ final class RecentSites extends HorizontalScrollView implements SharedPreference
   b.press(cell);
 
   FrameLayout badgeWrap=new FrameLayout(b);
-  int accent=add?b.blue:PALETTE[Math.abs((url.isEmpty()?title:url).hashCode())%PALETTE.length];
-  GradientDrawable circle=b.bg(add?0x266df2ce:((accent&0x00ffffff)|0x1f000000),22);
-  circle.setStroke(1,add?0x556df2ce:(pinned?0x88a1e3cf:((accent&0x00ffffff)|0x33000000)));
+  int accent=add||pinned?b.blue:0xffc1d5db;
+  GradientDrawable circle=b.bg(add?0x266df2ce:((accent&0x00ffffff)|0x14000000),22);
+  circle.setStroke(1,add?0x556df2ce:(pinned?0x88a1e3cf:((accent&0x00ffffff)|0x1c000000)));
 
   if(add){
    ImageView plus=new ImageView(b);

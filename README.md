@@ -18,13 +18,19 @@
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.66.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.66/Nodi-Browser-0.66.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Android** | [Nodi-Browser-0.67.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.67/Nodi-Browser-0.67.apk) | Browse on Android 10+, manage tabs and save supported media. |
 | **Windows** | [NodiDM-Setup-0.61.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.61/NodiDM-Setup-0.61.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.55/NodiDM-Firefox-0.55.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.55/NodiDM-Chrome-0.55.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.55/NodiDM-Edge-0.55.zip) | Use the local download queue from Microsoft Edge. |
 
-## Android 0.66
+## Android 0.67
+
+Swipe the bottom bar to switch tabs with directional motion. History opens and closes smoothly. Reload stays hidden while editing the address and returns after loading. Home uses softer colors and clearer suggestions.
+
+Nested HTML bookmark exports retain folder levels. Cloud restore merges up to 5,000 bookmarks within the backup size limit, preserving existing local names and folders.
+
+[Address editing preview](docs/screens/address.png)
 
 Open Bookmark folders to see the active page highlighted inside its expanded branch. Other branches start collapsed. Tap an arrow to expand or collapse a branch, or a name to filter bookmarks. History and address suggestions now use smaller icons and tighter rows.
 

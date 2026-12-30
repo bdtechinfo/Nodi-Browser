@@ -178,18 +178,23 @@ final class Extras {
   sb.append("<!DOCTYPE NETSCAPE-Bookmark-file-1>\n")
     .append("<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; charset=UTF-8\">\n")
     .append("<TITLE>Nodi Browser Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n");
-  Map<String,List<String>> byFolder=new LinkedHashMap<>();
+  Map<String,List<String>> byFolder=new TreeMap<>(Comparator.comparing(p->p.replace(BookmarkTree.SEP,"\000")));
   for(String u:prefs.getString("marks","").split("\n")){
    if(u!=null&&(u.startsWith("https://")||u.startsWith("http://"))){
     String f=LibraryInfo.folder(u);
     byFolder.computeIfAbsent(f,k->new ArrayList<>()).add(u);
    }
   }
+  String[] previous={};
   for(Map.Entry<String,List<String>> group:byFolder.entrySet()){
    String folder=group.getKey();
-   if(!folder.isEmpty()){
-    sb.append("    <DT><H3>").append(Html.escapeHtml(folder)).append("</H3>\n    <DL><p>\n");
-   }
+   String[] parts=folder.isEmpty()?new String[0]:folder.split(BookmarkTree.SEP,-1);
+   int shared=0;
+   while(shared<previous.length&&shared<parts.length&&previous[shared].equals(parts[shared]))shared++;
+   for(int i=previous.length;i>shared;i--)sb.append("</DL><p>\n");
+   for(int i=shared;i<parts.length;i++)
+    sb.append("<DT><H3>").append(Html.escapeHtml(parts[i])).append("</H3>\n<DL><p>\n");
+   previous=parts;
    for(String u:group.getValue()){
     String name=LibraryInfo.name(u);
     String title=name.isEmpty()?u:name;
@@ -197,8 +202,8 @@ final class Extras {
       .append("<DT><A HREF=\"").append(Html.escapeHtml(u)).append("\">")
       .append(Html.escapeHtml(title)).append("</A>\n");
    }
-   if(!folder.isEmpty())sb.append("    </DL><p>\n");
   }
+  for(String ignored:previous)sb.append("</DL><p>\n");
   sb.append("</DL><p>\n");
   return sb.toString();
  }
@@ -244,6 +249,7 @@ final class Extras {
   if(lower.contains("<a ")||lower.contains("netscape-bookmark")){
    Pattern tokenPat=Pattern.compile("(?is)<h3[^>]*>(.*?)</h3>|</dl>|<a\\s+[^>]*?href\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>(.*?)</a>");
    Matcher m=tokenPat.matcher(text);
+   boolean nativeExport=text.contains("<TITLE>Nodi Browser Bookmarks</TITLE>");
    Deque<String> folders=new ArrayDeque<>();
    while(m.find()){
     String h3=m.group(1);
@@ -252,7 +258,7 @@ final class Extras {
     String full=m.group(0);
     if(h3!=null){
      String cleanFolder=Html.fromHtml(h3,Html.FROM_HTML_MODE_LEGACY).toString().trim();
-     if(!cleanFolder.equalsIgnoreCase("Bookmarks")&&!cleanFolder.equalsIgnoreCase("Bookmarks bar")&&!cleanFolder.equalsIgnoreCase("Bookmarks Menu"))
+     if(!folders.isEmpty()||nativeExport||!cleanFolder.equalsIgnoreCase("Bookmarks")&&!cleanFolder.equalsIgnoreCase("Bookmarks bar")&&!cleanFolder.equalsIgnoreCase("Bookmarks Menu"))
       folders.push(cleanFolder);
      else folders.push("");
     }else if(full.regionMatches(true,0,"</dl>",0,5)){

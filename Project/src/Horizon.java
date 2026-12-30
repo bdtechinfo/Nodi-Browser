@@ -25,7 +25,7 @@ final class Horizon extends View{
   paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.85f*d);
   for(int i=0;i<24;i++){
    float f=i/23f,base=h*(.81f+.21f*f+.09f*(1-phase));
-   paint.setColor(Color.argb((int)((54-39*f)*phase),163,205,206));
+   paint.setColor(Color.argb((int)((29-21*f)*phase),163,205,206));
    wave.reset();wave.moveTo(-2,base);
    wave.cubicTo(.28f*w,base-h*(.17f-.15f*f),.38f*w,base+.13f*h,w*.65f,base-.02f*h);
    wave.quadTo(.92f*w,base-h*(.15f+.07f*f),w+2,base-h*.09f);c.drawPath(wave,paint);

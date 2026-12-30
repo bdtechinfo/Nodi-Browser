@@ -108,7 +108,7 @@ public class Browser extends Activity {
  }
  View shortcut(String key,String text,int color,Runnable action){
   LinearLayout row=box(true);row.setMinimumHeight(dp(48));row.setPadding(dp(9),dp(5),dp(4),dp(5));
-  row.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x27ffffff),null,bg(Color.WHITE,14)));
+  row.setBackground(control(Color.TRANSPARENT,16));
   ImageView symbol=new ImageView(this);symbol.setImageDrawable(icon(key,15,color));
   GradientDrawable sBg=bg((color&0xffffff)|0x1a000000,9);sBg.setStroke(1,(color&0xffffff)|0x26000000);
   symbol.setPadding(dp(6),dp(6),dp(6),dp(6));symbol.setBackground(sBg);
@@ -249,7 +249,7 @@ public class Browser extends Activity {
       int cur=tabs.indexOf(web);
       int next=(cur+(dx<0?1:-1)+tabs.size())%tabs.size();
       if(next!=cur){
-       select(tabs.get(next));
+       select(tabs.get(next),dx<0?1:-1);
        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
       }
       return true;
@@ -740,6 +740,7 @@ public class Browser extends Activity {
    }
    public void onPageStarted(WebView v,String u,Bitmap icon){
     lastPageUrl=u==null?"":u;
+    if(web==v)bars.loadedPage(null);
     previews.remove(v);
     media.reset(u);travel[0]=0;
     if(motion()&&v==web)v.setAlpha(.92f);
@@ -748,6 +749,7 @@ public class Browser extends Activity {
    }
    public void onPageFinished(WebView v,String u){
     lastPageUrl=u==null?"":u;
+    if(web==v&&!homeOverlay.contains(v)&&u!=null&&u.equals(v.getUrl()))bars.loadedPage(u);
     if(v.getAlpha()<1f)v.animate().alpha(1f).setDuration(140).start();
     if(v.getSettings().getUseWideViewPort()){
      v.evaluateJavascript("(()=>{var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';if(document.head)document.head.appendChild(m);}m.content='width=1280';})();",null);
@@ -979,11 +981,21 @@ public class Browser extends Activity {
     .withEndAction(()->decor.getOverlay().remove(tile)).start();
   });
  }
- void select(WebView w){
+ void select(WebView w){select(w,0);}
+ void select(WebView w,int direction){
   if(w==null)return;
+  frame.animate().cancel();
+  frame.setTranslationX(0);frame.setAlpha(1);
   if(w==web&&w.getParent()==frame&&!homeOverlay.contains(w)){syncTabBadge();toolbar(true);return;}
   snapshot();
+  boolean sliding=direction!=0&&motion();
+  if(sliding){
+   frame.setTranslationX(direction*Math.min(dp(88),frame.getWidth()*.22f));
+   frame.setAlpha(.83f);
+   frame.animate().translationX(0).alpha(1).setDuration(265).setInterpolator(SMOOTH_OUT).start();
+  }
   root.requestFocus();toolbar(true);loading.setVisibility(View.INVISIBLE);if(web!=null)web.onPause();web=w;syncTabBadge();web.resumeTimers();web.onResume();frame.removeAllViews();bar.setText(url(w));
+  bars.loadedPage(!homeOverlay.contains(w)&&w.getProgress()==100?w.getUrl():null);
   if(homeOverlay.contains(w)){bar.setText("");w.onPause();}
   else if(!url(w).isEmpty()){
    attach();if(w.getUrl()==null)w.loadUrl(url(w));return;
@@ -999,7 +1011,7 @@ public class Browser extends Activity {
   h.setPadding(0,dp(6),0,dp(18));
   LinearLayout signalsWrap=box(true);signalsWrap.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
   LinearLayout signals=box(true);
-  signals.setBackground(bars.glassSurface(0x9618242e,0x426df2ce,22));
+  signals.setBackground(bars.glassSurface(0xdd1e2831,0x246df2ce,22));
   signals.setPadding(dp(4),dp(3),dp(4),dp(3));
   signals.addView(new ShieldLight(this,false,this::blocking),dp(40),dp(40));
   View sigGap=new View(this);
@@ -1013,7 +1025,7 @@ public class Browser extends Activity {
   Drawable brandLogo=getDrawable(getResources().getIdentifier("ic_brand_mark","drawable",getPackageName()));
   if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(52),dp(45));}
   brand.setCompoundDrawables(brandLogo,null,null,null);brand.setCompoundDrawablePadding(dp(11));h.addView(brand,-2,-2);h.setFocusableInTouchMode(true);h.requestFocus();
-  GradientDrawable searchGlass=bg(0xee24363f,32);searchGlass.setStroke(Math.max(1,dp(1)),0x546df2ce);
+  GradientDrawable searchGlass=bg(0xff233039,28);searchGlass.setStroke(Math.max(1,dp(1)),0x306df2ce);
   LinearLayout searchBox=box(true);homeSearchBox=searchBox;searchBox.setBackground(searchGlass);searchBox.setPadding(dp(3),dp(2),dp(5),dp(2));
   EditText search=input(largeText()?"Search":"Search or enter URL");homeSearch=search;search.setBackground(null);search.setPadding(dp(12),dp(8),dp(6),dp(8));search.setInputType(17);
   search.setCompoundDrawables(icon("search",19,0xff6df2ce),null,null,null);search.setCompoundDrawablePadding(dp(9));
@@ -1029,8 +1041,8 @@ public class Browser extends Activity {
   searchBox.setOnClickListener(v->{if(motion())dockHomeSearchToTop();else{search.requestFocus();addressActivity();}});
   search.setOnFocusChangeListener((v,f)->{
    if(f)addressActivity();else{finishAddressEdit.run();if(urlSuggestions!=null&&!homeDockedSearch)urlSuggestions.hide();}
-   searchGlass.setStroke(Math.max(1,dp(1)),f?0xff6df2ce:0x546df2ce);
-   searchGlass.setColor(f?0xff19333b:0xee24363f);
+   searchGlass.setStroke(Math.max(1,dp(1)),f?0xff6df2ce:0x306df2ce);
+   searchGlass.setColor(f?0xff19333b:0xff233039);
    syncHomeGo.run();
    if(f&&motion()&&search.isShown()&&!homeDockedSearch&&search.getText().length()==0)dockHomeSearchToTop();
    else if(f&&urlSuggestions!=null&&!homeDockedSearch)urlSuggestions.update(search,true);
@@ -1051,17 +1063,18 @@ public class Browser extends Activity {
   ListUi.section(this,groups,"SHORTCUTS",blue).addView(new RecentSites(this),-1,-2);
   shortcuts(groups,"LIBRARY",blue,
    shortcut("download","Downloads",blue,this::downloads),
-   shortcut("book","Bookmarks",0xffc7bdf2,()->links("marks")),
-   shortcut("history","History",0xffffcf94,()->links("history")),
-   shortcut("play","Watch later",0xff9cc5ff,()->links("later")));
-  shortcuts(groups,"BROWSER",SettingsPanel.LAVENDER,
-   shortcut("private","Private",0xffb7d1f5,this::privateWindow),
-   shortcut("shield","Ad block",0xffdbc6f7,this::blocking),
-   shortcut("tools","Tools",0xffecb9ad,this::tools),
+   shortcut("book","Bookmarks",0xffbad1d5,()->links("marks")),
+   shortcut("history","History",0xffbad1d5,()->links("history")),
+   shortcut("play","Watch later",0xffbad1d5,()->links("later")));
+  shortcuts(groups,"BROWSER",blue,
+   shortcut("private","Private",0xffbad1d5,this::privateWindow),
+   shortcut("shield","Ad block",0xffbad1d5,this::blocking),
+   shortcut("tools","Tools",0xffbad1d5,this::tools),
    shortcut("settings","Settings",blue,this::settings));
   h.addView(new Space(this),new LinearLayout.LayoutParams(1,0,1.08f));
   TextView mark=label("jABER-IT™",12,muted);mark.setLetterSpacing(.12f);mark.setPadding(0,dp(16),0,0);h.addView(mark,-2,-2);
-  sc.addView(h);frame.addView(sc);reveal(signals,0);reveal(brand,25);reveal(searchBox,55);reveal(groups,95);
+  sc.addView(h);frame.addView(sc);
+  if(!sliding){reveal(signals,0);reveal(brand,25);reveal(searchBox,55);reveal(groups,95);}
  }
 
  void dockHomeSearchToTop(){
@@ -1158,7 +1171,7 @@ public class Browser extends Activity {
   if(u.startsWith("http://"))u="https://"+u.substring(7);
   if(!safe(u))u=u.contains(".")&&!u.contains(" ")&&!u.contains("://")?"https://"+u:new String[]{"https://www.google.com/search?q=","https://duckduckgo.com/?q=","https://www.bing.com/search?q="}[prefs.getInt("engine",0)]+Uri.encode(u);
   if(getCurrentFocus()!=null)getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);bar.clearFocus();getSystemService(InputMethodManager.class).hideSoftInputFromWindow(bar.getWindowToken(),0);
-  homeOverlay.remove(web);root.requestFocus();web.onResume();web.setTag(u);bar.setText(u);bar.setSelection(0);attach();web.loadUrl(u);
+  bars.loadedPage(null);homeOverlay.remove(web);root.requestFocus();web.onResume();web.setTag(u);bar.setText(u);bar.setSelection(0);attach();web.loadUrl(u);
  }
  interface Pick{void run(int n);}
  void choose(String title,String[] values,Pick pick){
@@ -1419,7 +1432,8 @@ public class Browser extends Activity {
   }
 
   TextView empty=label("No matching links",14,muted);l.addView(empty);list.setEmptyView(empty);l.addView(list);
-  Dialog d=librarySheet(l);head.addView(glyph("close","Close",d::dismiss));
+  Dialog d=key.equals("history")?present(new HistoryDialog(),l,false):librarySheet(l);
+  head.addView(glyph("close","Close",d::dismiss));
   d.setOnDismissListener(x->{unregisterDialog(d);});
 
   Button byTime=key.equals("history")?compactPillBtn("history",0xffffdfa8,0x20ffcf94,0x3affcf94,"By time",()->{
@@ -1575,6 +1589,30 @@ public class Browser extends Activity {
   public void beforeTextChanged(CharSequence s,int a,int b,int c){}
   public void onTextChanged(CharSequence s,int a,int b,int c){}
  }
+ final class HistoryDialog extends Dialog{
+  boolean closing;
+  HistoryDialog(){super(Browser.this);}
+  @Override public boolean dispatchTouchEvent(MotionEvent e){return closing||super.dispatchTouchEvent(e);}
+  @Override public void show(){
+   super.show();
+   if(!motion())return;
+   View decor=getWindow().getDecorView();
+   decor.setTranslationY(dp(34));decor.setAlpha(0f);
+   decor.animate().translationY(0).alpha(1).setDuration(255).setInterpolator(SMOOTH_OUT).start();
+  }
+  @Override public void dismiss(){
+   View decor=getWindow().getDecorView();
+   if(!appVisible||isFinishing()||isDestroyed()||!motion()||!decor.isAttachedToWindow()){
+    decor.animate().cancel();super.dismiss();return;
+   }
+   if(closing)return;
+   closing=true;
+   decor.animate().cancel();
+   decor.animate().translationY(dp(28)).alpha(0).setDuration(175)
+    .setInterpolator(new android.view.animation.AccelerateInterpolator())
+    .withEndAction(()->super.dismiss()).start();
+  }
+ }
  Dialog librarySheet(View v){
   return present(new Dialog(this),v,false,true);
  }
@@ -1587,7 +1625,7 @@ public class Browser extends Activity {
   d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(v);
   Window win=d.getWindow();
   win.setBackgroundDrawable(bg(centered?panel:base,centered?26:22));
-  win.setWindowAnimations(page?panelAnimStyle():!motion()?0:centered?android.R.style.Animation_Dialog:getResources().getIdentifier("Slide","style",getPackageName()));
+  win.setWindowAnimations(d instanceof HistoryDialog?0:page?panelAnimStyle():!motion()?0:centered?android.R.style.Animation_Dialog:getResources().getIdentifier("Slide","style",getPackageName()));
   win.setGravity(centered?Gravity.CENTER:Gravity.BOTTOM);
   win.setDimAmount(centered?.58f:.48f);
   win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);

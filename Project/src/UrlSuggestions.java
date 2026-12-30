@@ -48,7 +48,7 @@ final class UrlSuggestions {
 
  private void DrawableBg(LinearLayout card){
   GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-   new int[]{0xf21b2731,0xf4141d25});
+   new int[]{0xff1b2731,0xff141d25});
   glass.setCornerRadius(b.dp(18));
   glass.setStroke(Math.max(1,b.dp(1)),0x486df2ce);
   card.setBackground(glass);

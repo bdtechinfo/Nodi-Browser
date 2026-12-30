@@ -117,7 +117,7 @@ public class PrivateWindow extends Activity {
   String s=entry.getText().toString().trim();if(s.isEmpty())return;
   if(!s.startsWith("https://"))s=s.contains(".")&&!s.contains(" ")&&!s.contains(":")?"https://"+s:"https://duckduckgo.com/?q="+Uri.encode(s);
   getSystemService(InputMethodManager.class).hideSoftInputFromWindow(entry.getWindowToken(),0);
-  entry.clearFocus();welcome.setVisibility(View.GONE);entry.setText(s);entry.setSelection(0);page.loadUrl(s);
+  bars.loadedPage(null);entry.clearFocus();welcome.setVisibility(View.GONE);entry.setText(s);entry.setSelection(0);page.loadUrl(s);
  }
  private void addTab(){
   WebView v=new WebView(this);tabs.add(v);
@@ -130,9 +130,10 @@ public class PrivateWindow extends Activity {
    public void onPageStarted(WebView w,String u,android.graphics.Bitmap icon){
     lastPageUrl=u==null?"":u;injectCosmeticFallback(w,u);
     if(w!=page)return;
+    bars.loadedPage(null);
     boolean site=u.startsWith("https://");welcome.setVisibility(site?View.GONE:View.VISIBLE);
     if(!entry.hasFocus()){entry.setText(site?u:"");entry.setSelection(0);}}
-   public void onPageFinished(WebView w,String u){lastPageUrl=u==null?"":u;injectCosmeticFallback(w,u);}
+   public void onPageFinished(WebView w,String u){if(w==page&&u!=null&&u.equals(w.getUrl()))bars.loadedPage(u);lastPageUrl=u==null?"":u;injectCosmeticFallback(w,u);}
   });
   FilteredClient.attachDocumentStartShield(v);
   v.setDownloadListener((url,agent,cd,mime,size)->Toast.makeText(this,"Downloads are disabled in private mode",Toast.LENGTH_SHORT).show());
@@ -142,7 +143,7 @@ public class PrivateWindow extends Activity {
  }
  private void show(WebView w){
   entry.clearFocus();if(page!=null)page.onPause();container.removeAllViews();page=w;container.addView(w);container.addView(welcome);w.onResume();
-  String u=w.getUrl();welcome.setVisibility(u!=null&&u.startsWith("https://")?View.GONE:View.VISIBLE);entry.setText(u!=null&&u.startsWith("https://")?u:"");closeTab.setText("Close ("+tabs.size()+")");closeTab.setContentDescription("Close ("+tabs.size()+")");
+  String u=w.getUrl();bars.loadedPage(w.getProgress()==100?u:null);welcome.setVisibility(u!=null&&u.startsWith("https://")?View.GONE:View.VISIBLE);entry.setText(u!=null&&u.startsWith("https://")?u:"");closeTab.setText("Close ("+tabs.size()+")");closeTab.setContentDescription("Close ("+tabs.size()+")");
  }
  private void close(){
   if(tabs.size()==1){finish();return;}

@@ -1247,16 +1247,17 @@ final class CloudAccount {
   int addedMarks=0;
   JSONArray cloudMarks=root.optJSONArray("marks");
   if(cloudMarks!=null){
-   for(int i=0;i<cloudMarks.length()&&marks.size()<300;i++){
+   for(int i=0;i<cloudMarks.length();i++){
     JSONObject e=cloudMarks.optJSONObject(i);
     if(e==null)continue;
     String u=e.optString("url");
     if(u.length()<8192&&!MediaLinks.transientUrl(u)&&b.safe(u)&&!u.contains("\n")&&!u.contains("\r")){
+     if(marks.size()>=5000&&!marks.contains(u))continue;
      boolean isNew=marks.add(u);
      if(isNew)addedMarks++;
-     String cName=e.optString("name"),cFolder=e.optString("folder");
-     if(isNew||(LibraryInfo.name(u).isEmpty()&&LibraryInfo.folder(u).isEmpty()&&(!cName.isEmpty()||!cFolder.isEmpty())))
-      LibraryInfo.store(edit,u,cName,cFolder);
+     String name=isNew?"":LibraryInfo.name(u),folder=isNew?"":LibraryInfo.folder(u);
+     if(isNew||name.isEmpty()||folder.isEmpty())
+      LibraryInfo.store(edit,u,name.isEmpty()?e.optString("name"):name,folder.isEmpty()?e.optString("folder"):folder);
     }
    }
   }

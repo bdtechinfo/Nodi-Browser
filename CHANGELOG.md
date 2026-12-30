@@ -1,5 +1,10 @@
 # Changes
 
+## Android 0.67
+
+- Swipe the bottom bar to switch tabs with directional motion. History opens and closes smoothly. Reload stays hidden while editing the address and returns after loading. Home uses softer colors and clearer suggestions.
+- Nested HTML bookmark exports retain folder levels. Cloud restore merges up to 5,000 bookmarks within the backup size limit, preserving existing local names and folders.
+
 ## Android 0.66
 
 - Open Bookmark folders to see the active page highlighted inside its expanded branch. Other branches start collapsed. Tap an arrow to expand or collapse a branch, or a name to filter bookmarks. History and address suggestions now use smaller icons and tighter rows.

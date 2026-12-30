@@ -20,6 +20,7 @@ final class BrowserBars {
  final EditText entry;
  final LinearLayout top,nav,field;
  final ImageButton refresh,go;
+ private String loadedAddress="";
  final TextView count;
 
  BrowserBars(Activity activity,boolean privateMode,Runnable submit,Runnable reload){
@@ -33,7 +34,7 @@ final class BrowserBars {
   top.setPadding(dp(12),dp(6),dp(12),dp(6));
 
   field=row();
-  field.setBackground(glassSurface(isolated?0xe4232033:0xe419222a,isolated?0x28dbcbff:0x246df2ce,24));
+  field.setBackground(glassSurface(isolated?0xe4232033:0xe419222a,isolated?0x28dbcbff:0x306df2ce,28));
   field.setPadding(dp(12),dp(1),dp(5),dp(1));
 
   ImageButton clear=key("close","Clear address",false,this::entryClear);
@@ -51,7 +52,7 @@ final class BrowserBars {
     if(field!=null){
      field.setBackground(glassSurface(
       focused?(isolated?0xf029253b:0xf01c2832):(isolated?0xe4232033:0xe419222a),
-      focused?(isolated?0x66dbcbff:0x606df2ce):(isolated?0x28dbcbff:0x246df2ce),24));
+      focused?(isolated?0x66dbcbff:0x806df2ce):(isolated?0x28dbcbff:0x306df2ce),28));
     }
     syncGo();
    }
@@ -67,7 +68,7 @@ final class BrowserBars {
   entry.setOnEditorActionListener((v,a,k)->{submit.run();entry.clearFocus();return true;});
   entry.addTextChangedListener(new TextWatcher(){
    public void beforeTextChanged(CharSequence s,int st,int c,int a){}
-   public void onTextChanged(CharSequence s,int st,int b,int c){syncGo();}
+   public void onTextChanged(CharSequence s,int st,int b,int c){}
    public void afterTextChanged(Editable s){syncGo();}
   });
   field.addView(entry,new LinearLayout.LayoutParams(0,-2,1));
@@ -89,6 +90,7 @@ final class BrowserBars {
    bg(Color.WHITE,21)));
   LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(42),dp(42));
   rp.leftMargin=dp(8);
+  refresh.setVisibility(View.GONE);
   top.addView(refresh,rp);
 
   // Sleek, single-piece compact floating crystal-glass bottom dock (no cluttered inner boxes)
@@ -166,7 +168,7 @@ final class BrowserBars {
   baseGlass.setStroke(Math.max(1,dp(1)),strokeColor);
 
   GradientDrawable sheen=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-   new int[]{0x22ffffff,0x06ffffff,0x00ffffff});
+   new int[]{0x12ffffff,0x04ffffff,0x00ffffff});
   sheen.setCornerRadius(dp(radius));
 
   return new LayerDrawable(new Drawable[]{baseGlass,sheen});
@@ -180,12 +182,22 @@ final class BrowserBars {
   return Color.argb(a,Math.min(255,r),Math.min(255,g),Math.min(255,b));
  }
 
+ void loadedPage(String url){
+  loadedAddress=url!=null&&(url.startsWith("https://")||(!isolated&&url.startsWith("http://")))?url:"";
+  syncGo();
+ }
+
  void syncGo(){
   if(go==null||entry==null)return;
   CharSequence txt=entry.getText();
+  if(refresh!=null){
+   boolean ready=!entry.hasFocus()&&!loadedAddress.isEmpty()&&loadedAddress.contentEquals(txt);
+   refresh.setVisibility(ready?View.VISIBLE:View.GONE);
+  }
   boolean show=entry.hasFocus()&&txt!=null&&txt.toString().trim().length()>0;
   if(show&&go.getVisibility()!=View.VISIBLE){
    go.setVisibility(View.VISIBLE);
+   if(!motionEnabled()){go.setAlpha(1f);go.setScaleX(1f);go.setScaleY(1f);return;}
    go.setAlpha(0f);go.setScaleX(.82f);go.setScaleY(.82f);
    go.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(SPRING_OUT).start();
   }else if(!show&&go.getVisibility()!=View.GONE){

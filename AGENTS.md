@@ -4,7 +4,7 @@
 - **Live Releases:** `https://github.com/bdtechinfo/Nodi-Browser/releases`
 - **Canonical Evergreen Privacy Policy & User Guide:** `https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html`
 - **Android Package:** `io.nodi.browser` (`minSdkVersion="29"`, GitHub `targetSdkVersion="34"`, Play Store `targetSdkVersion="36"`)
-- **Active Baseline:** Android `0.66` (`versionCode="66"`) · Windows NodiDM `0.61` · Chrome / Edge / Firefox Extensions `0.55`
+- **Active Baseline:** Android `0.67` (`versionCode="67"`) · Windows NodiDM `0.61` · Chrome / Edge / Firefox Extensions `0.55`
 
 Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qoder`, etc.) working on this repository **MUST read and obey every rule in this file before modifying code, building binaries, or publishing releases**.
 
@@ -53,7 +53,7 @@ Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qod
 
 ---
 
-## 3. Architecture & Technical Reference (Everything Built Through `0.66`)
+## 3. Architecture & Technical Reference (Everything Built Through `0.67`)
 
 ### A. Android Browser (`Project/src/*.java`)
 - **UI, Backdrop & Splash (`Browser.java`, `BrowserBars.java`, `WaveIntro.java`, `RecentSites.java`, `UrlSuggestions.java`):**
