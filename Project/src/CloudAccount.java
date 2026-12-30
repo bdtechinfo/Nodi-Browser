@@ -736,6 +736,7 @@ final class CloudAccount {
   });
 
   root.addView(authWeb,new LinearLayout.LayoutParams(-1,0,1));
+  Browser.applySystemBarInsets(root);
   sheet.setContentView(root);
   sheet.setOnKeyListener((d,keyCode,event)->{
    if(keyCode==KeyEvent.KEYCODE_BACK&&event.getAction()==KeyEvent.ACTION_UP&&authWeb.canGoBack()){
@@ -1010,6 +1011,7 @@ final class CloudAccount {
    .setPositiveButton("Delete",(d,i)->deleteAccount(b,dialog,onChanged))
    .show());
 
+  Browser.applySystemBarInsets(root);
   dialog.setContentView(root);
   Window w=dialog.getWindow();
   w.setStatusBarColor(b.base);

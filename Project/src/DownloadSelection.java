@@ -21,19 +21,24 @@ final class DownloadSelection {
 
  DownloadSelection(Browser owner,LinearLayout parent){
   b=owner;
-  LinearLayout bar=b.box(true);bar.setPadding(b.dp(4),0,b.dp(4),0);parent.addView(bar);
-  summary=b.label("",12,b.muted);summary.setPadding(b.dp(4),0,0,0);if(b.largeText()){
+  LinearLayout bar=b.box(true);bar.setGravity(android.view.Gravity.CENTER_VERTICAL);bar.setPadding(b.dp(4),b.dp(2),b.dp(4),b.dp(4));parent.addView(bar);
+  summary=b.label("",12,b.muted);summary.setPadding(b.dp(4),0,b.dp(6),0);if(b.largeText()){
    parent.addView(summary,0);bar.setGravity(android.view.Gravity.END);
   }else b.cell(bar,summary);
-  all=b.btn("Select all",()->{
+  all=b.compactPillBtn("tick",b.blue,0x1e6df2ce,0x386df2ce,"Select all",()->{
    if(selected.containsAll(visible)){selected.clear();selecting=false;}
    else {selected.addAll(visible);selecting=true;}
    refresh();
   });
-  all.setTag("selectAll");all.setTextColor(b.blue);all.setBackground(b.control(0,12));all.setMinHeight(b.dp(48));bar.addView(all);
+  all.setTag("selectAll");bar.addView(all,b.wrapPillParams(6));
   delete=b.glyph("trash","Delete selected",this::confirm);delete.setTag("deleteSelected");
-  delete.setImageDrawable(b.icon("trash",20,0xffffbca9));bar.addView(delete);
-  done=b.glyph("close","Cancel selection",()->{clear();refresh();});bar.addView(done);
+  delete.setMinimumWidth(b.dp(34));delete.setMinimumHeight(b.dp(34));delete.setPadding(b.dp(7),b.dp(7),b.dp(7),b.dp(7));
+  delete.setBackground(b.pillControl(0x28ff7b72,0x44ff7b72,11));
+  delete.setImageDrawable(b.icon("trash",15,0xffff7b72));bar.addView(delete,b.dp(34),b.dp(34));
+  done=b.glyph("close","Cancel selection",()->{clear();refresh();});
+  done.setMinimumWidth(b.dp(34));done.setMinimumHeight(b.dp(34));done.setPadding(b.dp(7),b.dp(7),b.dp(7),b.dp(7));
+  LinearLayout.LayoutParams dlp=new LinearLayout.LayoutParams(b.dp(34),b.dp(34));dlp.leftMargin=b.dp(4);
+  bar.addView(done,dlp);
   update();
  }
  void clear(){selected.clear();selecting=false;revision++;}
@@ -55,19 +60,21 @@ final class DownloadSelection {
  void bind(LinearLayout row,Task task){
   if(task.deleting||task.cancel){row.setAlpha(.55f);return;}
   if(selecting){
-   CheckBox check=new CheckBox(b);check.setButtonTintList(ColorStateList.valueOf(b.blue));
-   check.setClickable(false);check.setFocusable(false);check.setChecked(selected.contains(task));
-   row.addView(check);row.setSelected(check.isChecked());
-   check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+   boolean isChecked=selected.contains(task);
+   View check=b.selectionBadge(isChecked);
+   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(b.dp(18),b.dp(18));
+   cp.rightMargin=b.dp(9);
+   row.addView(check,0,cp);
+   row.setSelected(isChecked);
    row.setAccessibilityDelegate(new View.AccessibilityDelegate(){
     public void onInitializeAccessibilityNodeInfo(View view,android.view.accessibility.AccessibilityNodeInfo info){
      super.onInitializeAccessibilityNodeInfo(view,info);
-     info.setClassName("android.widget.CheckBox");info.setCheckable(true);info.setChecked(check.isChecked());
+     info.setClassName("android.widget.CheckBox");info.setCheckable(true);info.setChecked(isChecked);
     }
    });
-   if(check.isChecked())row.setBackground(b.control(0xff374741,14));
+   if(isChecked)row.setBackground(b.pillControl(0x226df2ce,0x406df2ce,13));
   }else ListUi.end(b,row,"next",b.muted);
-  row.setOnLongClickListener(v->{toggle(task);return true;});
+  row.setOnLongClickListener(v->{v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);toggle(task);return true;});
   row.setOnClickListener(v->{if(selecting)toggle(task);else b.actions(task);});
  }
  void confirm(){

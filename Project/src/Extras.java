@@ -260,8 +260,16 @@ final class Extras {
     }else if(href!=null){
      String decodedUrl=Html.fromHtml(href,Html.FROM_HTML_MODE_LEGACY).toString().trim();
      String decodedName=label==null?"":Html.fromHtml(label,Html.FROM_HTML_MODE_LEGACY).toString().trim();
-     String curFolder="";
-     for(String f:folders)if(!f.isEmpty()){curFolder=f;break;}
+     StringBuilder folderPath=new StringBuilder();
+     java.util.Iterator<String> it=folders.descendingIterator();
+     while(it.hasNext()){
+      String f=it.next();
+      if(f!=null&&!f.isEmpty()){
+       if(folderPath.length()>0)folderPath.append(" / ");
+       folderPath.append(f);
+      }
+     }
+     String curFolder=folderPath.toString();
      if(validImportUrl(decodedUrl)){
       out.add(new BookmarkEntry(decodedUrl,decodedName.equals(decodedUrl)?"":decodedName,curFolder));
      }
@@ -308,7 +316,7 @@ final class Extras {
   int metadataUpdated=0;
   SharedPreferences.Editor changes=prefs.edit();
   for(BookmarkEntry entry:parsed){
-   if(links.size()>=300&&!links.contains(entry.url))continue;
+   if(links.size()>=5000&&!links.contains(entry.url))continue;
    boolean added=links.add(entry.url);
    if(added){
     if(!entry.name.isEmpty()||!entry.folder.isEmpty())
@@ -330,7 +338,7 @@ final class Extras {
     return;
    }
    String summary=addedCount>0
-    ?("Add "+addedCount+" new bookmark"+(addedCount==1?"":"s")+(skippedCount>0?" ("+skippedCount+" already saved)":"")+"? Maximum 300 bookmarks.")
+    ?("Add "+addedCount+" new bookmark"+(addedCount==1?"":"s")+(skippedCount>0?" ("+skippedCount+" already saved)":"")+"? Maximum 5,000 bookmarks.")
     :("Update names or folders for "+updatedMeta+" saved bookmark"+(updatedMeta==1?"":"s")+"?");
    new Prompt.Builder(b).setTitle("Import bookmarks?").setMessage(summary)
     .setPositiveButton("Merge",(d,i)->{
@@ -381,10 +389,12 @@ final class Extras {
   LinearLayout actions=b.box(true);b.line(l,actions);
   ScrollView sc=new ScrollView(b);sc.addView(l);Dialog d=b.sheet(sc);
   head.addView(b.glyph("close","Close",d::dismiss));
-  b.cell(actions,b.btn("Dictate",()->launch(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+  b.cell(actions,b.iconBtn("sound",15,b.ink,"Dictate",()->launch(new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
     .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
     .putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE,true),DICTATE)));
-  b.cell(actions,b.btn("Save",()->{prefs.edit().putString("note",draft.getText().toString()).apply();d.dismiss();b.toast("Note saved");}));
+  Button saveNote=b.iconBtn("tick",15,b.base,"Save",()->{prefs.edit().putString("note",draft.getText().toString()).apply();d.dismiss();b.toast("Note saved");});
+  saveNote.setBackground(b.control(b.blue,12));saveNote.setTextColor(b.base);
+  b.cell(actions,saveNote);
  }
  void screenshot(){
   if(b.frame.getWidth()==0||b.frame.getHeight()==0)return;

@@ -42,7 +42,11 @@ final class ListUi {
   ImageView end=new ImageView(b);end.setImageDrawable(b.icon(icon,14,color));
   row.addView(end,b.dp(15),b.dp(15));
  }
- static LinearLayout text(LinearLayout row){return (LinearLayout)row.getChildAt(1);}
+ static LinearLayout text(LinearLayout row){
+  if(row.getChildCount()>1&&row.getChildAt(1) instanceof LinearLayout)return (LinearLayout)row.getChildAt(1);
+  for(int i=0;i<row.getChildCount();i++)if(row.getChildAt(i) instanceof LinearLayout)return (LinearLayout)row.getChildAt(i);
+  throw new IllegalStateException("Missing text column");
+ }
  static TextView title(LinearLayout row){return (TextView)text(row).getChildAt(0);}
  static String actionIcon(String label,String fallback){
   switch(label){

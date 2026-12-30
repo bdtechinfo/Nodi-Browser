@@ -88,42 +88,45 @@ final class UrlSuggestions {
   String strippedQ=q.replaceFirst("^https?://","").replaceFirst("^www\\.","");
   Map<String,Item> found=new LinkedHashMap<>();
 
-  // 1) Pinned & saved Home shortcuts
+  // 1) Browsing History FIRST (sorted by latest visit timestamp so newest searches/sites stay on top)
+  String histRaw=prefs.getString("history","");
+  if(!histRaw.isEmpty()){
+   ArrayList<String> histList=new ArrayList<>(Arrays.asList(histRaw.split("\n")));
+   histList.remove("");
+   Collections.sort(histList,(x,y)->Long.compare(prefs.getLong("visit:"+y,0L),prefs.getLong("visit:"+x,0L)));
+   int recencyBonus=68;
+   for(String u:histList){
+    if(!b.safe(u)||MediaLinks.transientUrl(u)||found.containsKey(u))continue;
+    if(currentTabUrl!=null&&u.equals(currentTabUrl)&&strippedQ.isEmpty())continue;
+    String host=hostLabel(u);
+    int sc=scoreMatch(strippedQ,host,u,Math.max(36,recencyBonus));
+    recencyBonus=Math.max(36,recencyBonus-3);
+    if(sc<0)continue;
+    String when=LibraryInfo.date(u);
+    String sub=cleanUrl(u)+(when.isEmpty()?"":"  ·  "+when);
+    found.put(u,new Item(u,host,sub,"history",SettingsPanel.AMBER,true,sc));
+    if(found.size()>=18)break;
+   }
+  }
+
+  // 2) Pinned & saved Home shortcuts
   for(RecentSites.Site s:RecentSites.saved()){
-   if(!b.safe(s.url)||MediaLinks.transientUrl(s.url))continue;
-   int sc=scoreMatch(strippedQ,s.name,s.url,s.pin?35:22);
+   if(!b.safe(s.url)||MediaLinks.transientUrl(s.url)||found.containsKey(s.url))continue;
+   int sc=scoreMatch(strippedQ,s.name,s.url,s.pin?30:20);
    if(sc<0)continue;
    found.put(s.url,new Item(s.url,s.name,cleanUrl(s.url),s.pin?"pin":"home",b.blue,false,sc));
   }
 
-  // 2) Saved Bookmarks
+  // 3) Saved Bookmarks
   for(String u:prefs.getString("marks","").split("\n")){
    if(!b.safe(u)||MediaLinks.transientUrl(u)||found.containsKey(u))continue;
    String name=LibraryInfo.name(u);
    String folder=LibraryInfo.folder(u);
    String label=name.isEmpty()?hostLabel(u):name;
-   int sc=scoreMatch(strippedQ,label+" "+folder,u,26);
+   int sc=scoreMatch(strippedQ,label+" "+folder,u,24);
    if(sc<0)continue;
    String sub=(folder.isEmpty()?"":folder+" · ")+cleanUrl(u);
    found.put(u,new Item(u,label,sub,"book",SettingsPanel.LAVENDER,false,sc));
-  }
-
-  // 3) Browsing History
-  String histRaw=prefs.getString("history","");
-  if(!histRaw.isEmpty()){
-   int recencyBonus=18;
-   for(String u:histRaw.split("\n")){
-    if(!b.safe(u)||MediaLinks.transientUrl(u)||found.containsKey(u))continue;
-    if(currentTabUrl!=null&&u.equals(currentTabUrl)&&strippedQ.isEmpty())continue;
-    String host=hostLabel(u);
-    int sc=scoreMatch(strippedQ,host,u,Math.max(4,recencyBonus));
-    recencyBonus=Math.max(4,recencyBonus-2);
-    if(sc<0)continue;
-    String when=LibraryInfo.date(u);
-    String sub=cleanUrl(u)+(when.isEmpty()?"":"  ·  "+when);
-    found.put(u,new Item(u,host,sub,"history",SettingsPanel.AMBER,true,sc));
-    if(found.size()>=24)break;
-   }
   }
 
   List<Item> list=new ArrayList<>(found.values());
@@ -224,12 +227,12 @@ final class UrlSuggestions {
    row.setTag("urlSuggest"+i);
 
    ImageView icon=new ImageView(b);
-   icon.setImageDrawable(b.icon(item.icon,14,item.tint));
-   GradientDrawable ibg=b.bg(0x1c000000|(item.tint&0xffffff),8);
+   icon.setImageDrawable(b.icon(item.icon,12,item.tint));
+   GradientDrawable ibg=b.bg(0x1c000000|(item.tint&0xffffff),7);
    ibg.setStroke(1,0x2e000000|(item.tint&0xffffff));
    icon.setBackground(ibg);
-   icon.setPadding(b.dp(5),b.dp(5),b.dp(5),b.dp(5));
-   row.addView(icon,b.dp(25),b.dp(25));
+   icon.setPadding(b.dp(4),b.dp(4),b.dp(4),b.dp(4));
+   row.addView(icon,b.dp(22),b.dp(22));
 
    LinearLayout textCol=b.box(false);
    textCol.setPadding(b.dp(10),0,b.dp(6),0);
@@ -247,6 +250,20 @@ final class UrlSuggestions {
    textCol.addView(t2);
    row.addView(textCol,new LinearLayout.LayoutParams(0,-2,1));
 
+   // Small red delete button to the left of fill-up arrow for history entries
+   if(item.fromHistory){
+    ImageButton delBtn=b.glyph("trash","Remove "+item.url,()->{
+     removeHistoryItem(item.url);
+     update(source,inline);
+     b.toast("Removed from history");
+    });
+    delBtn.setMinimumWidth(b.dp(28));
+    delBtn.setMinimumHeight(b.dp(28));
+    delBtn.setPadding(b.dp(6),b.dp(6),b.dp(6),b.dp(6));
+    delBtn.setImageDrawable(b.icon("trash",12,0xffff7b72));
+    row.addView(delBtn,b.dp(28),b.dp(28));
+   }
+
    // Fill-into-address-bar button (↖) so user can edit URL before navigating
    ImageButton fillBtn=b.glyph("fill_up","Fill URL "+item.url,()->{
     if(activeInput!=null){
@@ -254,11 +271,11 @@ final class UrlSuggestions {
      activeInput.setSelection(activeInput.getText().length());
     }
    });
-   fillBtn.setMinimumWidth(b.dp(34));
-   fillBtn.setMinimumHeight(b.dp(34));
-   fillBtn.setPadding(b.dp(7),b.dp(7),b.dp(7),b.dp(7));
-   fillBtn.setImageDrawable(b.icon("fill_up",14,b.muted));
-   row.addView(fillBtn,b.dp(34),b.dp(34));
+   fillBtn.setMinimumWidth(b.dp(28));
+   fillBtn.setMinimumHeight(b.dp(28));
+   fillBtn.setPadding(b.dp(6),b.dp(6),b.dp(6),b.dp(6));
+   fillBtn.setImageDrawable(b.icon("fill_up",12,b.muted));
+   row.addView(fillBtn,b.dp(28),b.dp(28));
 
    row.setOnClickListener(v->{
     hide();

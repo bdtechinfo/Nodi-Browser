@@ -36,3 +36,4 @@ ID,Priority,Status,Task,Acceptance
 35,P0,Verified,Windows 0.61,Independent extension versions and embedded manifests verified in mixed-version Setup
 36,P1,Verified,Privacy guide,Five live asset links and HTTP 429 fallback verified in Chromium
 37,P1,Field test,Android 0.61,Verify update checks on a physical device behind a shared-network API limit
+38,P0,Verified,Android 0.65 Multi-Select UI & ANR Hardening,Compact 30dp icon pills + 18dp circular checkmarks across Bookmarks/History/Watch later/Downloads + current/total tab badge + background timer/memory optimization verified across 60 Robolectric tests

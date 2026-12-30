@@ -32,9 +32,9 @@ public class PrivateWindow extends Activity {
   LinearLayout root=new LinearLayout(this);root.setOrientation(1);
   android.graphics.drawable.GradientDrawable privBg=new android.graphics.drawable.GradientDrawable(
    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-   new int[]{0xff1b1926,0xff262238,0xff181622});
+   new int[]{0xff151320,0xff1c192b,0xff13111c});
   root.setBackground(privBg);
-  getWindow().setStatusBarColor(0xff1b1926);getWindow().setNavigationBarColor(0xff181622);
+  getWindow().setStatusBarColor(0xff151320);getWindow().setNavigationBarColor(0xff13111c);
   bars=new BrowserBars(this,true,this::navigate,()->{
    if(page.getUrl()!=null&&page.getUrl().startsWith("https://"))page.reload();
    else entry.requestFocus();
@@ -42,16 +42,39 @@ public class PrivateWindow extends Activity {
   entry=bars.entry;root.addView(bars.top);
   container=new FrameLayout(this);root.addView(container,new LinearLayout.LayoutParams(-1,0,1));
   welcome=landing();
-  Button[] buttons={key("back","Back",this::onBackPressed),key("plus","New",this::addTab),
-   closeTab=key("close","Close",this::close),key("go","Exit",this::finish)};
-  for(Button b:buttons)bars.nav.addView(b,new LinearLayout.LayoutParams(0,-2,1));
-  bars.attachNav(root);root.setFocusableInTouchMode(true);root.requestFocus();setContentView(root);addTab();
+  Button[] buttons={key("nav_back","Back",false,this::onBackPressed),key("plus","New",false,this::addTab),
+   closeTab=key("close","Close (1)",false,this::close),key("go","Exit",true,this::finish)};
+  for(Button b:buttons){
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,bars.dp(40),1);
+   lp.setMargins(bars.dp(4),bars.dp(2),bars.dp(4),bars.dp(2));
+   bars.nav.addView(b,lp);
+  }
+  bars.attachNav(root);root.setFocusableInTouchMode(true);root.requestFocus();setContentView(root);Browser.applySystemBarInsets(root);addTab();
  }
- private Button key(String icon,String name,Runnable run){
-  Button b=new Button(this);b.setAllCaps(false);b.setText(name);b.setTextSize(12);b.setTextColor(bars.accent);
-  b.setStateListAnimator(null);b.setBackground(bars.navSurface(false));b.setMinWidth(0);b.setMinimumWidth(0);
-  b.setPadding(0,bars.dp(6),0,bars.dp(6));b.setCompoundDrawables(null,bars.icon(icon,19,bars.accent),null,null);
-  b.setCompoundDrawablePadding(bars.dp(3));b.setOnClickListener(v->run.run());return b;
+ private Button key(String icon,String desc,boolean accentPill,Runnable run){
+  final int s=bars.dp(19);
+  final android.graphics.drawable.Drawable ic=bars.icon(icon,19,accentPill?0xff1a1528:bars.accent);
+  if(ic!=null)ic.setBounds(0,0,s,s);
+  Button b=new Button(this){
+   @Override protected void onDraw(android.graphics.Canvas canvas){
+    if(ic!=null){
+     canvas.save();
+     canvas.translate((getWidth()-s)/2f,(getHeight()-s)/2f);
+     ic.setBounds(0,0,s,s);
+     ic.draw(canvas);
+     canvas.restore();
+    }
+   }
+  };
+  b.setAllCaps(false);b.setText(desc);b.setTextSize(0f);b.setTextColor(Color.TRANSPARENT);
+  b.setContentDescription(desc);b.setStateListAnimator(null);b.setMinWidth(0);b.setMinimumWidth(0);
+  b.setPadding(0,0,0,0);
+  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
+  bg.setColor(accentPill?bars.accent:0x22dbcbff);bg.setCornerRadius(bars.dp(14));
+  bg.setStroke(Math.max(1,bars.dp(1)),accentPill?0x00000000:0x28dbcbff);
+  b.setBackground(new android.graphics.drawable.RippleDrawable(
+   android.content.res.ColorStateList.valueOf(accentPill?0x381a1528:0x38dbcbff),bg,bars.bg(Color.WHITE,14)));
+  b.setOnClickListener(v->run.run());return b;
  }
  private TextView label(String text,int size,int color){
   TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);return t;
@@ -59,26 +82,36 @@ public class PrivateWindow extends Activity {
  private View landing(){
   ScrollView sc=new ScrollView(this);sc.setBackgroundColor(Color.TRANSPARENT);sc.setFillViewport(true);
   LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER);
-  int pad=bars.dp(16);body.setPadding(pad,pad,pad,pad);sc.addView(body);
-  ImageView mark=new ImageView(this);mark.setImageDrawable(bars.icon("private",32,bars.accent));
-  mark.setPadding(pad,pad,pad,pad);mark.setBackground(bars.bg(0xff49435f,22));body.addView(mark,bars.dp(64),bars.dp(64));
-  TextView heading=label("Private session",23,0xfff2f4f6);heading.setPadding(0,pad,0,pad);body.addView(heading);
-  LinearLayout group=new LinearLayout(this);group.setOrientation(1);group.setBackground(bars.bg(bars.panel,18));body.addView(group,-1,-2);
-  String[][] items={{"history","History","Visits stay out of your saved history."},{"shield","Cookies & autofill","Both are off in private tabs."},{"download","Downloads","File downloads are disabled."}};
+  int pad=bars.dp(18);body.setPadding(pad,pad,pad,pad);sc.addView(body);
+  ImageView mark=new ImageView(this);mark.setImageDrawable(bars.icon("private",30,bars.accent));
+  mark.setPadding(bars.dp(15),bars.dp(15),bars.dp(15),bars.dp(15));
+  android.graphics.drawable.GradientDrawable badgeBg=new android.graphics.drawable.GradientDrawable();
+  badgeBg.setColor(0xff2a253d);badgeBg.setCornerRadius(bars.dp(20));badgeBg.setStroke(Math.max(1,bars.dp(1)),0x38dbcbff);
+  mark.setBackground(badgeBg);body.addView(mark,bars.dp(60),bars.dp(60));
+  TextView heading=label("Private Mode",21,0xfff2f4f6);
+  heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD));
+  heading.setPadding(0,bars.dp(14),0,bars.dp(4));body.addView(heading);
+  TextView sub=label("Isolated session • Zero local trace",12,0xffa9a2bc);
+  sub.setPadding(0,0,0,bars.dp(16));body.addView(sub);
+  LinearLayout group=new LinearLayout(this);group.setOrientation(1);
+  android.graphics.drawable.GradientDrawable cardBg=new android.graphics.drawable.GradientDrawable();
+  cardBg.setColor(0xe6201d30);cardBg.setCornerRadius(bars.dp(18));cardBg.setStroke(Math.max(1,bars.dp(1)),0x24dbcbff);
+  group.setBackground(cardBg);body.addView(group,-1,-2);
+  String[][] items={{"history","No history saved","Visited pages stay off your device."},{"shield","Cookies & autofill off","Trackers and form data are blocked."},{"download","Isolated process","Closing Private Mode wipes everything."}};
   for(String[] item:items){
    if(group.getChildCount()>0){
-    View line=new View(this);line.setBackgroundColor(0xff49435f);
-    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);lp.setMargins(bars.dp(56),0,pad,0);group.addView(line,lp);
+    View line=new View(this);line.setBackgroundColor(0x1edbcbff);
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);lp.setMargins(bars.dp(56),0,bars.dp(14),0);group.addView(line,lp);
    }
-   LinearLayout row=bars.row();row.setPadding(bars.dp(12),bars.dp(11),bars.dp(12),bars.dp(11));
-   ImageView image=new ImageView(this);image.setImageDrawable(bars.icon(item[0],18,bars.accent));
-   image.setBackground(bars.bg(0xff49435f,11));int inset=bars.dp(7);image.setPadding(inset,inset,inset,inset);row.addView(image,bars.dp(32),bars.dp(32));
+   LinearLayout row=bars.row();row.setPadding(bars.dp(13),bars.dp(11),bars.dp(13),bars.dp(11));
+   ImageView image=new ImageView(this);image.setImageDrawable(bars.icon(item[0],17,bars.accent));
+   image.setBackground(bars.bg(0xff2e2942,10));int inset=bars.dp(7);image.setPadding(inset,inset,inset,inset);row.addView(image,bars.dp(32),bars.dp(32));
    LinearLayout text=new LinearLayout(this);text.setOrientation(1);text.setPadding(bars.dp(12),0,0,0);
-   text.addView(label(item[1],15,0xfff2f4f6));text.addView(label(item[2],13,0xffc3bfce));
+   text.addView(label(item[1],14,0xfff2f4f6));text.addView(label(item[2],12,0xffb5aec7));
    row.addView(text,new LinearLayout.LayoutParams(0,-2,1));group.addView(row);
   }
-  TextView note=label("Sites and networks can still see your activity. Exit closes all private tabs.",13,0xffc3bfce);
-  note.setGravity(Gravity.CENTER);note.setPadding(pad,pad,pad,0);body.addView(note);return sc;
+  TextView note=label("Websites and your network provider can still see your IP.",12,0xff9e97b2);
+  note.setGravity(Gravity.CENTER);note.setPadding(pad,bars.dp(14),pad,0);body.addView(note);return sc;
  }
  private void navigate(){
   String s=entry.getText().toString().trim();if(s.isEmpty())return;
@@ -109,7 +142,7 @@ public class PrivateWindow extends Activity {
  }
  private void show(WebView w){
   entry.clearFocus();if(page!=null)page.onPause();container.removeAllViews();page=w;container.addView(w);container.addView(welcome);w.onResume();
-  String u=w.getUrl();welcome.setVisibility(u!=null&&u.startsWith("https://")?View.GONE:View.VISIBLE);entry.setText(u!=null&&u.startsWith("https://")?u:"");closeTab.setText("Close ("+tabs.size()+")");
+  String u=w.getUrl();welcome.setVisibility(u!=null&&u.startsWith("https://")?View.GONE:View.VISIBLE);entry.setText(u!=null&&u.startsWith("https://")?u:"");closeTab.setText("Close ("+tabs.size()+")");closeTab.setContentDescription("Close ("+tabs.size()+")");
  }
  private void close(){
   if(tabs.size()==1){finish();return;}

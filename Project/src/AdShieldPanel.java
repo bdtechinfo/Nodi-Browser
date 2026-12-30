@@ -30,6 +30,9 @@ final class AdShieldPanel {
   body=b.box(false);body.setPadding(b.dp(16),0,b.dp(16),b.dp(28));
   sc.addView(body);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
   dialog.setContentView(root);
+  HostRules.whenReady(()->b.clock.post(()->{
+   if(!b.isDestroyed()&&dialog.isShowing())render();
+  }));
   render();
   b.openPanel(dialog,true,backAction);
  }

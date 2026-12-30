@@ -53,6 +53,7 @@ final class HostRules {
  private static final java.util.concurrent.atomic.AtomicBoolean updating=new java.util.concurrent.atomic.AtomicBoolean();
  private static volatile android.content.SharedPreferences shieldPrefs;
  private static volatile boolean loaded;
+ private static final java.util.concurrent.CompletableFuture<Void> rulesReady=new java.util.concurrent.CompletableFuture<>();
  static volatile boolean playStoreCompliant;
 
  static boolean isPlayStoreBuild(Context c){
@@ -104,7 +105,6 @@ final class HostRules {
 
  static synchronized void ensureLoaded(Context c){
   if(loaded||c==null)return;
-  loaded=true;
   try{
    playStoreCompliant=c.getPackageManager().resolveContentProvider(c.getPackageName()+".update",0)==null;
   }catch(Exception ignored){playStoreCompliant=false;}
@@ -119,11 +119,30 @@ final class HostRules {
     }
    }
   }
+  // Decide the distribution track before any WebView can inject scripts.
+  // Inflate the large rule table only once per process, outside the UI thread.
+  Context app=c.getApplicationContext();
+  new Thread(()->{
+   try{loadTables(app);}
+   finally{rulesReady.complete(null);}
+  },"Nodi-HostRules").start();
+  loaded=true;
+ }
+
+ static void whenReady(Runnable callback){
+  if(!rulesReady.isDone())rulesReady.thenRun(callback);
+ }
+
+ static void awaitRules(){
+  if(loaded&&!rulesReady.isDone())rulesReady.join();
+ }
+
+ private static void loadTables(Context c){
   try(InputStream raw=c.getAssets().open("adblock.dat")){
    DataInputStream head=new DataInputStream(raw);
    int count=head.readInt();
    if(count>0&&count<1000000){
-    try(DataInputStream gz=new DataInputStream(new BufferedInputStream(new GZIPInputStream(head),32768))){
+    try(DataInputStream gz=new DataInputStream(new BufferedInputStream(new GZIPInputStream(head,32768),32768))){
      long[] arr=new long[count];
      for(int i=0;i<count;i++)arr[i]=gz.readLong();
      HASHES=arr;
@@ -300,6 +319,7 @@ final class HostRules {
   new Thread(()->{
    try{
     ensureLoaded(c);
+    awaitRules();
     if(NetworkShield.shouldBlockWithoutVpn(c))throw new IOException("VPN required");
     int added=0;
     HttpURLConnection conn=(HttpURLConnection)new URL("https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0&mimetype=plaintext").openConnection();

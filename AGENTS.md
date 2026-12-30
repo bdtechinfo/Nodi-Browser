@@ -3,8 +3,8 @@
 - **Canonical Repository:** `https://github.com/bdtechinfo/Nodi-Browser` (`branch: main`)
 - **Live Releases:** `https://github.com/bdtechinfo/Nodi-Browser/releases`
 - **Canonical Evergreen Privacy Policy & User Guide:** `https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html`
-- **Android Package:** `io.nodi.browser` (`minSdkVersion="29"`, GitHub `targetSdkVersion="34"`, Play Store `targetSdkVersion="35"`)
-- **Active Baseline:** Android `0.61` (`versionCode="61"`) · Windows NodiDM `0.61` · Chrome / Edge / Firefox Extensions `0.55`
+- **Android Package:** `io.nodi.browser` (`minSdkVersion="29"`, GitHub `targetSdkVersion="34"`, Play Store `targetSdkVersion="36"`)
+- **Active Baseline:** Android `0.65` (`versionCode="65"`) · Windows NodiDM `0.61` · Chrome / Edge / Firefox Extensions `0.55`
 
 Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qoder`, etc.) working on this repository **MUST read and obey every rule in this file before modifying code, building binaries, or publishing releases**.
 
@@ -17,7 +17,7 @@ Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qod
 2. **NEVER commit, log, print, or upload secrets/binaries to Git:** Keep `*.jks`, `*.dpapi`, `firebase_local.xml`, `google_sign_in.xml`, `ZIP-PASSWORD.txt`, local machine paths, compiled `*.apk`, `*.exe`, `*.zip`, `*.xpi`, `GitHub-Releases/`, `Store-Submission/`, `History/`, `Project/tests/`, and `DexTop-File/tests/` out of Git.
 3. **NEVER mix up the Two Distribution Tracks (`GitHub-Releases/` vs `Store-Submission/`):**
    - `GitHub-Releases/` (and live GitHub Releases) MUST retain **100% full features** (including self-updater, YouTube Ad-Skip, and full media/yt-dlp handoff).
-   - `Store-Submission/` MUST remain **100% Store-Policy-Safe** (Google Play APK built with `-PlayStore` has `targetSdk=35`, no `REQUEST_INSTALL_PACKAGES`/`UpdateJob`/`UpdateFile`, and `HostRules.isPlayStoreBuild == true`; Chrome Web Store & Edge Add-ons ZIPs are built with `store_safe=True` containing `exclude_matches` for YouTube domains and `0` YouTube/yt-dlp strings).
+   - `Store-Submission/` MUST remain **100% Store-Policy-Safe** (Google Play AAB/APK built with `-PlayStore -Bundle` has `targetSdk=36`, no `REQUEST_INSTALL_PACKAGES`/`UpdateJob`/`UpdateFile`, and `HostRules.isPlayStoreBuild == true`; Chrome Web Store & Edge Add-ons ZIPs are built with `store_safe=True` containing `exclude_matches` for YouTube domains and `0` YouTube/yt-dlp strings).
 4. **NEVER click "Delete Add-on" on Mozilla AMO (`addons.mozilla.org`):** Deleting an add-on permanently burns `nodidm-addon@bdtechinfo.github.io`. Always bump `version` in `Firefox_Extensions/src/manifest.json` and use **"Upload New Version"**. Also, never publish `.xpi` files on GitHub Releases — publish only `.zip` for Firefox on GitHub.
 5. **NEVER hardcode version numbers inside the hosted Blogger Privacy Policy (`Blogger-Privacy-Page-HTML.html`):** Keep all links evergreen (`/releases/latest`, `/releases?q=windows-v`, `/releases?q=firefox-v`, `/releases?q=chrome-v`, `/releases?q=edge-v`) so future releases never require editing the Privacy Policy.
 6. **NEVER move or delete an existing source Git tag (`v0.50`..`v0.61`), force-push `main`, `git reset --hard`, or delete `04-Credentials-And-Keys` in the Cloud Backup.**
@@ -53,7 +53,7 @@ Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qod
 
 ---
 
-## 3. Architecture & Technical Reference (Everything Built Through `0.61`)
+## 3. Architecture & Technical Reference (Everything Built Through `0.65`)
 
 ### A. Android Browser (`Project/src/*.java`)
 - **UI, Backdrop & Splash (`Browser.java`, `BrowserBars.java`, `WaveIntro.java`, `RecentSites.java`, `UrlSuggestions.java`):**

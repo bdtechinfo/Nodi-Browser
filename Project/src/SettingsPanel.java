@@ -222,6 +222,7 @@ final class SettingsPanel {
   });
   int bmCount=b.extras.savedBookmarkCount();
   link("book","Bookmark backup",(bmCount>0?(bmCount+" saved • "):"")+"Import or export JSON & HTML",()->b.extras.backups(refreshBrowserTab));
+  link("history","Delete history by time","Last 7, 15, 30 days or all history",this::clearHistoryByRange);
   link("trash","Clear browsing data","Cookies, site storage, history & cache",b::clear);
   link("file","Privacy policy & user guide","How Nodi protects your data & how to use",()->{
    dialog.dismiss();
@@ -267,5 +268,36 @@ final class SettingsPanel {
   toggle("refresh","Auto reconnect","Retry interrupted transfers","reconnect",true);
   toggle("wifi","Wi-Fi only",null,"wifi",false);
   toggle("bolt","Only when charging",null,"charging",false);
+ }
+
+ private void clearHistoryByRange(){
+  String[] opts={tr("Last 7 days"),tr("Last 15 days"),tr("Last 30 days"),tr("All history")};
+  long[] days={7L,15L,30L,0L};
+  b.choose(tr("Delete browsing history"),opts,i->{
+   String raw=prefs.getString("history","");
+   if(raw.isEmpty()){b.toast("History is already empty");return;}
+   ArrayList<String> list=new ArrayList<>(Arrays.asList(raw.split("\n")));
+   list.remove("");
+   android.content.SharedPreferences.Editor ed=prefs.edit();
+   int removed=0;
+   if(days[i]==0L){
+    removed=list.size();
+    for(String u:list)LibraryInfo.forget(ed,"history",u);
+    ed.remove("history");
+   }else{
+    long cutoff=System.currentTimeMillis()-(days[i]*86400000L);
+    ArrayList<String> keep=new ArrayList<>();
+    for(String u:list){
+     long t=prefs.getLong("visit:"+u,0L);
+     if(t>=cutoff||t==0L){LibraryInfo.forget(ed,"history",u);removed++;}
+     else keep.add(u);
+    }
+    if(keep.isEmpty())ed.remove("history");
+    else ed.putString("history",String.join("\n",keep));
+   }
+   ed.apply();
+   if(b.urlSuggestions!=null)b.urlSuggestions.hide();
+   b.toast(removed==0?"No history in selected range":("Deleted "+removed+" history item"+(removed==1?"":"s")));
+  });
  }
 }

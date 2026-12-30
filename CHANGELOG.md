@@ -1,5 +1,12 @@
 # Changes
 
+## Android 0.65
+
+- Unified multi-select toolbars and checkboxes across **Bookmarks**, **History**, **Watch later** and **Downloads** with compact 30dp wrap-content pill buttons, crisp centered vector icons (`smartIconBitmap` + `getScrollX()` offset alignment), 18dp circular checkmarks (`selectionBadge`) and standard long-press multi-select activation.
+- Updated the bottom navigation tab counter badge (`BrowserBars.updateTabs(current, total)`) to show `current/total` (e.g., `5/15`) whenever more than one tab is open.
+- Eliminated main-thread stalls and background battery/memory drain: offloaded bulk bookmark/history removals to background `O(N)` `writePool` tasks, paused WebView JS timers and cancelled `clock` callbacks in `onPause()`, cleared preview bitmaps in `onStop()` and freed inactive WebView memory in `onTrimMemory()`.
+- Added HTTP cleartext fallback on `ERR_CONNECTION_REFUSED`, minimal dark error page, pull-to-refresh, bottom-bar swipe tab switching, independent tab back-to-home navigation, Desktop Site 1280px viewport override, 5,000-bookmark capacity with nested HTML subfolder hierarchy and Play Store `targetSdkVersion="36"` App Bundle compliance.
+
 ## Android and Windows 0.61
 
 - Android keeps GitHub Latest as a fallback. When it points to another product, the check reports a temporary failure instead of caching an incorrect result for 15 minutes.

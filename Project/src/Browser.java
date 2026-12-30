@@ -206,9 +206,23 @@ public class Browser extends Activity {
   win.setStatusBarColor(base);win.setNavigationBarColor(base);
   win.setBackgroundDrawable(new ColorDrawable(base));
   win.setWindowAnimations(panelAnimStyle());
+  View content=win.getDecorView().findViewById(android.R.id.content);
+  if(content!=null)applySystemBarInsets(content);
   panel.show();win.setLayout(-1,-1);
   activePanel=panel;
   if(!nested&&previous!=null&&previous!=panel&&previous.isShowing())previous.dismiss();
+ }
+
+ static void applySystemBarInsets(View target){
+  if(target==null||Build.VERSION.SDK_INT<30)return;
+  final int pl=target.getPaddingLeft(),pt=target.getPaddingTop(),pr=target.getPaddingRight(),pb=target.getPaddingBottom();
+  target.setOnApplyWindowInsetsListener((v,insets)->{
+   android.graphics.Insets sys=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+   android.graphics.Insets ime=insets.getInsets(WindowInsets.Type.ime());
+   v.setPadding(pl+sys.left,pt+sys.top,pr+sys.right,pb+Math.max(sys.bottom,ime.bottom));
+   return insets;
+  });
+  if(target.isAttachedToWindow())target.requestApplyInsets();
  }
  View full;
  WebChromeClient.CustomViewCallback exit;
@@ -232,8 +246,8 @@ public class Browser extends Activity {
       v.setPressed(false);
       if(v!=nav)v.animate().scaleX(1).scaleY(1).setDuration(0).start();
       int cur=tabs.indexOf(web);
-      int next=dx>0?cur+1:cur-1;
-      if(next>=0&&next<tabs.size()){
+      int next=(cur+(dx<0?1:-1)+tabs.size())%tabs.size();
+      if(next!=cur){
        select(tabs.get(next));
        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
       }
@@ -248,8 +262,14 @@ public class Browser extends Activity {
    }
    return false;
   };
-  nav.setOnTouchListener(swipe);
-  for(int i=0;i<nav.getChildCount();i++)nav.getChildAt(i).setOnTouchListener(swipe);
+  bindSwipeTree(nav,swipe);
+ }
+ void bindSwipeTree(View rootView,View.OnTouchListener swipe){
+  rootView.setOnTouchListener(swipe);
+  if(rootView instanceof ViewGroup){
+   ViewGroup g=(ViewGroup)rootView;
+   for(int i=0;i<g.getChildCount();i++)bindSwipeTree(g.getChildAt(i),swipe);
+  }
  }
  void exitVideo(){
   if(full==null)return;
@@ -257,6 +277,231 @@ public class Browser extends Activity {
   nav.setTag(null);toolbar(true);top.setVisibility(topVisibility);
   getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
   WebChromeClient.CustomViewCallback cb=exit;exit=null;cb.onCustomViewHidden();
+ }
+ Drawable threeDotDrawable(int sizeDp,int color){
+  int s=dp(sizeDp);
+  android.graphics.drawable.ShapeDrawable d=new android.graphics.drawable.ShapeDrawable(new android.graphics.drawable.shapes.Shape(){
+   @Override public void draw(Canvas c,Paint p){
+    p.setAntiAlias(true);p.setStyle(Paint.Style.FILL);p.setColor(color);
+    float cx=getWidth()/2f,h=getHeight(),r=Math.max(1.5f,getWidth()*0.11f);
+    c.drawCircle(cx,h*0.24f,r,p);
+    c.drawCircle(cx,h*0.50f,r,p);
+    c.drawCircle(cx,h*0.76f,r,p);
+   }
+  });
+  d.setIntrinsicWidth(s);d.setIntrinsicHeight(s);
+  d.setBounds(0,0,s,s);
+  return d;
+ }
+ Drawable pillControl(int fill,int stroke,int radius){
+  GradientDrawable idle=bg(fill,radius);
+  if(stroke!=0)idle.setStroke(Math.max(1,dp(1)),stroke);
+  GradientDrawable pressed=bg(wash(fill,Color.WHITE,28),radius);
+  if(stroke!=0)pressed.setStroke(Math.max(1,dp(1)),stroke);
+  StateListDrawable states=new StateListDrawable();
+  states.addState(new int[]{android.R.attr.state_pressed},pressed);
+  states.addState(new int[]{android.R.attr.state_hovered},pressed);
+  states.addState(new int[]{android.R.attr.state_focused},pressed);
+  states.addState(new int[]{},idle);
+  return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x2cffffff),states,bg(Color.WHITE,radius));
+ }
+ View selectionBadge(boolean checked){
+  final float strokePx=Math.max(1.5f,dp(1)*1.45f);
+  return new View(this){
+   final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+   final android.graphics.Path tick=new android.graphics.Path();
+   @Override protected void onDraw(Canvas c){
+    float w=getWidth(),h=getHeight(),cx=w/2f,cy=h/2f,rad=Math.min(w,h)/2f-strokePx*0.6f;
+    if(checked){
+     p.setStyle(Paint.Style.FILL);p.setColor(blue);
+     c.drawCircle(cx,cy,rad,p);
+     p.setStyle(Paint.Style.STROKE);p.setColor(base);
+     p.setStrokeWidth(Math.max(2f,w*0.125f));
+     p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+     tick.reset();
+     tick.moveTo(w*0.28f,h*0.52f);
+     tick.lineTo(w*0.44f,h*0.68f);
+     tick.lineTo(w*0.73f,h*0.35f);
+     c.drawPath(tick,p);
+    }else{
+     p.setStyle(Paint.Style.FILL);p.setColor(0x12ffffff);
+     c.drawCircle(cx,cy,rad,p);
+     p.setStyle(Paint.Style.STROKE);p.setColor(0x729fb1bc);
+     p.setStrokeWidth(strokePx);
+     c.drawCircle(cx,cy,rad,p);
+    }
+   }
+  };
+ }
+ LinearLayout.LayoutParams wrapPillParams(int rightMarginDp){
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(30));
+  lp.setMargins(dp(3),0,dp(rightMarginDp),0);
+  return lp;
+ }
+ Button compactPillBtn(String iconKey,int fg,int fill,int stroke,String text,Runnable action){
+  Button b=iconBtn(iconKey,13,fg,text,action);
+  b.setTextSize(12f);
+  b.setTextColor(fg);
+  b.setMinHeight(dp(30));b.setMinimumHeight(dp(30));
+  b.setPadding(dp(9),dp(3),dp(10),dp(3));
+  b.setBackground(pillControl(fill,stroke,10));
+  return b;
+ }
+ Bitmap smartIconBitmap(String key,int sizePx,int color){
+  int s=Math.max(8,sizePx);
+  Bitmap bm=Bitmap.createBitmap(s,s,Bitmap.Config.ARGB_8888);
+  Canvas c=new Canvas(bm);
+  drawSmartIcon(c,key,0f,0f,s,color);
+  return bm;
+ }
+ void drawSmartIcon(Canvas c,String key,float x,float y,float s,int color){
+  Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+  p.setColor(color);
+  p.setStyle(Paint.Style.STROKE);
+  p.setStrokeWidth(Math.max(1.6f,s*0.135f));
+  p.setStrokeCap(Paint.Cap.ROUND);
+  p.setStrokeJoin(Paint.Join.ROUND);
+  android.graphics.Path path=new android.graphics.Path();
+  String k=key==null?"":key;
+  switch(k){
+   case "tick":
+    path.moveTo(x+s*0.18f,y+s*0.52f);
+    path.lineTo(x+s*0.41f,y+s*0.75f);
+    path.lineTo(x+s*0.84f,y+s*0.26f);
+    c.drawPath(path,p);
+    break;
+   case "close":
+    c.drawLine(x+s*0.24f,y+s*0.24f,x+s*0.76f,y+s*0.76f,p);
+    c.drawLine(x+s*0.76f,y+s*0.24f,x+s*0.24f,y+s*0.76f,p);
+    break;
+   case "trash":
+    c.drawLine(x+s*0.18f,y+s*0.27f,x+s*0.82f,y+s*0.27f,p);
+    c.drawLine(x+s*0.38f,y+s*0.16f,x+s*0.62f,y+s*0.16f,p);
+    path.moveTo(x+s*0.27f,y+s*0.27f);
+    path.lineTo(x+s*0.31f,y+s*0.84f);
+    path.lineTo(x+s*0.69f,y+s*0.84f);
+    path.lineTo(x+s*0.73f,y+s*0.27f);
+    c.drawPath(path,p);
+    c.drawLine(x+s*0.43f,y+s*0.44f,x+s*0.43f,y+s*0.69f,p);
+    c.drawLine(x+s*0.57f,y+s*0.44f,x+s*0.57f,y+s*0.69f,p);
+    break;
+   case "folder":
+    path.moveTo(x+s*0.12f,y+s*0.26f);
+    path.lineTo(x+s*0.40f,y+s*0.26f);
+    path.lineTo(x+s*0.49f,y+s*0.37f);
+    path.lineTo(x+s*0.88f,y+s*0.37f);
+    path.lineTo(x+s*0.88f,y+s*0.78f);
+    path.lineTo(x+s*0.12f,y+s*0.78f);
+    path.close();
+    c.drawPath(path,p);
+    break;
+   case "history":
+    c.drawCircle(x+s*0.50f,y+s*0.50f,s*0.36f,p);
+    path.moveTo(x+s*0.50f,y+s*0.30f);
+    path.lineTo(x+s*0.50f,y+s*0.51f);
+    path.lineTo(x+s*0.66f,y+s*0.61f);
+    c.drawPath(path,p);
+    break;
+   case "plus":
+    c.drawLine(x+s*0.50f,y+s*0.18f,x+s*0.50f,y+s*0.82f,p);
+    c.drawLine(x+s*0.18f,y+s*0.50f,x+s*0.82f,y+s*0.50f,p);
+    break;
+   case "download":
+    c.drawLine(x+s*0.50f,y+s*0.16f,x+s*0.50f,y+s*0.64f,p);
+    path.moveTo(x+s*0.28f,y+s*0.45f);
+    path.lineTo(x+s*0.50f,y+s*0.67f);
+    path.lineTo(x+s*0.72f,y+s*0.45f);
+    c.drawPath(path,p);
+    c.drawLine(x+s*0.20f,y+s*0.83f,x+s*0.80f,y+s*0.83f,p);
+    break;
+   case "refresh":
+    c.drawArc(x+s*0.16f,y+s*0.16f,x+s*0.84f,y+s*0.84f,-40f,295f,false,p);
+    path.moveTo(x+s*0.64f,y+s*0.13f);
+    path.lineTo(x+s*0.83f,y+s*0.27f);
+    path.lineTo(x+s*0.63f,y+s*0.37f);
+    c.drawPath(path,p);
+    break;
+   case "private":
+    c.drawLine(x+s*0.12f,y+s*0.44f,x+s*0.88f,y+s*0.44f,p);
+    path.moveTo(x+s*0.24f,y+s*0.44f);
+    path.lineTo(x+s*0.34f,y+s*0.22f);
+    path.lineTo(x+s*0.66f,y+s*0.22f);
+    path.lineTo(x+s*0.76f,y+s*0.44f);
+    c.drawPath(path,p);
+    c.drawCircle(x+s*0.34f,y+s*0.65f,s*0.13f,p);
+    c.drawCircle(x+s*0.66f,y+s*0.65f,s*0.13f,p);
+    c.drawLine(x+s*0.47f,y+s*0.64f,x+s*0.53f,y+s*0.64f,p);
+    break;
+   case "sound":
+    c.drawRoundRect(x+s*0.36f,y+s*0.15f,x+s*0.64f,y+s*0.58f,s*0.14f,s*0.14f,p);
+    c.drawArc(x+s*0.22f,y+s*0.32f,x+s*0.78f,y+s*0.74f,0f,180f,false,p);
+    c.drawLine(x+s*0.50f,y+s*0.74f,x+s*0.50f,y+s*0.88f,p);
+    break;
+   case "translate":
+    c.drawLine(x+s*0.15f,y+s*0.26f,x+s*0.65f,y+s*0.26f,p);
+    c.drawLine(x+s*0.40f,y+s*0.15f,x+s*0.40f,y+s*0.26f,p);
+    c.drawLine(x+s*0.24f,y+s*0.62f,x+s*0.56f,y+s*0.26f,p);
+    path.moveTo(x+s*0.52f,y+s*0.85f);
+    path.lineTo(x+s*0.69f,y+s*0.44f);
+    path.lineTo(x+s*0.86f,y+s*0.85f);
+    c.drawPath(path,p);
+    break;
+   default: // "go" / arrow right
+    c.drawLine(x+s*0.18f,y+s*0.50f,x+s*0.80f,y+s*0.50f,p);
+    path.moveTo(x+s*0.54f,y+s*0.25f);
+    path.lineTo(x+s*0.81f,y+s*0.50f);
+    path.lineTo(x+s*0.54f,y+s*0.75f);
+    c.drawPath(path,p);
+    break;
+  }
+ }
+ Button iconBtn(String iconKey,int iconDp,int iconTint,String text,Runnable action){
+  final boolean hasIcon=iconKey!=null&&!iconKey.isEmpty();
+  final int iw=hasIcon?dp(iconDp):0,ih=hasIcon?dp(iconDp):0,gap=dp(5);
+  final Bitmap[] cachedBm={null};
+  final int[] cachedColor={0};
+  Button b=new Button(this){
+   @Override protected void onMeasure(int wms,int hms){
+    super.onMeasure(wms,hms);
+    if(hasIcon&&MeasureSpec.getMode(wms)!=MeasureSpec.EXACTLY){
+     int desired=getMeasuredWidth()+iw+gap;
+     if(MeasureSpec.getMode(wms)==MeasureSpec.AT_MOST)desired=Math.min(desired,MeasureSpec.getSize(wms));
+     setMeasuredDimension(desired,getMeasuredHeight());
+    }
+   }
+   @Override protected void onDraw(Canvas canvas){
+    if(hasIcon){
+     CharSequence cs=getText();
+     float tw=cs==null||cs.length()==0?0f:getPaint().measureText(cs.toString());
+     int total=iw+(tw>0?gap+(int)Math.ceil(tw):0);
+     float startX=Math.max(dp(6),(getWidth()-total)/2f)+getScrollX();
+     float iconY=(getHeight()-ih)/2f+getScrollY();
+     int color=iconTint!=0?iconTint:getCurrentTextColor();
+     if((color>>>24)==0)color=(color&0x00ffffff)|0xff000000;
+     if(cachedBm[0]==null||cachedColor[0]!=color){
+      cachedColor[0]=color;
+      cachedBm[0]=smartIconBitmap(iconKey,iw,color);
+     }
+     canvas.save();
+     canvas.translate((iw+gap)/2f,0f);
+     super.onDraw(canvas);
+     canvas.restore();
+     canvas.drawBitmap(cachedBm[0],startX,iconY,null);
+     return;
+    }
+    super.onDraw(canvas);
+   }
+  };
+  b.setAllCaps(false);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+  b.setText(text);b.setTextColor(ink);b.setTextSize(13f);
+  b.setTypeface(Typeface.create("sans-serif-medium",0));
+  b.setGravity(Gravity.CENTER);
+  b.setBackground(control(panel,12));b.setStateListAnimator(null);
+  b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(dp(38));
+  b.setPadding(dp(11),dp(4),dp(11),dp(4));
+  b.setOnClickListener(v->action.run());
+  press(b);
+  return b;
  }
  int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
  LinearLayout box(boolean row){
@@ -291,7 +536,7 @@ public class Browser extends Activity {
  public void onCreate(Bundle state){
   setTheme(getResources().getIdentifier("Nodi","style",getPackageName()));
   super.onCreate(state);init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);
-  root=box(false);syncUnifiedBackdrop(true);root.setFocusableInTouchMode(true);setContentView(root);root.requestFocus();
+  root=box(false);syncUnifiedBackdrop(true);root.setFocusableInTouchMode(true);setContentView(root);applySystemBarInsets(root);root.requestFocus();
   bars=new BrowserBars(this,false,()->go(bar.getText().toString()),()->withPage(web::reload));
   top=bars.top;bar=bars.entry;root.addView(top);
   urlSuggestions=new UrlSuggestions(this);
@@ -390,18 +635,38 @@ public class Browser extends Activity {
  protected void onResume(){
   super.onResume();
   appVisible=true;
-  if(web!=null)web.onResume();
+  if(web!=null){
+   web.resumeTimers();
+   web.onResume();
+  }
+  syncTabBadge();
   if(library!=null&&library.isShowing()&&libraryRefresh!=null)libraryRefresh.run();
  }
  protected void onPause(){
   appVisible=false;
-  if(web!=null&&!isInPictureInPictureMode())web.onPause();
+  clock.removeCallbacksAndMessages(null);
+  if(web!=null&&!isInPictureInPictureMode()){
+   web.onPause();
+   web.pauseTimers();
+  }
   super.onPause();
  }
- protected void onStop(){HostRules.flushStats();session.save();super.onStop();}
+ protected void onStop(){
+  HostRules.flushStats();session.save();
+  if(!isInPictureInPictureMode())previews.clear();
+  super.onStop();
+ }
  public void onTrimMemory(int level){
   super.onTrimMemory(level);
-  if(level>=TRIM_MEMORY_UI_HIDDEN)previews.clear();
+  if(level>=TRIM_MEMORY_UI_HIDDEN){
+   previews.clear();
+   for(WebView w:tabs)if(w!=web)try{w.freeMemory();}catch(Throwable ignored){}
+  }
+ }
+ void syncTabBadge(){
+  if(bars==null)return;
+  int idx=web==null?0:Math.max(0,tabs.indexOf(web));
+  bars.updateTabs(idx+1,tabs.size());
  }
  String url(WebView w){return w.getUrl()!=null?w.getUrl():w.getTag()==null?"":w.getTag().toString();}
  String modeScript(){
@@ -413,7 +678,7 @@ public class Browser extends Activity {
  }
  WebView newTab(){
   if(tabs.size()>=30){toast("Maximum 30 tabs open");return null;}
-  WebView w=new WebView(this);w.setBackgroundColor(base);tabs.add(w);bars.updateTabs(tabs.size());animateTab();
+  WebView w=new WebView(this);w.setBackgroundColor(base);tabs.add(w);syncTabBadge();animateTab();
   boolean fillOn=prefs.getBoolean("fill",true);
   w.setImportantForAutofill(fillOn?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
   WebSettings s=w.getSettings();s.setSaveFormData(fillOn);s.setTextZoom(prefs.getInt("zoom",100));s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
@@ -421,6 +686,32 @@ public class Browser extends Activity {
   s.setSupportMultipleWindows(true);s.setJavaScriptCanOpenWindowsAutomatically(false);
   PageCache.configure(s,prefs.getBoolean("fastBack",true));
   w.setOnLongClickListener(v->longPress(w));
+  final float[] pullStart={0,0};
+  final boolean[] pullArmed={false};
+  w.setOnTouchListener((v,e)->{
+   if(web!=w||full!=null||homeOverlay.contains(w)||url(w).isEmpty())return false;
+   int act=e.getActionMasked();
+   if(act==MotionEvent.ACTION_DOWN){
+    pullStart[0]=e.getRawX();pullStart[1]=e.getRawY();pullArmed[0]=w.getScrollY()==0;
+   }else if(act==MotionEvent.ACTION_MOVE&&pullArmed[0]){
+    if(w.getScrollY()>0){pullArmed[0]=false;if(w.getTranslationY()>0)w.setTranslationY(0);return false;}
+    float dy=e.getRawY()-pullStart[1],dx=Math.abs(e.getRawX()-pullStart[0]);
+    if(dy>dp(18)&&dy>dx*1.5f){
+     float pull=Math.min(dp(64),(dy-dp(18))*0.42f);
+     w.setTranslationY(pull);
+    }else if(dy<=0&&w.getTranslationY()>0){w.setTranslationY(0);}
+   }else if(act==MotionEvent.ACTION_UP||act==MotionEvent.ACTION_CANCEL){
+    float pulled=w.getTranslationY();
+    if(pulled>0)w.animate().translationY(0).setDuration(motion()?160:0).start();
+    if(act==MotionEvent.ACTION_UP&&pullArmed[0]&&pulled>=dp(44)){
+     w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+     w.reload();
+     toast("Reloading…");
+    }
+    pullArmed[0]=false;
+   }
+   return false;
+  });
   final int[] travel={0};
   w.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
    if(web!=w||full!=null||isInPictureInPictureMode())return;
@@ -455,6 +746,9 @@ public class Browser extends Activity {
    public void onPageFinished(WebView v,String u){
     lastPageUrl=u==null?"":u;
     if(v.getAlpha()<1f)v.animate().alpha(1f).setDuration(140).start();
+    if(v.getSettings().getUseWideViewPort()){
+     v.evaluateJavascript("(()=>{var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';if(document.head)document.head.appendChild(m);}m.content='width=1280';})();",null);
+    }
     if(safe(u)){remember("history",u);injectCosmeticFallback(v,u);injectPlayer(v);injectVisitedStyle(v);}
     if(web==v&&!homeOverlay.contains(v)&&!bar.hasFocus()){bar.setText(u);bar.setSelection(0);}
    }
@@ -684,9 +978,9 @@ public class Browser extends Activity {
  }
  void select(WebView w){
   if(w==null)return;
-  if(w==web&&w.getParent()==frame){toolbar(true);return;}
+  if(w==web&&w.getParent()==frame&&!homeOverlay.contains(w)){syncTabBadge();toolbar(true);return;}
   snapshot();
-  root.requestFocus();toolbar(true);loading.setVisibility(View.INVISIBLE);if(web!=null)web.onPause();web=w;web.onResume();frame.removeAllViews();bar.setText(url(w));
+  root.requestFocus();toolbar(true);loading.setVisibility(View.INVISIBLE);if(web!=null)web.onPause();web=w;syncTabBadge();web.resumeTimers();web.onResume();frame.removeAllViews();bar.setText(url(w));
   if(homeOverlay.contains(w)){bar.setText("");w.onPause();}
   else if(!url(w).isEmpty()){
    attach();if(w.getUrl()==null)w.loadUrl(url(w));return;
@@ -952,7 +1246,7 @@ public class Browser extends Activity {
    if(temporaryClosed==null)prefs.edit().putString("closed",link).apply();
    else prefs.edit().remove("closed").apply();
   }
-  tabs.remove(i);bars.updateTabs(tabs.size());
+  tabs.remove(i);syncTabBadge();
   if(target==web)select(tabs.isEmpty()?newTab():tabs.get(Math.min(i,tabs.size()-1)));
   previews.remove(target);
   target.destroy();
@@ -970,92 +1264,292 @@ public class Browser extends Activity {
    if(homeDockedSearch)undockHomeSearch();
    return;
   }
-  if(!homeOverlay.contains(web)&&web.canGoBack()){web.goBack();return;}
-  if(!homeOverlay.contains(web)&&!url(web).isEmpty()){
+  boolean onWeb=web.getParent()==frame;
+  if(onWeb&&web.canGoBack()){web.goBack();return;}
+  if(onWeb){
    homeOverlay.add(web);select(web);return;
   }
-  if(tabs.size()>1){closeTab(web);return;}
-  new Prompt.Builder(this).centered().setTitle("Exit Nodi Browser?")
+  new Prompt.Builder(this).centered().setAppLogo().setTitle("Exit Nodi Browser?")
    .setMessage("Ready to end this browsing session?")
    .setNegativeButton("Cancel",null).setPositiveButton("Exit",(d,i)->finish()).show();
  }
+ static final java.util.concurrent.ExecutorService prefsWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
  void remember(String k,String u){
   if(k.equals("history")&&(!prefs.getBoolean("saveHistory",true)||MediaLinks.transientUrl(u)))return;
   ArrayList<String> a=new ArrayList<>(Arrays.asList(prefs.getString(k,"").split("\n")));
   a.remove("");a.remove(u);a.add(0,u);
+  int cap=k.equals("marks")?5000:300;
+  final ArrayList<String> evicted=new ArrayList<>();
+  for(int i=cap;i<a.size();i++)evicted.add(a.get(i));
+  final String joined=String.join("\n",a.subList(0,Math.min(a.size(),cap)));
+  final long stamp=System.currentTimeMillis();
   SharedPreferences.Editor edit=prefs.edit();
-  if(k.equals("history"))edit.putLong("visit:"+u,System.currentTimeMillis());
-  for(int i=300;i<a.size();i++)LibraryInfo.forget(edit,k,a.get(i));
-  edit.putString(k,String.join("\n",a.subList(0,Math.min(a.size(),300)))).apply();
+  if(k.equals("history"))edit.putLong("visit:"+u,stamp);
+  for(String old:evicted)LibraryInfo.forget(edit,k,old);
+  edit.putString(k,joined).apply();
  }
  void links(String key){
   String data=prefs.getString(key,"");if(data.isEmpty()){toast("Nothing saved yet");return;}
   ArrayList<String> all=new ArrayList<>(Arrays.asList(data.split("\n")));
+  all.remove("");
+  if(key.equals("history")){
+   Collections.sort(all,(x,y)->Long.compare(prefs.getLong("visit:"+y,0L),prefs.getLong("visit:"+x,0L)));
+  }
+  final LinkedHashSet<String> picked=new LinkedHashSet<>();
+  final java.util.concurrent.ExecutorService writePool=java.util.concurrent.Executors.newSingleThreadExecutor();
+  final boolean[] selectMode={false};
+  final Runnable[] refreshBar={()->{}};
+  final java.util.function.Consumer<String>[] openRowMenu=new java.util.function.Consumer[]{null};
   ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,new ArrayList<>(all)){
    public View getView(int position,View old,ViewGroup parent){
-    Uri u=Uri.parse(getItem(position));
-    LinearLayout r=ListUi.row(Browser.this,null,blue,key.equals("marks")?"book":key.equals("later")?"play":"history",
-      u.getHost()==null?getItem(position):u.getHost(),u.getPath()==null||u.getPath().isEmpty()?"/":u.getPath());
-    TextView host=ListUi.title(r),path=(TextView)ListUi.text(r).getChildAt(1);
     String link=getItem(position);
+    Uri u=Uri.parse(link);
+    LinearLayout r=ListUi.row(Browser.this,null,blue,key.equals("marks")?"book":key.equals("later")?"play":"history",
+      u.getHost()==null?link:u.getHost(),u.getPath()==null||u.getPath().isEmpty()?"/":u.getPath());
+    TextView host=ListUi.title(r),path=(TextView)ListUi.text(r).getChildAt(1);
+    boolean isPicked=picked.contains(link);
+    if(selectMode[0]){
+     View chk=selectionBadge(isPicked);
+     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(18),dp(18));
+     cp.rightMargin=dp(9);
+     r.addView(chk,0,cp);
+    }
     if(key.equals("marks")){
      String name=LibraryInfo.name(link),folder=LibraryInfo.folder(link);
      String address=host.getText()+path.getText().toString();
      if(!name.isEmpty())host.setText(name);
-     path.setText((folder.isEmpty()?"":folder+"  ·  ")+(name.isEmpty()?path.getText():address));
+     String prettyFolder=folder.replace(" / "," › ");
+     path.setText((prettyFolder.isEmpty()?"":"📁 "+prettyFolder+"  ·  ")+(name.isEmpty()?path.getText():address));
     }else if(key.equals("history")){
      String date=LibraryInfo.date(link);
      if(!date.isEmpty())path.setText(date+"  ·  "+path.getText());
     }
     for(TextView text:new TextView[]{host,path}){
      text.setMaxLines(2);text.setContentDescription(text.getText());text.setEllipsize(android.text.TextUtils.TruncateAt.END);
-
     }
-    ImageButton more=glyph("menu","Options for "+link,()->{
-     ListView lv=(ListView)parent;
-     int index=getPosition(link);
-     if(index>=0)lv.getOnItemLongClickListener().onItemLongClick(lv,r,index,getItemId(index));
-    });
-    r.addView(more);
+    ImageButton more=new ImageButton(Browser.this);
+    more.setTag("rowMore");
+    more.setContentDescription("Options for "+link);
+    more.setBackground(control(Color.TRANSPARENT,16));
+    more.setImageDrawable(threeDotDrawable(16,muted));
+    more.setScaleType(ImageView.ScaleType.CENTER);
+    more.setVisibility(selectMode[0]?View.INVISIBLE:View.VISIBLE);
+    more.setOnClickListener(v->{if(openRowMenu[0]!=null)openRowMenu[0].accept(link);});
+    r.addView(more,dp(34),dp(36));
     r.setFocusable(true);
-    r.setOnClickListener(v->((ListView)parent).performItemClick(r,position,getItemId(position)));
-    r.setOnLongClickListener(v->more.performClick());
+    r.setSelected(isPicked);
+    if(isPicked)r.setBackground(pillControl(0x206df2ce,0x3c6df2ce,13));
+    r.setOnClickListener(v->{
+     if(selectMode[0]){
+      if(!picked.add(link))picked.remove(link);
+      if(picked.isEmpty())selectMode[0]=false;
+      notifyDataSetChanged();refreshBar[0].run();
+     }else{
+      ((ListView)parent).performItemClick(r,position,getItemId(position));
+     }
+    });
+    // Standard Android UX: long-press on any row activates multi-select and checks that item!
+    r.setOnLongClickListener(v->{
+     v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+     selectMode[0]=true;
+     if(!picked.add(link))picked.remove(link);
+     if(picked.isEmpty())selectMode[0]=false;
+     notifyDataSetChanged();refreshBar[0].run();
+     return true;
+    });
     return r;
    }
   };
   String[] selected={null};
-  EditText q=input(largeText()?"Search":key.equals("marks")?"Search name, folder or URL":"Search URLs");q.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable e){
-   adapter.clear();String needle=e.toString().toLowerCase(Locale.ROOT);
+  Runnable[] applyFilter={null};
+  EditText q=input(largeText()?"Search":key.equals("marks")?"Search name, folder or URL":"Search URLs");
+  applyFilter[0]=()->{
+   adapter.clear();String needle=q.getText().toString().toLowerCase(Locale.ROOT);
    adapter.setNotifyOnChange(false);
    for(String link:all){
-    if(selected[0]!=null&&!selected[0].equals(LibraryInfo.folder(link)))continue;
+    if(selected[0]!=null){
+     String f=LibraryInfo.folder(link);
+     if(selected[0].isEmpty()){if(!f.isEmpty())continue;}
+     else if(!f.equals(selected[0])&&!f.startsWith(selected[0]+" / "))continue;
+    }
     String meta=key.equals("marks")?LibraryInfo.name(link)+" "+LibraryInfo.folder(link):key.equals("history")?LibraryInfo.date(link):"";
     if((meta+" "+Uri.decode(link)+" "+link).toLowerCase(Locale.ROOT).contains(needle))adapter.add(link);
    }
    adapter.notifyDataSetChanged();
-  }});
+   ArrayList<String> vis=new ArrayList<>();
+   for(int j=0;j<adapter.getCount();j++)vis.add(adapter.getItem(j));
+   picked.retainAll(vis);
+   if(picked.isEmpty())selectMode[0]=false;
+   refreshBar[0].run();
+  };
+  q.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable e){applyFilter[0].run();}});
   ListView list=new ListView(this);list.setItemsCanFocus(true);list.setAdapter(adapter);list.setBackground(bg(panel,18));list.setDivider(new InsetDrawable(new ColorDrawable(0xff3b3e43),dp(56),0,dp(14),0));list.setDividerHeight(1);
   LinearLayout l=box(false);l.setPadding(dp(12),dp(10),dp(12),dp(10));
   LinearLayout head=box(true);
   cell(head,label(key.equals("marks")?"Bookmarks":key.equals("later")?"Watch later":"History",19,ink));
   l.addView(head);
   q.setCompoundDrawables(icon("search",16,muted),null,null,null);q.setCompoundDrawablePadding(dp(8));line(l,q);
-  if(key.equals("marks")){
-   Button folders=btn("All folders",()->{});
-   folders.setCompoundDrawables(icon("folder",16,blue),null,icon("next",16,muted),null);
-   folders.setOnClickListener(v->{
-    ArrayList<String> values=new ArrayList<>();values.add(null);values.add("");
-    for(String u:all)if(!values.contains(LibraryInfo.folder(u)))values.add(LibraryInfo.folder(u));
-    String[] labels=values.toArray(new String[0]);labels[0]="All folders";labels[1]="Unfiled";
-    ListUi.pick(this,"Folders","folder",labels,values.indexOf(selected[0]),i->{selected[0]=values.get(i);folders.setText(labels[i]);q.setText(q.getText().toString());});
+
+  // Unified compact contextual toolbar for Bookmarks, History & Watch later (wrap_content slim pills)
+  LinearLayout hBar=box(true);hBar.setGravity(Gravity.CENTER_VERTICAL);hBar.setPadding(dp(4),dp(2),dp(2),dp(5));
+  TextView selCount=label("",12,ink);
+  selCount.setTypeface(Typeface.create("sans-serif-medium",0));
+  selCount.setPadding(dp(4),0,dp(6),0);
+
+  Button foldersBtn=key.equals("marks")?compactPillBtn("folder",blue,0x1e6df2ce,0x386df2ce,"All folders",()->{}):null;
+  if(foldersBtn!=null){
+   foldersBtn.setOnClickListener(v->{
+    TreeSet<String> tree=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    boolean hasUnfiled=false;
+    for(String u:all){
+     String f=LibraryInfo.folder(u);
+     if(f.isEmpty()){hasUnfiled=true;continue;}
+     String[] parts=f.split(" / ");
+     StringBuilder acc=new StringBuilder();
+     for(String part:parts){
+      if(acc.length()>0)acc.append(" / ");
+      acc.append(part);
+      tree.add(acc.toString());
+     }
+    }
+    ArrayList<String> values=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
+    values.add(null);labels.add("All folders ("+all.size()+")");
+    if(hasUnfiled){
+     int c=0;for(String u:all)if(LibraryInfo.folder(u).isEmpty())c++;
+     values.add("");labels.add("Unfiled ("+c+")");
+    }
+    for(String pathVal:tree){
+     int c=0;
+     for(String u:all){String f=LibraryInfo.folder(u);if(f.equals(pathVal)||f.startsWith(pathVal+" / "))c++;}
+     int depth=pathVal.split(" / ").length-1;
+     String leaf=depth==0?pathVal:pathVal.substring(pathVal.lastIndexOf(" / ")+3);
+     StringBuilder indent=new StringBuilder();
+     for(int d=0;d<depth;d++)indent.append("  ");
+     if(depth>0)indent.append("↳ ");
+     values.add(pathVal);
+     labels.add(indent+leaf+" ("+c+")");
+    }
+    ListUi.pick(this,"Bookmark folders","folder",labels.toArray(new String[0]),Math.max(0,values.indexOf(selected[0])),i->{
+     selected[0]=values.get(i);
+     String shortName=selected[0]==null?"All folders":selected[0].isEmpty()?"Unfiled":
+      (selected[0].contains(" / ")?selected[0].substring(selected[0].lastIndexOf(" / ")+3):selected[0]);
+     foldersBtn.setText(shortName);
+     applyFilter[0].run();
+    });
    });
-   line(l,folders);
   }
 
   TextView empty=label("No matching links",14,muted);l.addView(empty);list.setEmptyView(empty);l.addView(list);
-  Dialog d=librarySheet(l);head.addView(glyph("close","Close",d::dismiss));d.getWindow().setBackgroundDrawable(bg(base,22));list.setOnItemClickListener((v,x,i,id)->{d.dismiss();go(adapter.getItem(i));});
-  list.setOnItemLongClickListener((v,x,i,id)->{
-   String link=adapter.getItem(i);choose("Saved link",key.equals("marks")?new String[]{"Open in new tab","Copy","Remove","Edit bookmark"}:new String[]{"Open in new tab","Copy","Remove"},n->{
+  Dialog d=librarySheet(l);head.addView(glyph("close","Close",d::dismiss));
+  d.setOnDismissListener(x->{writePool.shutdown();unregisterDialog(d);});
+
+  Button byTime=key.equals("history")?compactPillBtn("history",0xffffdfa8,0x20ffcf94,0x3affcf94,"By time",()->{
+   String[] opts={"Last 7 days","Last 15 days","Last 30 days","All history"};
+   long[] days={7L,15L,30L,0L};
+   choose("Delete history by time",opts,i->{
+    long cutoff=days[i]==0L?0L:System.currentTimeMillis()-(days[i]*86400000L);
+    ArrayList<String> keep=new ArrayList<>(),drop=new ArrayList<>();
+    for(String u:all){
+     long t=prefs.getLong("visit:"+u,0L);
+     if(days[i]==0L||t>=cutoff||t==0L)drop.add(u);
+     else keep.add(u);
+    }
+    all.clear();all.addAll(keep);picked.clear();selectMode[0]=false;
+    writePool.execute(()->{
+     SharedPreferences.Editor ed=prefs.edit();
+     for(String u:drop)LibraryInfo.forget(ed,"history",u);
+     if(keep.isEmpty())ed.remove("history");else ed.putString("history",String.join("\n",keep));
+     ed.apply();
+    });
+    applyFilter[0].run();
+    toast(drop.isEmpty()?"No history in selected range":("Deleted "+drop.size()+" item"+(drop.size()==1?"":"s")));
+    if(all.isEmpty())d.dismiss();
+   });
+  }):null;
+
+  Button selAll=compactPillBtn("tick",blue,0x1e6df2ce,0x386df2ce,"Select all",()->{
+   int visCount=adapter.getCount();
+   if(visCount==0)return;
+   if(selectMode[0]&&picked.size()==visCount){
+    picked.clear();selectMode[0]=false;
+   }else{
+    selectMode[0]=true;
+    for(int j=0;j<visCount;j++)picked.add(adapter.getItem(j));
+   }
+   adapter.notifyDataSetChanged();refreshBar[0].run();
+  });
+  selAll.setTag("librarySelectAll");
+
+  Button delSel=compactPillBtn("trash",0xffff8b82,0x24ff7b72,0x44ff7b72,"Delete",()->{
+   if(picked.isEmpty())return;
+   final ArrayList<String> toRemove=new ArrayList<>(picked);
+   final int n=toRemove.size();
+   Runnable doDelete=()->{
+    HashSet<String> dropSet=new HashSet<>(toRemove);
+    all.removeIf(dropSet::contains);
+    picked.clear();selectMode[0]=false;
+    writePool.execute(()->{
+     SharedPreferences.Editor ed=prefs.edit();
+     for(String u:toRemove)LibraryInfo.forget(ed,key,u);
+     if(all.isEmpty())ed.remove(key);else ed.putString(key,String.join("\n",new ArrayList<>(all)));
+     ed.apply();
+    });
+    applyFilter[0].run();
+    if(urlSuggestions!=null)urlSuggestions.hide();
+    toast("Deleted "+n+" item"+(n==1?"":"s"));
+    if(all.isEmpty())d.dismiss();
+   };
+   if(n>1){
+    new Prompt.Builder(this).setTitle("Delete "+n+" selected items?")
+     .setMessage("This permanently removes the selected items from "+(key.equals("marks")?"Bookmarks":key.equals("later")?"Watch later":"History")+".")
+     .setNegativeButton("Cancel",null).setPositiveButton("Delete",(dlg,w)->doDelete.run()).show();
+   }else{
+    doDelete.run();
+   }
+  });
+  delSel.setTag("libraryDeleteSelected");
+
+  ImageButton cancelSel=glyph("close","Cancel selection",()->{
+   picked.clear();selectMode[0]=false;adapter.notifyDataSetChanged();refreshBar[0].run();
+  });
+  cancelSel.setMinimumWidth(dp(30));cancelSel.setMinimumHeight(dp(30));
+  cancelSel.setPadding(dp(6),dp(6),dp(6),dp(6));
+
+  if(foldersBtn!=null)hBar.addView(foldersBtn,wrapPillParams(4));
+  if(byTime!=null)hBar.addView(byTime,wrapPillParams(4));
+  hBar.addView(selCount,new LinearLayout.LayoutParams(0,-2,1));
+  hBar.addView(selAll,wrapPillParams(4));
+  hBar.addView(delSel,wrapPillParams(2));
+  hBar.addView(cancelSel,dp(30),dp(30));
+
+  refreshBar[0]=()->{
+   int n=picked.size(),vis=adapter.getCount();
+   boolean sel=selectMode[0];
+   if(foldersBtn!=null)foldersBtn.setVisibility(sel?View.GONE:View.VISIBLE);
+   if(byTime!=null)byTime.setVisibility(sel?View.GONE:View.VISIBLE);
+   selCount.setText(sel?(n+" selected"):(vis+" "+(vis==1?"item":"items")));
+   selCount.setTextColor(sel?blue:muted);
+   selAll.setVisibility(vis==0?View.GONE:View.VISIBLE);
+   selAll.setText(sel&&n==vis&&vis>0?"None":"All");
+   delSel.setVisibility(sel?View.VISIBLE:View.GONE);
+   delSel.setText(n>0?("Delete ("+n+")"):"Delete");
+   cancelSel.setVisibility(sel?View.VISIBLE:View.GONE);
+  };
+  refreshBar[0].run();
+  l.addView(hBar,2);
+
+  d.getWindow().setBackgroundDrawable(bg(base,22));
+  list.setOnItemClickListener((v,x,i,id)->{
+   String link=adapter.getItem(i);
+   if(selectMode[0]){
+    if(!picked.add(link))picked.remove(link);
+    if(picked.isEmpty())selectMode[0]=false;
+    adapter.notifyDataSetChanged();refreshBar[0].run();
+   }else{
+    d.dismiss();go(link);
+   }
+  });
+  openRowMenu[0]=link->choose("Saved link",key.equals("marks")?new String[]{"Open in new tab","Copy","Remove","Edit bookmark"}:new String[]{"Open in new tab","Copy","Remove"},n->{
     if(n==0){d.dismiss();openInNewTab(link);}
     if(n==1)getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("URL",link));
     if(n==3){
@@ -1082,8 +1576,20 @@ public class Browser extends Activity {
      });
     }
     if(n==2)new Prompt.Builder(this).setTitle("Remove saved link?").setMessage(displayLink(link))
-     .setNegativeButton("Cancel",null).setPositiveButton("Remove",(dialog,which)->{all.remove(link);adapter.remove(link);SharedPreferences.Editor erase=prefs.edit();LibraryInfo.forget(erase,key,link);erase.putString(key,String.join("\n",all)).apply();}).show();
-   });return true;
+     .setNegativeButton("Cancel",null).setPositiveButton("Remove",(dialog,which)->{all.remove(link);adapter.remove(link);SharedPreferences.Editor erase=prefs.edit();LibraryInfo.forget(erase,key,link);if(all.isEmpty())erase.remove(key);else erase.putString(key,String.join("\n",all));erase.apply();refreshBar[0].run();}).show();
+   });
+  list.setOnItemLongClickListener((v,x,i,id)->{
+   String link=adapter.getItem(i);
+   if(x!=null){
+    x.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+    selectMode[0]=true;
+    if(!picked.add(link))picked.remove(link);
+    if(picked.isEmpty())selectMode[0]=false;
+    adapter.notifyDataSetChanged();refreshBar[0].run();
+    return true;
+   }
+   openRowMenu[0].accept(link);
+   return true;
   });
  }
  abstract class Watch implements android.text.TextWatcher{
@@ -1169,7 +1675,12 @@ public class Browser extends Activity {
  void desktop(){
     WebSettings settings=web.getSettings();boolean desktop=!settings.getUseWideViewPort();
     settings.setUseWideViewPort(desktop);settings.setLoadWithOverviewMode(desktop);
-    settings.setUserAgentString(desktop?"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36":null);web.reload();
+    settings.setUserAgentString(desktop?"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36":null);
+    web.setInitialScale(desktop?38:0);
+    String cur=url(web);
+    if(desktop&&cur.startsWith("https://m.")){web.loadUrl("https://"+cur.substring(10));return;}
+    if(desktop&&cur.startsWith("http://m.")){web.loadUrl("http://"+cur.substring(9));return;}
+    web.reload();
  }
  void saveOffline(){
     if(!safe(url(web))){toast("Open a page first");return;}
@@ -1224,8 +1735,8 @@ public class Browser extends Activity {
   ScrollView scroll=new ScrollView(this);scroll.addView(root);Dialog dialog=sheet(scroll);
   head.addView(glyph("close","Close",dialog::dismiss));
   dialog.getWindow().setBackgroundDrawable(bg(base,22));
-  cell(buttons,btn("Cancel",dialog::dismiss));
-  Button clearBtn=btn("Clear",()->{
+  cell(buttons,iconBtn("close",15,ink,"Cancel",dialog::dismiss));
+  Button clearBtn=iconBtn("trash",15,base,"Clear",()->{
    if(!enabled[0]&&!enabled[1]&&!enabled[2]){toast("Select data to clear");return;}
    if(enabled[0]){
     CookieManager cm=CookieManager.getInstance();
@@ -1321,14 +1832,14 @@ public class Browser extends Activity {
   ListUi.row(this,info,SettingsPanel.SKY,"folder","Save location",folder).setFocusable(false);
   ScrollView form=new ScrollView(this);form.addView(l);
   Dialog d=sheet(form);
-  Button save=btn("Download",()->{
+  Button save=iconBtn("download",15,base,"Download",()->{
    if(edit.getText().toString().trim().isEmpty()){edit.setError("Enter a file name");return;}
    String clean=Filespec.submitted(edit.getText().toString(),name,archive,hls);
    d.dismiss();
    Task task=new Task(this,u,clean,type,url(web));task.hls=hls;task.agent=web.getSettings().getUserAgentString();task.total=len;task.edited=!clean.equals(name);
    enqueue(task);
-  });edit.setOnEditorActionListener((v,a,e)->{if(a!=EditorInfo.IME_ACTION_DONE)return false;save.performClick();return true;});save.setCompoundDrawables(icon("download",17,base),null,null,null);save.setPadding(dp(14),0,dp(14),0);save.setTextColor(base);save.setBackground(control(blue,12));LinearLayout buttons=box(!largeText());
-  Button cancel=btn("Cancel",d::dismiss);
+  });edit.setOnEditorActionListener((v,a,e)->{if(a!=EditorInfo.IME_ACTION_DONE)return false;save.performClick();return true;});save.setMinHeight(dp(42));save.setTextColor(base);save.setBackground(control(blue,12));LinearLayout buttons=box(!largeText());
+  Button cancel=iconBtn("close",15,ink,"Cancel",d::dismiss);cancel.setMinHeight(dp(42));
   if(largeText()){line(buttons,cancel);line(buttons,save);}
   else{cell(buttons,cancel);cell(buttons,save);}
   line(l,buttons);
@@ -1414,12 +1925,14 @@ public class Browser extends Activity {
   LinearLayout filters=box(true);filters.setBaselineAligned(false);line(body,filters);
   String[] groups={"All","Active","Saved","Videos","Audio","Images","Archives","Documents"};
   int[] mode={0};
-  Button category=btn("All ▾",()->{});cell(filters,category);
+  Button category=iconBtn("folder",14,blue,"All ▾",()->{});category.setMinHeight(dp(38));cell(filters,category);
   if(largeText())category.getLayoutParams().height=-1;
-  cell(filters,btn("Open folder",()->{
+  Button openFolderBtn=iconBtn("download",14,ink,"Open folder",()->{
    try{startActivity(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS));}
    catch(Exception ignored){toast("Open Downloads in Files");}
-  }));
+  });
+  openFolderBtn.setMinHeight(dp(38));
+  cell(filters,openFolderBtn);
   LinearLayout items=box(false);items.setBackground(bg(panel,18));ScrollView sc=new ScrollView(this);
   if(compact){sc.addView(body);body.addView(items);}else{l.addView(body);sc.addView(items);}
   LinearLayout selectionBar=box(false);

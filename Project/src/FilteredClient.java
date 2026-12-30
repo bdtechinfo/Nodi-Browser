@@ -27,10 +27,45 @@ class FilteredClient extends WebViewClient {
 
  volatile boolean enabled;
  volatile String lastPageUrl="";
+ private String lastHttpFallback="";
  final AtomicInteger count=new AtomicInteger();
  private androidx.webkit.ScriptHandler startScript;
 
  FilteredClient(boolean block){enabled=block;}
+
+ @Override public void onReceivedError(WebView view,WebResourceRequest req,WebResourceError err){
+  if(req==null||!req.isForMainFrame()||view==null)return;
+  String failed=req.getUrl()==null?"":req.getUrl().toString();
+  int code=err==null?0:err.getErrorCode();
+  String desc=err==null||err.getDescription()==null?"Connection failed":err.getDescription().toString();
+  if(failed.startsWith("https://")&&(code==ERROR_CONNECT||code==ERROR_FAILED_SSL_HANDSHAKE||desc.contains("ERR_CONNECTION_REFUSED"))){
+   String httpUrl="http://"+failed.substring(8);
+   if(!httpUrl.equals(lastHttpFallback)){
+    lastHttpFallback=httpUrl;
+    view.post(()->view.loadUrl(httpUrl));
+    return;
+   }
+  }
+  String escUrl=failed.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;");
+  String host="";try{String h=Uri.parse(failed).getHost();if(h!=null)host=h;}catch(Throwable ignored){}
+  String escHost=(host.isEmpty()?failed:host).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");
+  String escDesc=desc.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");
+  String html="<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
+   +"<style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 24%,#192b2e,#10151a 72%);color:#eef4f6;font:400 15px/1.55 system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}"
+   +".wrap{max-width:340px;width:100%;text-align:center}"
+   +".ic{width:54px;height:54px;margin:0 auto 18px;border-radius:16px;background:rgba(109,242,206,.1);border:1px solid rgba(109,242,206,.22);display:flex;align-items:center;justify-content:center}"
+   +"h1{margin:0 0 6px;font-size:19px;font-weight:600;letter-spacing:-.01em;color:#f4f8fa}"
+   +".host{margin:0 0 10px;font-size:13px;color:#8fa3ae;word-break:break-word}"
+   +".code{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-family:ui-monospace,monospace;font-size:11px;color:#9eb3be;margin-bottom:22px}"
+   +".row{display:flex;gap:10px;justify-content:center}"
+   +"a.btn{flex:1;padding:11px 16px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;transition:transform .14s ease}"
+   +"a.btn:active{transform:scale(.97)}"
+   +"a.pri{background:#6df2ce;color:#07231f}a.sec{background:rgba(255,255,255,.07);color:#dce7ec;border:1px solid rgba(255,255,255,.1)}</style></head>"
+   +"<body><div class='wrap'><div class='ic'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#6df2ce' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18'/><path d='M4 4l16 16' stroke='#f87171'/></svg></div>"
+   +"<h1>Can't reach this page</h1><p class='host'>"+escHost+"</p><div class='code'>"+escDesc+"</div>"
+   +"<div class='row'><a class='btn sec' href='javascript:history.back()'>Back</a><a class='btn pri' href=\""+escUrl+"\">Retry</a></div></div></body></html>";
+  view.loadDataWithBaseURL(failed,html,"text/html","UTF-8",failed);
+ }
 
  static void attachDocumentStartShield(WebView w){
   if(w==null)return;
@@ -69,6 +104,8 @@ class FilteredClient extends WebViewClient {
    return new WebResourceResponse("text/plain","UTF-8",204,"VPN Required",NO_STORE,new ByteArrayInputStream(new byte[0]));
   }
   Uri u=req.getUrl();
+  // WebView intercepts on a worker. Keep first requests protected during cold start.
+  if(enabled&&Looper.myLooper()!=Looper.getMainLooper())HostRules.awaitRules();
   boolean aggressive=Transfers.prefs!=null&&Transfers.prefs.getBoolean("blockAggressive",true);
   if(!HostRules.blockedRequest(u,lastPageUrl,req.isForMainFrame(),enabled,aggressive))return null;
   count.incrementAndGet();
@@ -97,8 +134,8 @@ class FilteredClient extends WebViewClient {
    if(app==null&&v!=null){
     android.content.Context c=v.getContext();
     if(c!=null){
+     HostRules.ensureLoaded(c);
      app=c.getApplicationContext()!=null?c.getApplicationContext():c;
-     HostRules.ensureLoaded(app);
     }
    }
   }

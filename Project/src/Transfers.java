@@ -60,6 +60,7 @@ public class Transfers extends Service {
  }
  Handler main=new Handler(Looper.getMainLooper());
  int count;
+ boolean timedOut;
  String lastNoticeMsg="";
  final Runnable refreshNotice=new Runnable(){
   public void run(){
@@ -89,9 +90,24 @@ public class Transfers extends Service {
  public int onStartCommand(Intent i,int flags,int id){
   init(this);
   getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("downloads","Downloads",NotificationManager.IMPORTANCE_LOW));
-  startForeground(10,notice("Downloading…"));pump();main.removeCallbacks(refreshNotice);main.postDelayed(refreshNotice,1500);return START_NOT_STICKY;
+  startForeground(10,notice("Downloading…"));pump();main.removeCallbacks(refreshNotice);
+  if(count>0)main.postDelayed(refreshNotice,1500);
+  return START_NOT_STICKY;
+ }
+ @Override public void onTimeout(int startId,int fgsType){
+  timedOut=true;
+  main.removeCallbacks(refreshNotice);
+  for(Task t:tasks){
+   if((t.running||"Queued".equals(t.status))&&t.uri.isEmpty()){
+    t.pause=true;
+    if(!t.running){t.status="Paused";t.save();}
+   }
+  }
+  stopForeground(STOP_FOREGROUND_REMOVE);
+  stopSelf();
  }
  void pump(){
+  if(timedOut)return;
   for(int index=tasks.size()-1;index>=0;index--){
    Task t=tasks.get(index);
    if(count>=prefs.getInt("limit",3))break;
@@ -224,27 +240,47 @@ public class Transfers extends Service {
    t.status="Stopped • "+message;
   }
   finally{main.post(()->{
-   t.running=false;t.speed=0;count--;
+   t.speed=0;
    if(t.pause&&t.uri.isEmpty())t.status="Paused";
    if(t.cancel&&t.uri.isEmpty()){
     t.part.delete();tasks.remove(t);t.remove=true;prefs.edit().remove("job"+t.id).apply();
    }
    if(!t.uri.isEmpty()&&!t.replaceId.isEmpty()){
-    for(Task old:new ArrayList<>(tasks))if(old.id.equals(t.replaceId)&&old.name.equalsIgnoreCase(t.requestName)&&!old.uri.isEmpty()){
-     try{
-      if(getContentResolver().delete(Uri.parse(old.uri),null,null)>0){
-       tasks.remove(old);prefs.edit().remove("job"+old.id).apply();
-       ContentValues v=new ContentValues();v.put("_display_name",old.name);
-       if(getContentResolver().update(Uri.parse(t.uri),v,null,null)>0)t.name=old.name;
-      }
-     }catch(Exception ignored){t.status="Saved • check both copies";}
+    for(Task old:tasks)if(old.id.equals(t.replaceId)&&old.name.equalsIgnoreCase(t.requestName)&&!old.uri.isEmpty()
+      &&!old.deleting&&!old.running&&!old.uri.equals(t.uri)){
+     old.deleting=true;
+     new Thread(()->replacePublished(t,old),"Nodi-Replace").start();
+     return;
     }
    }
+   finishTask(t);
+  });}
+ }
+ // MediaStore can block on an external provider. Only change the task list on main.
+ void replacePublished(Task t,Task old){
+  boolean deleted=false;
+  try{
+   deleted=getContentResolver().delete(Uri.parse(old.uri),null,null)>0;
+   if(deleted){
+    ContentValues v=new ContentValues();v.put("_display_name",old.name);
+    if(getContentResolver().update(Uri.parse(t.uri),v,null,null)>0)t.name=old.name;
+   }else t.status="Saved • check both copies";
+  }catch(Exception ignored){
+   if(!deleted)t.status="Saved • check both copies";
+  }
+  final boolean removed=deleted;
+  main.post(()->{
+   old.deleting=false;
+   if(removed){tasks.remove(old);old.remove=true;prefs.edit().remove("job"+old.id).apply();}
+   finishTask(t);
+  });
+ }
+ void finishTask(Task t){
+   t.running=false;count--;
    t.save();
    if(t.status.equals("Completed")&&prefs.getBoolean("notify",true))
     getSystemService(NotificationManager.class).notify(t.id,11,notice(t.name));
    pump();
-  });}
  }
  static void publish(Context context,Task t)throws Exception{
   ContentResolver cr=context.getContentResolver();

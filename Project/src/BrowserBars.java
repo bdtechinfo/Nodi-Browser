@@ -33,7 +33,7 @@ final class BrowserBars {
   top.setPadding(dp(12),dp(6),dp(12),dp(6));
 
   field=row();
-  field.setBackground(glassSurface(isolated?0xc2272438:0xb81a252e,isolated?0x48dbcbff:0x426df2ce,24));
+  field.setBackground(glassSurface(isolated?0xe4232033:0xe419222a,isolated?0x28dbcbff:0x246df2ce,24));
   field.setPadding(dp(12),dp(1),dp(5),dp(1));
 
   ImageButton clear=key("close","Clear address",false,this::entryClear);
@@ -50,8 +50,8 @@ final class BrowserBars {
     if(!focused&&clear!=null)clear.setVisibility(View.GONE);
     if(field!=null){
      field.setBackground(glassSurface(
-      focused?(isolated?0xd82c2840:0xd4172a34):(isolated?0xc2272438:0xb81a252e),
-      focused?(isolated?0x95dbcbff:0x926df2ce):(isolated?0x48dbcbff:0x426df2ce),24));
+      focused?(isolated?0xf029253b:0xf01c2832):(isolated?0xe4232033:0xe419222a),
+      focused?(isolated?0x66dbcbff:0x606df2ce):(isolated?0x28dbcbff:0x246df2ce),24));
     }
     syncGo();
    }
@@ -85,7 +85,7 @@ final class BrowserBars {
   });
   refresh.setBackground(new RippleDrawable(
    ColorStateList.valueOf(0x2ca1e3cf),
-   glassSurface(isolated?0xc2272438:0xb81a252e,isolated?0x44dbcbff:0x3e6df2ce,21),
+   glassSurface(isolated?0xe4232033:0xe419222a,isolated?0x28dbcbff:0x246df2ce,21),
    bg(Color.WHITE,21)));
   LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(42),dp(42));
   rp.leftMargin=dp(8);
@@ -105,22 +105,22 @@ final class BrowserBars {
  }
 
  private Drawable dockGlassDrawable(){
-  // 1) Deep translucent frosted crystal body
+  // 1) Calm matte-frosted body with subtle translucency
   GradientDrawable body=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-   isolated?new int[]{0xd62b273d,0xc81f1c2e,0xdc191626}:new int[]{0xd41e2d36,0xc6152028,0xdc101920});
+   isolated?new int[]{0xea252136,0xeb1d1a2b,0xf0181524}:new int[]{0xea1a252e,0xeb151f27,0xf0111920});
   body.setCornerRadius(dp(26));
-  body.setStroke(Math.max(1,dp(1)),isolated?0x46dbcbff:0x3e7ef5d4);
+  body.setStroke(Math.max(1,dp(1)),isolated?0x26dbcbff:0x227ef5d4);
 
-  // 2) Top specular glass catch-light (gives authentic curved glass edge without inner clutter)
+  // 2) Subtle top edge highlight
   GradientDrawable topRim=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-   new int[]{0x28ffffff,0x06ffffff,0x00ffffff});
+   new int[]{0x14ffffff,0x03ffffff,0x00ffffff});
   topRim.setCornerRadius(dp(26));
 
-  // 3) Subtle center ambient mint/violet glow behind the hub button
+  // 3) Soft ambient glow behind center hub button
   GradientDrawable centerAura=new GradientDrawable();
   centerAura.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-  centerAura.setGradientRadius(dp(82));
-  centerAura.setColors(isolated?new int[]{0x24dbcbff,0x00000000}:new int[]{0x226df2ce,0x00000000});
+  centerAura.setGradientRadius(dp(72));
+  centerAura.setColors(isolated?new int[]{0x14dbcbff,0x00000000}:new int[]{0x126df2ce,0x00000000});
   centerAura.setCornerRadius(dp(26));
 
   return new LayerDrawable(new Drawable[]{body,centerAura,topRim});
@@ -275,7 +275,7 @@ final class BrowserBars {
   count.setMinWidth(dp(14));
   badgeStack.addView(count,cp);
 
-  tab.addView(badgeStack,new FrameLayout.LayoutParams(dp(30),dp(28),Gravity.CENTER));
+  tab.addView(badgeStack,new FrameLayout.LayoutParams(dp(38),dp(28),Gravity.CENTER));
   tab.setOnClickListener(v->{
    animateGlyph(badgeStack,"tabs");
    open.run();
@@ -283,12 +283,16 @@ final class BrowserBars {
   nav.addView(tab,new LinearLayout.LayoutParams(0,dp(41),1));
  }
 
- void updateTabs(int total){
-  String next=total>99?"99+":String.valueOf(total);
+ void updateTabs(int total){updateTabs(1,total);}
+
+ void updateTabs(int current,int total){
+  int safeCur=Math.max(1,Math.min(Math.max(1,total),current));
+  String next=total<=1?String.valueOf(Math.max(1,total)):(safeCur+"/"+(total>99?"99+":total));
   boolean changed=!next.contentEquals(count.getText());
+  count.setTextSize(total>1?9.2f:10.5f);
   count.setText(next);
   if(count.getParent()!=null&&count.getParent().getParent() instanceof View)
-   ((View)count.getParent().getParent()).setContentDescription("Tabs, "+total+" open");
+   ((View)count.getParent().getParent()).setContentDescription(total>1?("Tabs, "+safeCur+" of "+total+" open"):("Tabs, "+total+" open"));
   if(changed&&count.isShown()&&motionEnabled()){
    count.animate().cancel();
    count.setScaleX(0.78f);count.setScaleY(0.78f);

@@ -65,23 +65,16 @@ final class TabPanel {
   LinearLayout footer=b.box(true);
   footer.setPadding(b.dp(12),b.dp(8),b.dp(12),b.dp(10));
 
-  Button priv=b.btn(UiText.local(b,"Private"),()->{dialog.dismiss();b.privateWindow();});
+  Button priv=b.iconBtn("private",16,SettingsPanel.LAVENDER,UiText.local(b,"Private"),()->{dialog.dismiss();b.privateWindow();});
   priv.setBackground(b.control(b.panel,13));
   priv.setTextColor(b.ink);
-  priv.setCompoundDrawables(b.icon("private",17,SettingsPanel.LAVENDER),null,null,null);
-  priv.setCompoundDrawablePadding(b.dp(7));
-  priv.setPadding(b.dp(14),0,b.dp(14),0);
   priv.setMinHeight(b.dp(44));
 
-  Button add=b.btn(UiText.local(b,"New tab"),()->{dialog.dismiss();b.select(b.newTab());});
+  Button add=b.iconBtn("plus",16,b.base,UiText.local(b,"New tab"),()->{dialog.dismiss();b.select(b.newTab());});
   add.setTag("option0");
   add.setContentDescription("New tab");
-  add.setTypeface(Typeface.create("sans-serif-medium",0));
   add.setBackground(b.control(b.blue,13));
   add.setTextColor(b.base);
-  add.setCompoundDrawables(b.icon("plus",17,b.base),null,null,null);
-  add.setCompoundDrawablePadding(b.dp(6));
-  add.setPadding(b.dp(16),0,b.dp(16),0);
   add.setMinHeight(b.dp(44));
 
   LinearLayout.LayoutParams privLp=new LinearLayout.LayoutParams(-2,b.dp(44));

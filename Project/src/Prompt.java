@@ -18,8 +18,9 @@ final class Prompt extends Dialog {
   final Prompt dialog;
   String title,message;
   View content;
-  boolean required,centered;
+  boolean required,centered,appLogo;
   Builder centered(){centered=true;return this;}
+  Builder setAppLogo(){appLogo=true;return this;}
   Builder requireChoice(){required=true;dialog.setCancelable(false);return this;}
   Builder(Browser owner){b=owner;dialog=new Prompt(b);}
   Builder setTitle(String value){title=value;return this;}
@@ -28,19 +29,32 @@ final class Prompt extends Dialog {
   Builder setPositiveButton(String text,DialogInterface.OnClickListener run){return button(BUTTON_POSITIVE,text,run);}
   Builder setNegativeButton(String text,DialogInterface.OnClickListener run){return button(BUTTON_NEGATIVE,text,run);}
   Builder setNeutralButton(String text,DialogInterface.OnClickListener run){return button(BUTTON_NEUTRAL,text,run);}
+  private static String smartIcon(int which,String text){
+   if(text==null)return which==BUTTON_POSITIVE?"tick":"close";
+   String low=text.toLowerCase(java.util.Locale.ROOT);
+   if(which==BUTTON_NEGATIVE)return "close";
+   if(low.contains("delete")||low.contains("remove")||low.contains("clear")||low.contains("close all"))return "trash";
+   if(low.contains("download")||low.contains("export"))return "download";
+   if(low.contains("restore")||low.contains("restart")||low.contains("retry"))return "refresh";
+   if(low.contains("save")||low.contains("allow")||low.contains("ok"))return "tick";
+   if(low.contains("translate"))return "translate";
+   return "go";
+  }
   Builder button(int which,String text,DialogInterface.OnClickListener run){
-   Button action=b.btn(text,()->{
+   boolean destructive=which==BUTTON_POSITIVE&&(text.startsWith("Delete")||text.startsWith("Remove")||text.equals("Restart")||text.equals("Clear")||text.startsWith("Close all"));
+   int fg=centered?(which==BUTTON_POSITIVE?0xff421e16:0xff9ef4db):(which==BUTTON_POSITIVE?b.base:b.ink);
+   Button action=b.iconBtn(smartIcon(which,text),15,fg,text,()->{
     dialog.dismiss();
     if(run!=null)run.onClick(dialog,which);
    });
-   action.setMinHeight(b.dp(48));
+   action.setMinHeight(b.dp(centered?40:44));
    if(centered){
     boolean exit=which==BUTTON_POSITIVE;
-    action.setBackground(b.control(exit?0xffffb59e:0xff294842,16));
-    action.setTextColor(exit?0xff421e16:0xff9ef4db);
+    action.setBackground(b.control(exit?0xffffb59e:0xff294842,14));
+    action.setTextColor(fg);
    }else if(which==BUTTON_POSITIVE){
-    boolean destructive=text.equals("Delete")||text.equals("Restart")||text.equals("Clear");
-    action.setBackground(b.control(destructive?0xffffbca9:b.blue,13));action.setTextColor(b.base);
+    action.setBackground(b.control(destructive?0xffffbca9:b.blue,13));
+    action.setTextColor(b.base);
    }
    dialog.buttons.put(which,action);return this;
   }
@@ -48,7 +62,15 @@ final class Prompt extends Dialog {
    LinearLayout root=b.box(false);int pad=b.dp(centered?20:14);
    root.setPadding(pad,b.dp(centered?22:10),pad,pad);
    LinearLayout head=b.box(true);root.addView(head);
-   TextView caption=b.label(title==null?"Confirm":title,19,b.ink);
+   if(appLogo){
+    ImageView ic=new ImageView(b);
+    ic.setImageDrawable(b.getApplicationInfo().loadIcon(b.getPackageManager()));
+    ic.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(b.dp(32),b.dp(32));
+    ip.rightMargin=b.dp(10);
+    head.addView(ic,ip);
+   }
+   TextView caption=b.label(title==null?"Confirm":title,18,b.ink);
    caption.setTypeface(Typeface.create("sans-serif-medium",0));b.cell(head,caption);
    if(!centered&&!required)head.addView(b.glyph("close","Close",dialog::dismiss));
    LinearLayout group=b.box(false);group.setBackground(b.bg(b.panel,18));
