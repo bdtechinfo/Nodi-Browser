@@ -37,3 +37,4 @@ ID,Priority,Status,Task,Acceptance
 36,P1,Verified,Privacy guide,Five live asset links and HTTP 429 fallback verified in Chromium
 37,P1,Field test,Android 0.61,Verify update checks on a physical device behind a shared-network API limit
 38,P0,Verified,Android 0.65 Multi-Select UI & ANR Hardening,Compact 30dp icon pills + 18dp circular checkmarks across Bookmarks/History/Watch later/Downloads + current/total tab badge + background timer/memory optimization verified across 60 Robolectric tests
+39,P0,Verified,Android 0.66 folder navigation and history,62 Robolectric tests passed including current branch and compact suggestions

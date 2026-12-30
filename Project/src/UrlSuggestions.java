@@ -217,12 +217,12 @@ final class UrlSuggestions {
     View div=new View(b);
     div.setBackgroundColor(0x1fffffff);
     LinearLayout.LayoutParams dlp=new LinearLayout.LayoutParams(-1,1);
-    dlp.setMargins(b.dp(46),0,b.dp(12),0);
+    dlp.setMargins(b.dp(38),0,b.dp(12),0);
     target.addView(div,dlp);
    }
    LinearLayout row=b.box(true);
-   row.setMinimumHeight(b.dp(44));
-   row.setPadding(b.dp(11),b.dp(5),b.dp(6),b.dp(5));
+   row.setMinimumHeight(b.dp(40));
+   row.setPadding(b.dp(10),b.dp(2),b.dp(5),b.dp(2));
    row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x24a1e3cf),null,b.bg(Color.WHITE,12)));
    row.setTag("urlSuggest"+i);
 
@@ -232,10 +232,10 @@ final class UrlSuggestions {
    ibg.setStroke(1,0x2e000000|(item.tint&0xffffff));
    icon.setBackground(ibg);
    icon.setPadding(b.dp(4),b.dp(4),b.dp(4),b.dp(4));
-   row.addView(icon,b.dp(22),b.dp(22));
+   row.addView(icon,b.dp(20),b.dp(20));
 
    LinearLayout textCol=b.box(false);
-   textCol.setPadding(b.dp(10),0,b.dp(6),0);
+   textCol.setPadding(b.dp(8),0,b.dp(6),0);
    TextView t1=b.label(item.title,13,b.ink);
    t1.setPadding(0,0,0,0);
    t1.setSingleLine();
@@ -250,7 +250,7 @@ final class UrlSuggestions {
    textCol.addView(t2);
    row.addView(textCol,new LinearLayout.LayoutParams(0,-2,1));
 
-   // Small red delete button to the left of fill-up arrow for history entries
+   // Keep the touch target larger than the visible glyph.
    if(item.fromHistory){
     ImageButton delBtn=b.glyph("trash","Remove "+item.url,()->{
      removeHistoryItem(item.url);
@@ -259,9 +259,10 @@ final class UrlSuggestions {
     });
     delBtn.setMinimumWidth(b.dp(28));
     delBtn.setMinimumHeight(b.dp(28));
-    delBtn.setPadding(b.dp(6),b.dp(6),b.dp(6),b.dp(6));
+    delBtn.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    delBtn.setPadding(b.dp(9),b.dp(9),b.dp(9),b.dp(9));
     delBtn.setImageDrawable(b.icon("trash",12,0xffff7b72));
-    row.addView(delBtn,b.dp(28),b.dp(28));
+    row.addView(delBtn,b.dp(32),b.dp(36));
    }
 
    // Fill-into-address-bar button (↖) so user can edit URL before navigating
@@ -273,9 +274,10 @@ final class UrlSuggestions {
    });
    fillBtn.setMinimumWidth(b.dp(28));
    fillBtn.setMinimumHeight(b.dp(28));
-   fillBtn.setPadding(b.dp(6),b.dp(6),b.dp(6),b.dp(6));
+   fillBtn.setScaleType(ImageView.ScaleType.FIT_CENTER);
+   fillBtn.setPadding(b.dp(9),b.dp(9),b.dp(9),b.dp(9));
    fillBtn.setImageDrawable(b.icon("fill_up",12,b.muted));
-   row.addView(fillBtn,b.dp(28),b.dp(28));
+   row.addView(fillBtn,b.dp(32),b.dp(36));
 
    row.setOnClickListener(v->{
     hide();

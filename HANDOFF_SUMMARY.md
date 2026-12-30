@@ -1,7 +1,7 @@
 # Context Handoff Summary
 
 ## Project / Task Name
-Nodi Browser (`io.nodi.browser`) & NodiDM — Two-Track Release & Android `0.65` UI / Multi-Select / ANR Optimization
+Nodi Browser (`io.nodi.browser`) & NodiDM — Two-Track Release & Android `0.66` UI / Multi-Select / ANR Optimization
 
 ## Main Goal
 Maintain and ship **Nodi Browser** (Android) and **NodiDM** (Windows + Chrome/Edge/Firefox MV3 extensions) across two strictly separated distribution tracks:
@@ -9,20 +9,20 @@ Maintain and ship **Nodi Browser** (Android) and **NodiDM** (Windows + Chrome/Ed
 2. **`Store-Submission/`** — 100% marketplace-compliant builds (Google Play `targetSdk=36` AAB/APK without `REQUEST_INSTALL_PACKAGES`/`UpdateJob` and with `HostRules.isPlayStoreBuild == true`; Store-Safe Chrome/Edge MV3 ZIPs).
 
 ## Current Status
-- **Android `0.65` (`versionCode=65`)** built, visually verified across all 60 Robolectric UI & visual render tests, published to GitHub Releases (`android-v0.65`, `--latest`), and mirrored to `Store-Submission/Google-Play-Store/` (`Nodi-Browser-PlayStore-0.65.aab` + `.apk`) and the owner's Cloud Backup mirror.
+- **Android `0.66` (`versionCode=66`)** built, visually verified across all 62 Robolectric UI & visual render tests, published to GitHub Releases (`android-v0.66`, `--latest`), and mirrored to `Store-Submission/Google-Play-Store/` (`Nodi-Browser-PlayStore-0.66.aab` + `.apk`) and the owner's Cloud Backup mirror.
 - **Windows NodiDM `0.61`** (`windows-v0.61`) and **Chrome / Edge / Firefox Extensions `0.55`** (`chrome-v0.55`, `edge-v0.55`, `firefox-v0.55`) remain active on their independent package versions.
-- Google Play Console currently has `0.63` (`Changes in review`); `Nodi-Browser-PlayStore-0.65.aab` is ready for the next Play Console rollout.
+- Previous handoff reported (not rechecked) `0.63` (`Changes in review`); `Nodi-Browser-PlayStore-0.66.aab` is ready for the next Play Console rollout.
 
 ```mermaid
 flowchart LR
-  SRC["Project/src/ (v0.65 Single Source)"] --> GH["./build.ps1 -> GitHub-Releases/"]
+  SRC["Project/src/ (v0.66 Single Source)"] --> GH["./build.ps1 -> GitHub-Releases/"]
   SRC --> PS["./build.ps1 -PlayStore -Bundle -> Store-Submission/"]
 
-  GH --> GHA["Nodi-Browser-0.65.apk (Full, targetSdk=34)"]
-  GH --> GHS["Nodi-source-0.65.zip + SHA256SUMS.txt (BOM-free)"]
-  GHA --> GHR["GitHub Release: android-v0.65 (--latest)"]
+  GH --> GHA["Nodi-Browser-0.66.apk (Full, targetSdk=34)"]
+  GH --> GHS["Nodi-source-0.66.zip + SHA256SUMS.txt (BOM-free)"]
+  GHA --> GHR["GitHub Release: android-v0.66 (--latest)"]
 
-  PS --> PSA["Nodi-Browser-PlayStore-0.65.aab (Store-Safe, targetSdk=36)"]
+  PS --> PSA["Nodi-Browser-PlayStore-0.66.aab (Store-Safe, targetSdk=36)"]
   PS --> PSV["nodi-fgs-download-demo.mp4 (FGS dataSync Demo)"]
 
   GHR --> CB["Cloud Backup Mirror (04-Credentials-And-Keys preserved)"]
@@ -37,7 +37,7 @@ flowchart LR
 - Clean two-track release separation (`GitHub-Releases/` vs `Store-Submission/`), old versions pruned, and full sync to the Cloud Backup mirror.
 
 ## Final Decisions Already Made
-- Never tie Android, Windows Setup, and Browser Extension version numbers arbitrarily; keep independent verified baselines (`Android 0.65`, `Windows 0.61`, `Extensions 0.55`).
+- Never tie Android, Windows Setup, and Browser Extension version numbers arbitrarily; keep independent verified baselines (`Android 0.66`, `Windows 0.61`, `Extensions 0.55`).
 - Keep `android-v*` marked `--latest` on GitHub so `UpdateJob` CGNAT fallback (`/releases/latest` + `SHA256SUMS.txt`) always resolves to the latest Android APK.
 - Render custom button icons via `smartIconBitmap` + `getScrollX()` compensation inside `Browser.iconBtn(...)` so icons never clip or vanish on `singleLine` Android `Button`s.
 - Preserve nested Netscape Bookmark HTML folders (`Parent / Subfolder`) up to `5,000` bookmarks.
@@ -52,7 +52,7 @@ flowchart LR
 - Unified `Bookmarks`, `History`, `Watch later`, and `Downloads` multi-select toolbars (`30dp` `WRAP_CONTENT` pills + `18dp` `selectionBadge`) and fixed `ListUi.text()` child-index lookup during selection mode (`ClassCastException` fix).
 - Updated `BrowserBars.updateTabs(current, total)` to show `current/total` when `total > 1` (`1` when `total == 1`).
 - Hardened ANR & background lifecycle: background `O(N)` `writePool` bulk deletes in `Browser.links()`, `clock.removeCallbacksAndMessages(null)` + `web.pauseTimers()` in `onPause()`, preview bitmap release in `onStop()`, and `w.freeMemory()` on inactive tabs in `onTrimMemory()`.
-- Built signed `0.65` GitHub APK + Play Store `targetSdk=36` AAB/APK, passed 3,600 build checks + 60 Robolectric UI/visual tests, published `android-v0.65` (`--latest`), pruned stale `0.64` artifacts, and synced Cloud Backup.
+- Built signed `0.66` GitHub APK + Play Store `targetSdk=36` AAB/APK, passed 3,600 build checks + 62 Robolectric UI/visual tests, published `android-v0.66` (`--latest`), pruned stale `0.64` artifacts, and synced Cloud Backup.
 
 ## Problems / Errors Found
 - **Resolved:** `ClassCastException` in `ListUi.text()` when `selectionBadge` was inserted at index `0` in `Browser.links()` — fixed by dynamic `LinearLayout` child lookup and pre-insertion reference capture.
@@ -66,8 +66,8 @@ flowchart LR
 - NEVER mix `GitHub-Releases/` (full features) with `Store-Submission/` (store-policy-safe).
 
 ## Next Steps For New Agent
-- When Google Play Console finishes reviewing `0.63`, upload `Store-Submission/Google-Play-Store/Nodi-Browser-PlayStore-0.65.aab` (`versionCode=65`, `targetSdk=36`) for the next production update.
+- When Google Play Console finishes reviewing `0.63`, upload `Store-Submission/Google-Play-Store/Nodi-Browser-PlayStore-0.66.aab` (`versionCode=66`, `targetSdk=36`) for the next production update.
 - Always run `./build.ps1`, `./test-ui.ps1`, and visually inspect `Project/out/robo/*.png` before publishing any future Android release.
 
 ## Exact Instruction To Continue
-You are continuing an existing task. Read `AGENTS.md` and `HANDOFF_SUMMARY.md` first. Do not restart from zero. Continue from the current `0.65` Android / `0.61` Windows / `0.55` Extensions baseline and follow all two-track and signing rules strictly.
+You are continuing an existing task. Read `AGENTS.md` and `HANDOFF_SUMMARY.md` first. Do not restart from zero. Continue from the current `0.66` Android / `0.61` Windows / `0.55` Extensions baseline and follow all two-track and signing rules strictly.

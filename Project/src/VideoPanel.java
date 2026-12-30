@@ -64,7 +64,8 @@ final class VideoPanel {
   speed=option(group,"speed","Playback speed",()->ListUi.pick(b,"Playback speed","speed",
    new String[]{"0.5×","1×","1.5×","2×"},rate>=0.5&&rate<=2&&rate*2==Math.floor(rate*2)?(int)(rate*2)-1:-1,i->{b.videoControl(5,(i+1)*0.5);refresh();}));
   option(group,"expand","Picture in picture",()->{dialog.dismiss();b.pip();});
-  dialog.setOnDismissListener(d->b.clock.removeCallbacks(poll));
+  b.activeVideoPanel=this;
+  dialog.setOnDismissListener(d->{b.clock.removeCallbacks(poll);b.unregisterDialog(dialog);if(b.activeVideoPanel==this)b.activeVideoPanel=null;});
   refresh();
  }
  TextView option(LinearLayout group,String icon,String name,Runnable action){

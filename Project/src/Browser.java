@@ -188,6 +188,7 @@ public class Browser extends Activity {
  final java.util.Set<WebView> homeOverlay=java.util.Collections.newSetFromMap(new java.util.WeakHashMap<WebView,Boolean>());
  CancellationSignal googleRequest;
  final Set<Dialog> openDialogs=Collections.newSetFromMap(new WeakHashMap<>());
+ VideoPanel activeVideoPanel;
  boolean appVisible=true;
  void registerDialog(Dialog d){if(d!=null)openDialogs.add(d);}
  void unregisterDialog(Dialog d){if(d!=null)openDialogs.remove(d);}
@@ -637,14 +638,16 @@ public class Browser extends Activity {
   appVisible=true;
   if(web!=null){
    web.resumeTimers();
-   web.onResume();
+   if(!homeOverlay.contains(web))web.onResume();
   }
   syncTabBadge();
+  if(activeVideoPanel!=null)activeVideoPanel.refresh();
   if(library!=null&&library.isShowing()&&libraryRefresh!=null)libraryRefresh.run();
  }
  protected void onPause(){
   appVisible=false;
-  clock.removeCallbacksAndMessages(null);
+  if(libraryRefresh!=null)clock.removeCallbacks(libraryRefresh);
+  if(activeVideoPanel!=null)clock.removeCallbacks(activeVideoPanel.poll);
   if(web!=null&&!isInPictureInPictureMode()){
    web.onPause();
    web.pauseTimers();
@@ -1296,7 +1299,6 @@ public class Browser extends Activity {
    Collections.sort(all,(x,y)->Long.compare(prefs.getLong("visit:"+y,0L),prefs.getLong("visit:"+x,0L)));
   }
   final LinkedHashSet<String> picked=new LinkedHashSet<>();
-  final java.util.concurrent.ExecutorService writePool=java.util.concurrent.Executors.newSingleThreadExecutor();
   final boolean[] selectMode={false};
   final Runnable[] refreshBar={()->{}};
   final java.util.function.Consumer<String>[] openRowMenu=new java.util.function.Consumer[]{null};
@@ -1307,6 +1309,13 @@ public class Browser extends Activity {
     LinearLayout r=ListUi.row(Browser.this,null,blue,key.equals("marks")?"book":key.equals("later")?"play":"history",
       u.getHost()==null?link:u.getHost(),u.getPath()==null||u.getPath().isEmpty()?"/":u.getPath());
     TextView host=ListUi.title(r),path=(TextView)ListUi.text(r).getChildAt(1);
+    boolean historyRow=key.equals("history");
+    if(historyRow){
+     r.setMinimumHeight(dp(42));r.setPadding(dp(10),dp(2),dp(5),dp(2));
+     View badge=r.getChildAt(0);badge.getLayoutParams().width=badge.getLayoutParams().height=dp(22);
+     badge.setPadding(dp(5),dp(5),dp(5),dp(5));
+     path.setPadding(0,0,0,0);
+    }
     boolean isPicked=picked.contains(link);
     if(selectMode[0]){
      View chk=selectionBadge(isPicked);
@@ -1325,13 +1334,13 @@ public class Browser extends Activity {
      if(!date.isEmpty())path.setText(date+"  ·  "+path.getText());
     }
     for(TextView text:new TextView[]{host,path}){
-     text.setMaxLines(2);text.setContentDescription(text.getText());text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+     text.setMaxLines(historyRow&&!largeText()?1:2);text.setContentDescription(text.getText());text.setEllipsize(android.text.TextUtils.TruncateAt.END);
     }
     ImageButton more=new ImageButton(Browser.this);
     more.setTag("rowMore");
     more.setContentDescription("Options for "+link);
     more.setBackground(control(Color.TRANSPARENT,16));
-    more.setImageDrawable(threeDotDrawable(16,muted));
+    more.setImageDrawable(threeDotDrawable(historyRow?13:16,muted));
     more.setScaleType(ImageView.ScaleType.CENTER);
     more.setVisibility(selectMode[0]?View.INVISIBLE:View.VISIBLE);
     more.setOnClickListener(v->{if(openRowMenu[0]!=null)openRowMenu[0].accept(link);});
@@ -1364,8 +1373,7 @@ public class Browser extends Activity {
   Runnable[] applyFilter={null};
   EditText q=input(largeText()?"Search":key.equals("marks")?"Search name, folder or URL":"Search URLs");
   applyFilter[0]=()->{
-   adapter.clear();String needle=q.getText().toString().toLowerCase(Locale.ROOT);
-   adapter.setNotifyOnChange(false);
+   adapter.setNotifyOnChange(false);adapter.clear();String needle=q.getText().toString().toLowerCase(Locale.ROOT);
    for(String link:all){
     if(selected[0]!=null){
      String f=LibraryInfo.folder(link);
@@ -1399,49 +1407,20 @@ public class Browser extends Activity {
   Button foldersBtn=key.equals("marks")?compactPillBtn("folder",blue,0x1e6df2ce,0x386df2ce,"All folders",()->{}):null;
   if(foldersBtn!=null){
    foldersBtn.setOnClickListener(v->{
-    TreeSet<String> tree=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-    boolean hasUnfiled=false;
-    for(String u:all){
-     String f=LibraryInfo.folder(u);
-     if(f.isEmpty()){hasUnfiled=true;continue;}
-     String[] parts=f.split(" / ");
-     StringBuilder acc=new StringBuilder();
-     for(String part:parts){
-      if(acc.length()>0)acc.append(" / ");
-      acc.append(part);
-      tree.add(acc.toString());
-     }
-    }
-    ArrayList<String> values=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
-    values.add(null);labels.add("All folders ("+all.size()+")");
-    if(hasUnfiled){
-     int c=0;for(String u:all)if(LibraryInfo.folder(u).isEmpty())c++;
-     values.add("");labels.add("Unfiled ("+c+")");
-    }
-    for(String pathVal:tree){
-     int c=0;
-     for(String u:all){String f=LibraryInfo.folder(u);if(f.equals(pathVal)||f.startsWith(pathVal+" / "))c++;}
-     int depth=pathVal.split(" / ").length-1;
-     String leaf=depth==0?pathVal:pathVal.substring(pathVal.lastIndexOf(" / ")+3);
-     StringBuilder indent=new StringBuilder();
-     for(int d=0;d<depth;d++)indent.append("  ");
-     if(depth>0)indent.append("↳ ");
-     values.add(pathVal);
-     labels.add(indent+leaf+" ("+c+")");
-    }
-    ListUi.pick(this,"Bookmark folders","folder",labels.toArray(new String[0]),Math.max(0,values.indexOf(selected[0])),i->{
-     selected[0]=values.get(i);
+    String active=web==null||homeOverlay.contains(web)?"":url(web);
+    new BookmarkTree(this,all,active,selected[0],path->{
+     selected[0]=path;
      String shortName=selected[0]==null?"All folders":selected[0].isEmpty()?"Unfiled":
       (selected[0].contains(" / ")?selected[0].substring(selected[0].lastIndexOf(" / ")+3):selected[0]);
      foldersBtn.setText(shortName);
      applyFilter[0].run();
-    });
+    }).show();
    });
   }
 
   TextView empty=label("No matching links",14,muted);l.addView(empty);list.setEmptyView(empty);l.addView(list);
   Dialog d=librarySheet(l);head.addView(glyph("close","Close",d::dismiss));
-  d.setOnDismissListener(x->{writePool.shutdown();unregisterDialog(d);});
+  d.setOnDismissListener(x->{unregisterDialog(d);});
 
   Button byTime=key.equals("history")?compactPillBtn("history",0xffffdfa8,0x20ffcf94,0x3affcf94,"By time",()->{
    String[] opts={"Last 7 days","Last 15 days","Last 30 days","All history"};
@@ -1455,12 +1434,12 @@ public class Browser extends Activity {
      else keep.add(u);
     }
     all.clear();all.addAll(keep);picked.clear();selectMode[0]=false;
-    writePool.execute(()->{
+    { // apply() updates the in-memory list before another edit and queues disk I/O.
      SharedPreferences.Editor ed=prefs.edit();
      for(String u:drop)LibraryInfo.forget(ed,"history",u);
      if(keep.isEmpty())ed.remove("history");else ed.putString("history",String.join("\n",keep));
      ed.apply();
-    });
+    }
     applyFilter[0].run();
     toast(drop.isEmpty()?"No history in selected range":("Deleted "+drop.size()+" item"+(drop.size()==1?"":"s")));
     if(all.isEmpty())d.dismiss();
@@ -1488,12 +1467,12 @@ public class Browser extends Activity {
     HashSet<String> dropSet=new HashSet<>(toRemove);
     all.removeIf(dropSet::contains);
     picked.clear();selectMode[0]=false;
-    writePool.execute(()->{
+    { // apply() updates the in-memory list before another edit and queues disk I/O.
      SharedPreferences.Editor ed=prefs.edit();
      for(String u:toRemove)LibraryInfo.forget(ed,key,u);
-     if(all.isEmpty())ed.remove(key);else ed.putString(key,String.join("\n",new ArrayList<>(all)));
+     if(all.isEmpty())ed.remove(key);else ed.putString(key,String.join("\n",all));
      ed.apply();
-    });
+    }
     applyFilter[0].run();
     if(urlSuggestions!=null)urlSuggestions.hide();
     toast("Deleted "+n+" item"+(n==1?"":"s"));

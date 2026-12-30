@@ -1,5 +1,10 @@
 # Changes
 
+## Android 0.66
+
+- Open Bookmark folders to see the active page highlighted inside its expanded branch. Other branches start collapsed. Tap an arrow to expand or collapse a branch, or a name to filter bookmarks. History and address suggestions now use smaller icons and tighter rows.
+- Prevent automatic HTTP retries after HTTPS failures. Preserve pending UI callbacks when pausing and avoid stale bulk saves.
+
 ## Android 0.65
 
 - Unified multi-select toolbars and checkboxes across **Bookmarks**, **History**, **Watch later** and **Downloads** with compact 30dp wrap-content pill buttons, crisp centered vector icons (`smartIconBitmap` + `getScrollX()` offset alignment), 18dp circular checkmarks (`selectionBadge`) and standard long-press multi-select activation.

@@ -18,15 +18,19 @@
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.65.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.65/Nodi-Browser-0.65.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Android** | [Nodi-Browser-0.66.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.66/Nodi-Browser-0.66.apk) | Browse on Android 10+, manage tabs and save supported media. |
 | **Windows** | [NodiDM-Setup-0.61.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.61/NodiDM-Setup-0.61.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.55/NodiDM-Firefox-0.55.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.55/NodiDM-Chrome-0.55.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.55/NodiDM-Edge-0.55.zip) | Use the local download queue from Microsoft Edge. |
 
-## Android 0.65
+## Android 0.66
 
-Multi-select across **Bookmarks**, **History**, **Watch later** and **Downloads** uses compact wrap-content pill buttons with centered vector icons, 18dp circular selection checkmarks, long-press selection activation, nested Netscape HTML folder preservation (`Parent / Subfolder`), up to 5,000 bookmarks, recency-ranked URL suggestions with one-tap removal and time-range history cleanup (`Last 7 / 15 / 30 days / All`). When multiple tabs are open, the bottom tab badge displays `current/total` (such as `3/15`), and horizontal swiping across the bottom dock cycles tabs directly. Bulk deletes offload disk writes off the UI thread, while `onPause()` / `onStop()` / `onTrimMemory()` halt WebView JS timers, UI handler callbacks and inactive preview bitmaps for zero idle background drain.
+Open Bookmark folders to see the active page highlighted inside its expanded branch. Other branches start collapsed. Tap an arrow to expand or collapse a branch, or a name to filter bookmarks. History and address suggestions now use smaller icons and tighter rows.
+
+[Folder tree](docs/screens/bookmark-tree.png) · [Suggestions](docs/screens/recent.png) · [History](docs/screens/history.png)
+
+Multi-select across **Bookmarks**, **History**, **Watch later** and **Downloads** uses compact wrap-content pill buttons with centered vector icons, 18dp circular selection checkmarks, long-press selection activation, nested Netscape HTML folder preservation (`Parent / Subfolder`), up to 5,000 bookmarks, recency-ranked URL suggestions with one-tap removal and time-range history cleanup (`Last 7 / 15 / 30 days / All`). When multiple tabs are open, the bottom tab badge displays `current/total` (such as `3/15`), and horizontal swiping across the bottom dock cycles tabs directly. Bulk changes update preferences in order with asynchronous disk writes. Backgrounding pauses media and download UI polling.
 
 If GitHub limits update checks, Nodi checks GitHub Latest. If that points to another product, retry later. An inconclusive check no longer counts as being up to date.
 

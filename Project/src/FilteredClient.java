@@ -27,7 +27,6 @@ class FilteredClient extends WebViewClient {
 
  volatile boolean enabled;
  volatile String lastPageUrl="";
- private String lastHttpFallback="";
  final AtomicInteger count=new AtomicInteger();
  private androidx.webkit.ScriptHandler startScript;
 
@@ -36,17 +35,9 @@ class FilteredClient extends WebViewClient {
  @Override public void onReceivedError(WebView view,WebResourceRequest req,WebResourceError err){
   if(req==null||!req.isForMainFrame()||view==null)return;
   String failed=req.getUrl()==null?"":req.getUrl().toString();
-  int code=err==null?0:err.getErrorCode();
   String desc=err==null||err.getDescription()==null?"Connection failed":err.getDescription().toString();
-  if(failed.startsWith("https://")&&(code==ERROR_CONNECT||code==ERROR_FAILED_SSL_HANDSHAKE||desc.contains("ERR_CONNECTION_REFUSED"))){
-   String httpUrl="http://"+failed.substring(8);
-   if(!httpUrl.equals(lastHttpFallback)){
-    lastHttpFallback=httpUrl;
-    view.post(()->view.loadUrl(httpUrl));
-    return;
-   }
-  }
-  String escUrl=failed.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;");
+  // Preserve the original scheme on errors, including TLS failures.
+  String escUrl=(failed.startsWith("https://")||failed.startsWith("http://")?failed:"about:blank").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;");
   String host="";try{String h=Uri.parse(failed).getHost();if(h!=null)host=h;}catch(Throwable ignored){}
   String escHost=(host.isEmpty()?failed:host).replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");
   String escDesc=desc.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");
@@ -64,7 +55,7 @@ class FilteredClient extends WebViewClient {
    +"<body><div class='wrap'><div class='ic'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#6df2ce' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18M12 3a14.5 14.5 0 0 1 0 18'/><path d='M4 4l16 16' stroke='#f87171'/></svg></div>"
    +"<h1>Can't reach this page</h1><p class='host'>"+escHost+"</p><div class='code'>"+escDesc+"</div>"
    +"<div class='row'><a class='btn sec' href='javascript:history.back()'>Back</a><a class='btn pri' href=\""+escUrl+"\">Retry</a></div></div></body></html>";
-  view.loadDataWithBaseURL(failed,html,"text/html","UTF-8",failed);
+  view.loadDataWithBaseURL(null,html,"text/html","UTF-8",failed);
  }
 
  static void attachDocumentStartShield(WebView w){
