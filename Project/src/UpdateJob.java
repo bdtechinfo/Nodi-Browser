@@ -21,7 +21,12 @@ public final class UpdateJob extends JobService {
  static final AtomicBoolean downloading=new AtomicBoolean();
  static SharedPreferences state(Context c){return c.getSharedPreferences("updates",0);}
  static boolean enabled(Context c){return c.getSharedPreferences("nodi",0).getBoolean("updates",true);}
+ static boolean available(Context c){
+  try{return c.getPackageManager().resolveContentProvider(c.getPackageName()+".update",0)!=null;}
+  catch(RuntimeException unavailable){return false;}
+ }
  static void schedule(Browser b){
+  if(!available(b))return;
   readyVersion(b);
   JobScheduler jobs=b.getSystemService(JobScheduler.class);
   if(jobs==null)return;
@@ -300,6 +305,7 @@ public final class UpdateJob extends JobService {
   }
  }
  static void check(Browser b){
+  if(!available(b))return;
   b.toast("Checking GitHub releases…");
   final Context app=b.getApplicationContext();
   final java.lang.ref.WeakReference<Browser> ref=new java.lang.ref.WeakReference<>(b);
@@ -331,6 +337,7 @@ public final class UpdateJob extends JobService {
   });
  }
  static void download(Browser b,Release r){
+  if(!available(b))return;
   if(!downloading.compareAndSet(false,true)){b.toast("Update already downloading");return;}
   b.toast("Downloading update…");
   final Context app=b.getApplicationContext();
@@ -396,6 +403,7 @@ public final class UpdateJob extends JobService {
     !Arrays.equals(installed.signingInfo.getApkContentsSigners(),apk.signingInfo.getApkContentsSigners()))throw new IOException();
  }
  static void install(Browser b){
+  if(!available(b))return;
   try{
    if(!b.getPackageManager().canRequestPackageInstalls()){
     new Prompt.Builder(b).setTitle("Allow app updates").setMessage("Allow Nodi to install apps, then return here to confirm this update.")

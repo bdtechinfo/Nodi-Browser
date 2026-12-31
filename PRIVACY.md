@@ -1,4 +1,4 @@
-# Privacy and user guide · Android 0.67 · Windows 0.61 · Extensions 0.55
+# Privacy and user guide · Android 0.68 · Windows 0.61 · Extensions 0.55
 
 | Product | Download | What it does |
 |---|---|---|
@@ -42,7 +42,7 @@ GitHub receives update checks and downloads. Automatic checks can be disabled in
 
 ## Retention and support
 
-Remove the extension to revoke site access. Clear records before sharing a device. Uninstalling does not erase all downloaded files or remote backups. For cloud deletion or privacy questions request a private contact channel through project support. Never post passwords, personal addresses or tokens publicly.
+Remove the extension to revoke site access. Clear records before sharing a device. Uninstalling does not erase all downloaded files or remote backups. [Request account or backup deletion](docs/account-deletion.md). Background downloads can continue after closing the browser. Manage them in Settings → Downloads. Play builds do not check GitHub for app updates. Never post passwords, personal addresses or tokens publicly.
 
 [Project support](https://github.com/bdtechinfo/Nodi-Browser/issues) · [Setup instructions](README.md#connect-your-browser)
 

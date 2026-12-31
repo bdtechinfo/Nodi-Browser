@@ -19,10 +19,15 @@ public class PrivateWindow extends Activity {
  private BrowserBars bars;
  private View welcome;
  private Button closeTab;
+ boolean light,black;
  private boolean filter;
  protected void onCreate(Bundle state){
   if(!initialized){WebView.setDataDirectorySuffix("private");initialized=true;}
+  int mode=getIntent().getIntExtra("displayMode",Appearance.DARK);
+  light=Appearance.light(this,mode);black=mode==Appearance.AMOLED;
+  if(light)setTheme(android.R.style.Theme_Material_Light_NoActionBar);
   super.onCreate(state);
+  Appearance.bars(getWindow(),light);
   Transfers.init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
   filter=getIntent().getBooleanExtra("filter",true);
@@ -32,9 +37,9 @@ public class PrivateWindow extends Activity {
   LinearLayout root=new LinearLayout(this);root.setOrientation(1);
   android.graphics.drawable.GradientDrawable privBg=new android.graphics.drawable.GradientDrawable(
    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-   new int[]{0xff151320,0xff1c192b,0xff13111c});
+   black?Appearance.BLACK:light?new int[]{0xfff8f6fc,0xffefeaf9,0xfff8f6fc}:new int[]{0xff151320,0xff1c192b,0xff13111c});
   root.setBackground(privBg);
-  getWindow().setStatusBarColor(0xff151320);getWindow().setNavigationBarColor(0xff13111c);
+  getWindow().setStatusBarColor(black?0:light?0xfff8f6fc:0xff151320);getWindow().setNavigationBarColor(black?0:light?0xfff8f6fc:0xff13111c);
   bars=new BrowserBars(this,true,this::navigate,()->{
    if(page.getUrl()!=null&&page.getUrl().startsWith("https://"))page.reload();
    else entry.requestFocus();
@@ -53,7 +58,7 @@ public class PrivateWindow extends Activity {
  }
  private Button key(String icon,String desc,boolean accentPill,Runnable run){
   final int s=bars.dp(19);
-  final android.graphics.drawable.Drawable ic=bars.icon(icon,19,accentPill?0xff1a1528:bars.accent);
+  final android.graphics.drawable.Drawable ic=bars.icon(icon,19,accentPill?light?Color.WHITE:0xff1a1528:bars.accent);
   if(ic!=null)ic.setBounds(0,0,s,s);
   Button b=new Button(this){
    @Override protected void onDraw(android.graphics.Canvas canvas){
@@ -77,7 +82,7 @@ public class PrivateWindow extends Activity {
   b.setOnClickListener(v->run.run());return b;
  }
  private TextView label(String text,int size,int color){
-  TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(color);return t;
+  TextView t=new TextView(this);t.setText(text);t.setTextSize(size);t.setTextColor(light?0xff463953:color);return t;
  }
  private View landing(){
   ScrollView sc=new ScrollView(this);sc.setBackgroundColor(Color.TRANSPARENT);sc.setFillViewport(true);
@@ -86,7 +91,7 @@ public class PrivateWindow extends Activity {
   ImageView mark=new ImageView(this);mark.setImageDrawable(bars.icon("private",30,bars.accent));
   mark.setPadding(bars.dp(15),bars.dp(15),bars.dp(15),bars.dp(15));
   android.graphics.drawable.GradientDrawable badgeBg=new android.graphics.drawable.GradientDrawable();
-  badgeBg.setColor(0xff2a253d);badgeBg.setCornerRadius(bars.dp(20));badgeBg.setStroke(Math.max(1,bars.dp(1)),0x38dbcbff);
+  badgeBg.setColor(light?0xffeee6fb:0xff2a253d);badgeBg.setCornerRadius(bars.dp(20));badgeBg.setStroke(Math.max(1,bars.dp(1)),0x38dbcbff);
   mark.setBackground(badgeBg);body.addView(mark,bars.dp(60),bars.dp(60));
   TextView heading=label("Private Mode",21,0xfff2f4f6);
   heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD));
@@ -95,7 +100,7 @@ public class PrivateWindow extends Activity {
   sub.setPadding(0,0,0,bars.dp(16));body.addView(sub);
   LinearLayout group=new LinearLayout(this);group.setOrientation(1);
   android.graphics.drawable.GradientDrawable cardBg=new android.graphics.drawable.GradientDrawable();
-  cardBg.setColor(0xe6201d30);cardBg.setCornerRadius(bars.dp(18));cardBg.setStroke(Math.max(1,bars.dp(1)),0x24dbcbff);
+  cardBg.setColor(light?Color.WHITE:0xe6201d30);cardBg.setCornerRadius(bars.dp(18));cardBg.setStroke(Math.max(1,bars.dp(1)),0x24dbcbff);
   group.setBackground(cardBg);body.addView(group,-1,-2);
   String[][] items={{"history","No history saved","Visited pages stay off your device."},{"shield","Cookies & autofill off","Trackers and form data are blocked."},{"download","Isolated process","Closing Private Mode wipes everything."}};
   for(String[] item:items){
@@ -105,7 +110,7 @@ public class PrivateWindow extends Activity {
    }
    LinearLayout row=bars.row();row.setPadding(bars.dp(13),bars.dp(11),bars.dp(13),bars.dp(11));
    ImageView image=new ImageView(this);image.setImageDrawable(bars.icon(item[0],17,bars.accent));
-   image.setBackground(bars.bg(0xff2e2942,10));int inset=bars.dp(7);image.setPadding(inset,inset,inset,inset);row.addView(image,bars.dp(32),bars.dp(32));
+   image.setBackground(bars.bg(light?0xffeee6fb:0xff2e2942,10));int inset=bars.dp(7);image.setPadding(inset,inset,inset,inset);row.addView(image,bars.dp(32),bars.dp(32));
    LinearLayout text=new LinearLayout(this);text.setOrientation(1);text.setPadding(bars.dp(12),0,0,0);
    text.addView(label(item[1],14,0xfff2f4f6));text.addView(label(item[2],12,0xffb5aec7));
    row.addView(text,new LinearLayout.LayoutParams(0,-2,1));group.addView(row);
@@ -120,7 +125,11 @@ public class PrivateWindow extends Activity {
   bars.loadedPage(null);entry.clearFocus();welcome.setVisibility(View.GONE);entry.setText(s);entry.setSelection(0);page.loadUrl(s);
  }
  private void addTab(){
-  WebView v=new WebView(this);tabs.add(v);
+  int limit=TabSession.validLimit(getIntent().getIntExtra("tabLimit",20));
+  if(tabs.size()>=limit){
+   android.widget.Toast.makeText(this,"Tab limit · "+limit,android.widget.Toast.LENGTH_SHORT).show();return;
+  }
+  WebView v=new WebView(Appearance.website(this,getIntent().getIntExtra("websiteMode",0)));tabs.add(v);
   v.setSaveEnabled(false);v.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
   WebSettings s=v.getSettings();s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   s.setCacheMode(WebSettings.LOAD_NO_CACHE);s.setDomStorageEnabled(false);s.setJavaScriptEnabled(true);

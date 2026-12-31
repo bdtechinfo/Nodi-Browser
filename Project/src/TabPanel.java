@@ -22,7 +22,7 @@ final class TabPanel {
 
  TabPanel(Browser owner){
   b=owner;
-  dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
+  dialog=new Dialog(b,b.panelTheme());
   LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
 
   // Settings-aligned compact top bar
@@ -59,7 +59,7 @@ final class TabPanel {
 
   // Minimal Settings-style bottom action bar
   LinearLayout footerHost=b.box(false);
-  View sep=new View(b);sep.setBackgroundColor(0xff2e3137);
+  View sep=new View(b);sep.setBackgroundColor(b.light?b.divider():0xff2e3137);
   footerHost.addView(sep,-1,1);
 
   LinearLayout footer=b.box(true);
@@ -133,7 +133,7 @@ final class TabPanel {
    card.setTag("option"+(i+2));
    card.setSelected(active);
    GradientDrawable cardBg=b.bg(active?0xff2e3936:b.panel,14);
-   cardBg.setStroke(b.dp(active?2:1),active?b.blue:0xff363940);
+   cardBg.setStroke(b.dp(active?2:1),active?b.blue:b.light?b.divider():0xff363940);
    card.setBackground(cardBg);
    card.setClipToOutline(true);
    card.setPadding(b.dp(6),b.dp(4),b.dp(4),b.dp(6));

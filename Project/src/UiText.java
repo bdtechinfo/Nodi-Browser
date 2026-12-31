@@ -7,6 +7,13 @@ final class UiText {
  static String local(Browser b,String text){
   if(text==null||!bengali(b))return text;
   switch(text){
+   case "Display mode":return "ডিসপ্লে মোড";
+   case "System default":return "ফোনের থিম";
+   case "Light":return "লাইট";
+   case "Dark":return "ডার্ক";
+   case "Website appearance":return "ওয়েবসাইটের থিম";
+   case "Follow app":return "অ্যাপের থিম";
+   case "Applies to new tabs on supported sites":return "সমর্থিত সাইটে নতুন ট্যাবে প্রযোজ্য";
    case "Browser":return "ব্রাউজার";
    case "Downloads":return "ডাউনলোড";
    case "Settings":return "সেটিংস";
@@ -16,6 +23,7 @@ final class UiText {
    case "Choose in Android settings":return "অ্যান্ড্রয়েড সেটিংসে বেছে নিন";
    case "Fast back & forward":return "দ্রুত পেছনে ও সামনে যান";
    case "Keep eligible pages in memory":return "সমর্থিত পৃষ্ঠা মেমরিতে রাখুন";
+   case "Tab limit":return "ট্যাবের সীমা";
    case "Tab restore window":return "ট্যাব ফেরানোর সময়সীমা";
    case "Load page images":return "পৃষ্ঠার ছবি লোড করুন";
    case "Search engine":return "সার্চ ইঞ্জিন";
@@ -76,6 +84,15 @@ final class UiText {
    case "Unlimited":return "সীমাহীন";
    case "Completion notification":return "শেষ হলে জানান";
    case "NETWORK & POWER":return "নেটওয়ার্ক ও পাওয়ার";
+   case "BACKGROUND DOWNLOADS":return "ব্যাকগ্রাউন্ড ডাউনলোড";
+   case "Continue in background":return "ব্যাকগ্রাউন্ডে চালিয়ে যান";
+   case "Pause when leaving the browser if off":return "বন্ধ থাকলে ব্রাউজার থেকে বের হলে ডাউনলোড থামবে";
+   case "Ask before exiting":return "বের হওয়ার আগে জিজ্ঞেস করুন";
+   case "Choose whether to pause active downloads":return "চলমান ডাউনলোড থামাবেন কি না বেছে নিন";
+   case "Resume on launch":return "অ্যাপ খুললে আবার চালু করুন";
+   case "Only interrupted downloads, not manual pauses":return "নিজে থামিয়েছেন এমন ডাউনলোড বন্ধই থাকবে";
+   case "Notification controls":return "নোটিফিকেশন থেকে নিয়ন্ত্রণ";
+   case "Pause or resume all downloads":return "সব ডাউনলোড থামান বা আবার চালু করুন";
    case "Auto reconnect":return "আবার সংযোগ করুন";
    case "Retry interrupted transfers":return "থেমে যাওয়া ডাউনলোড আবার চেষ্টা করুন";
    case "Wi-Fi only":return "শুধু Wi-Fi";

@@ -9,6 +9,9 @@ import static io.nodi.browser.Transfers.prefs;
 
 /** A stopped activity is not a new launch. Only a new session needs consent. */
 final class TabSession {
+ static final String[] LIMITS={"10","15","20","25","30"};
+ static int validLimit(int value){return value>=10&&value<=30&&value%5==0?value:20;}
+ static int limit(){return validLimit(prefs.getInt("tabLimit",20));}
  static final String[] OPTIONS={"1 hour","6 hours","24 hours","3 days","7 days","Always ask","Never restore"};
  static final int[] HOURS={1,6,24,72,168};
  static final int ALWAYS=5,NEVER=6;
@@ -47,12 +50,18 @@ final class TabSession {
   if(mode!=NEVER&&(recreate||eligible(mode,stamp,now))){
    try{
     JSONArray data=new JSONArray(prefs.getString("tabs","[]"));
-    int index=prefs.getInt("active",0);
-    for(int i=0;i<data.length();i++){
+    int index=prefs.getInt("active",0),limit=limit();
+    for(int i=0;i<data.length()&&links.size()<limit;i++){
      String u=data.optString(i,"");
      if(MediaLinks.transientUrl(u)||!b.safe(u)&&!(recreate&&u.isEmpty()))continue;
      if(i==index)active=links.size();
      links.add(u);
+    }
+    if(links.size()==limit&&index>=limit&&index<data.length()&&active==0){
+     String current=data.optString(index,"");
+     if(!MediaLinks.transientUrl(current)&&(b.safe(current)||recreate&&current.isEmpty())){
+      active=limit-1;links.set(active,current);
+     }
     }
    }catch(Exception invalid){links.clear();}
   }
@@ -75,8 +84,12 @@ final class TabSession {
  private void restore(){
   WebView placeholder=b.web;
   if(placeholder!=null)b.tabs.remove(placeholder);
-  for(String link:links)b.newTab().setTag(link);
-  WebView current=b.tabs.get(active);
+  for(String link:links){
+   WebView tab=b.newTab(false);
+   if(tab==null)break;
+   tab.setTag(link);
+  }
+  WebView current=b.tabs.get(Math.min(active,b.tabs.size()-1));
   if(state!=null&&b.url(current).equals(state.getString("activeUrl"))){
    Bundle history=state.getBundle("navigation");
    if(history!=null)try{current.restoreState(history);}catch(RuntimeException ignored){}

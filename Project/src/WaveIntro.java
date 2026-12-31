@@ -54,7 +54,7 @@ final class WaveIntro extends View {
  WaveIntro(Browser b){
   super(b);
   owner=b;
-  setBackgroundResource(b.getResources().getIdentifier("splash_back","drawable",b.getPackageName()));
+  if(b.light||b.amoled)setBackgroundColor(b.base);else setBackgroundResource(b.getResources().getIdentifier("splash_back","drawable",b.getPackageName()));
   setClickable(true);
   setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
   setLayerType(LAYER_TYPE_HARDWARE,null);
@@ -100,8 +100,8 @@ final class WaveIntro extends View {
 
  void start(Runnable done){
   if(owner!=null&&owner.getWindow()!=null){
-   owner.getWindow().setStatusBarColor(0xff0a0f1d);
-   owner.getWindow().setNavigationBarColor(0xff080c18);
+   owner.getWindow().setStatusBarColor(owner.light||owner.amoled?owner.base:0xff0a0f1d);
+   owner.getWindow().setNavigationBarColor(owner.light||owner.amoled?owner.base:0xff080c18);
   }
   animator=ValueAnimator.ofFloat(0f,1f);
   animator.setDuration(1920);
@@ -246,6 +246,7 @@ final class WaveIntro extends View {
   c.scale(unit,unit);
 
   // Draw base N stroke (always visible from t=0 so cold-boot never flashes)
+  if(owner.light){ring.setStyle(Paint.Style.FILL);ring.setShader(null);ring.setColor(0xff1b323c);c.drawRoundRect(0,0,128,128,30,30,ring);ring.setStyle(Paint.Style.STROKE);}
   c.drawPath(nPath,nStroke);
 
   // Traveling luminous energy pulse tracing along the N path from bottom-left to diagonal tip
@@ -301,7 +302,7 @@ final class WaveIntro extends View {
   float titleIn=easeOutQuint((t-0.15f)/0.38f);
   if(titleIn>0.01f){
    float yOff=(1f-titleIn)*12f*d;
-   text.setColor(0xfff4f8fc);
+   text.setColor(owner.light?owner.ink:0xfff4f8fc);
    text.setAlpha(Math.round(255*titleIn));
    text.setTextSize(23.5f*d);
    text.setLetterSpacing(0.03f);
@@ -316,7 +317,7 @@ final class WaveIntro extends View {
     ring.setAlpha(Math.round(180*subIn));
     c.drawLine(x-lineW,y+108f*d+yOff,x+lineW,y+108f*d+yOff,ring);
 
-    text.setColor(0xffa5d8ff);
+    text.setColor(owner.light?owner.blue:0xffa5d8ff);
     text.setAlpha(Math.round(215*subIn));
     text.setTextSize(10.2f*d);
     text.setLetterSpacing(0.16f);
@@ -345,7 +346,7 @@ final class WaveIntro extends View {
    glassPaint.setAlpha(Math.round(72*brandIn));
    c.drawRoundRect(tagBox,pillH,pillH,glassPaint);
 
-   text.setColor(0xffb8d4e3);
+   text.setColor(owner.light?owner.muted:0xffb8d4e3);
    text.setAlpha(Math.round(210*brandIn));
    text.setTextSize(10f*d);
    text.setLetterSpacing(0.18f);

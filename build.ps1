@@ -31,7 +31,7 @@ try {
         $ns.AddNamespace('android', 'http://schemas.android.com/apk/res/android')
         $usesSdk = $mXml.SelectSingleNode('//uses-sdk')
         if ($usesSdk) { $usesSdk.SetAttribute('targetSdkVersion', 'http://schemas.android.com/apk/res/android', '36') }
-        foreach ($node in @($mXml.SelectNodes('//uses-permission[@android:name="android.permission.REQUEST_INSTALL_PACKAGES"]', $ns))) {
+        foreach ($node in @($mXml.SelectNodes('//uses-permission[@android:name="android.permission.REQUEST_INSTALL_PACKAGES" or @android:name="android.permission.RECEIVE_BOOT_COMPLETED"]', $ns))) {
             $null = $node.ParentNode.RemoveChild($node)
         }
         foreach ($node in @($mXml.SelectNodes('//service[@android:name=".UpdateJob"] | //provider[@android:name=".UpdateFile"]', $ns))) {

@@ -15,7 +15,7 @@ import org.json.*;
 import static io.nodi.browser.Transfers.*;
 
 public class Browser extends Activity {
- final int ink=0xfff2f4f6, blue=0xffa1e3cf, base=0xff202226, panel=0xff2b2e33, tile=0xff373a40, muted=0xffbac0ca;
+ int ink=0xfff2f4f6, blue=0xffa1e3cf, base=0xff202226, panel=0xff2b2e33, tile=0xff373a40, muted=0xffbac0ca;
  ProgressBar loading;
  final Extras extras=new Extras(this);
  final TabSession session=new TabSession(this);
@@ -25,11 +25,11 @@ public class Browser extends Activity {
  boolean homeDockedSearch;
  UrlSuggestions urlSuggestions;
  void privateWindow(){
-  startActivity(new Intent(this,PrivateWindow.class).putExtra("filter",prefs.getBoolean("block",true)));
+  startActivity(new Intent(this,PrivateWindow.class).putExtra("tabLimit",TabSession.limit()).putExtra("displayMode",displayMode).putExtra("websiteMode",prefs.getInt("websiteMode",0)).putExtra("filter",prefs.getBoolean("block",true)));
  }
  protected void onActivityResult(int code,int result,Intent data){
   super.onActivityResult(code,result,data);
-  if(code==180&&getPackageManager().canRequestPackageInstalls())UpdateJob.install(this);
+  if(code==180&&UpdateJob.available(this)&&getPackageManager().canRequestPackageInstalls())UpdateJob.install(this);
   extras.result(code,result,data);
  }
  void blocking(){
@@ -61,12 +61,12 @@ public class Browser extends Activity {
  }
  Drawable icon(String key,int size,int color){
   Drawable glyph=getDrawable(getResources().getIdentifier("ic_"+key,"drawable",getPackageName())).mutate();
-  glyph.setTint(color);glyph.setBounds(0,0,dp(size),dp(size));return glyph;
+  glyph.setTint(color==base?base:fg(color));glyph.setBounds(0,0,dp(size),dp(size));return glyph;
  }
  boolean motion(){return android.animation.ValueAnimator.areAnimatorsEnabled()&&!prefs.getBoolean("reduce",false);}
  boolean largeText(){return getResources().getConfiguration().fontScale>=1.3f;}
  int wash(int color,int overlay,int alpha){
-  if(color==0)return Color.argb(alpha,255,255,255);
+  if(color==0)return light?Color.argb(alpha,5,104,84):Color.argb(alpha,255,255,255);
   return (int)new android.animation.ArgbEvaluator().evaluate(alpha/255f,color,overlay);
  }
  Drawable control(int color,int radius){
@@ -74,11 +74,11 @@ public class Browser extends Activity {
   GradientDrawable focus=bg(color,radius);
   focus.setStroke(dp(2),color==blue||color==0xffffbca9?base:blue);
   states.addState(new int[]{android.R.attr.state_focused},focus);
-  int overlay=color==blue||color==0xffffbca9?Color.BLACK:Color.WHITE;
-  states.addState(new int[]{android.R.attr.state_pressed},bg(wash(color,overlay,38),radius));
-  states.addState(new int[]{android.R.attr.state_hovered},bg(wash(color,overlay,22),radius));
+  int overlay=light||color==blue||color==0xffffbca9?Color.BLACK:Color.WHITE;
+  states.addState(new int[]{android.R.attr.state_pressed},bg(wash(surface(color),overlay,light?20:38),radius));
+  states.addState(new int[]{android.R.attr.state_hovered},bg(wash(surface(color),overlay,light?12:22),radius));
   states.addState(new int[]{},bg(color,radius));
-  int tint=color==blue||color==0xffffbca9?0x30000000:0x30ffffff;
+  int tint=color==blue||color==0xffffbca9?0x30000000:light?0x18056854:0x30ffffff;
   return new RippleDrawable(android.content.res.ColorStateList.valueOf(tint),states,bg(Color.WHITE,radius));
  }
  static final android.view.animation.Interpolator SMOOTH_OUT=new android.view.animation.PathInterpolator(0.16f,1f,0.3f,1f);
@@ -123,7 +123,7 @@ public class Browser extends Activity {
   int columns=narrow?1:2;
   for(int i=0;i<actions.length;i+=columns){
    if(i>0){
-    View divider=new View(this);divider.setBackgroundColor(0xff3b3e43);
+    View divider=new View(this);divider.setBackgroundColor(divider());
     LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,1);p.setMargins(dp(12),0,dp(12),0);group.addView(divider,p);
    }
    LinearLayout pair=box(true);group.addView(pair);
@@ -190,6 +190,7 @@ public class Browser extends Activity {
  final Set<Dialog> openDialogs=Collections.newSetFromMap(new WeakHashMap<>());
  VideoPanel activeVideoPanel;
  boolean appVisible=true;
+ boolean continueOnExit;
  void registerDialog(Dialog d){if(d!=null)openDialogs.add(d);}
  void unregisterDialog(Dialog d){if(d!=null)openDialogs.remove(d);}
  int panelAnimStyle(){return motion()?getResources().getIdentifier("PanelSlide","style",getPackageName()):0;}
@@ -204,7 +205,7 @@ public class Browser extends Activity {
    if(activePanel!=null&&refreshParent!=null&&!isFinishing()&&!isDestroyed())refreshParent.run();
   });
   Window win=panel.getWindow();
-  win.setStatusBarColor(base);win.setNavigationBarColor(base);
+  Appearance.bars(win,light);win.setStatusBarColor(base);win.setNavigationBarColor(base);
   win.setBackgroundDrawable(new ColorDrawable(base));
   win.setWindowAnimations(panelAnimStyle());
   View content=win.getDecorView().findViewById(android.R.id.content);
@@ -342,7 +343,7 @@ public class Browser extends Activity {
  Button compactPillBtn(String iconKey,int fg,int fill,int stroke,String text,Runnable action){
   Button b=iconBtn(iconKey,13,fg,text,action);
   b.setTextSize(12f);
-  b.setTextColor(fg);
+  b.setTextColor(fg(fg));
   b.setMinHeight(dp(30));b.setMinimumHeight(dp(30));
   b.setPadding(dp(9),dp(3),dp(10),dp(3));
   b.setBackground(pillControl(fill,stroke,10));
@@ -510,10 +511,10 @@ public class Browser extends Activity {
   if(row)l.setGravity(Gravity.CENTER_VERTICAL);return l;
  }
  GradientDrawable bg(int color,int radius){
-  GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;
+  GradientDrawable g=new GradientDrawable();g.setColor(surface(color));g.setCornerRadius(dp(radius));return g;
  }
  TextView label(String s,int size,int color){
-  TextView v=new TextView(this);v.setText(s);v.setTextColor(color);v.setTextSize(size);
+  TextView v=new TextView(this);v.setText(s);v.setTextColor(color==base?base:fg(color));v.setTextSize(size);
   v.setPadding(dp(12),dp(6),dp(12),dp(6));return v;
  }
  Button btn(String text,Runnable action){
@@ -534,9 +535,24 @@ public class Browser extends Activity {
  }
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
  boolean safe(String u){return u!=null&&(u.startsWith("https://")||u.startsWith("http://"));}
- public void onCreate(Bundle state){
-  setTheme(getResources().getIdentifier("Nodi","style",getPackageName()));
-  super.onCreate(state);init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);
+ boolean light,amoled;
+ int displayMode;
+ int fg(int c){return light?Appearance.foreground(c):c;}
+ int surface(int c){return light?Appearance.surface(c):c;}
+ int divider(){return light?0xffdce5e8:0xff3b3e43;}
+ int panelTheme(){return light?android.R.style.Theme_Material_Light_NoActionBar:android.R.style.Theme_Material_NoActionBar;}
+ void palette(){
+  displayMode=Appearance.mode(this);
+  light=Appearance.light(this,displayMode);amoled=displayMode==Appearance.AMOLED;
+  ink=light?0xff182c32:0xfff2f4f6;blue=light?0xff056854:0xffa1e3cf;
+  base=light?0xfff3f6f8:amoled?Color.BLACK:0xff202226;
+  panel=light?Color.WHITE:amoled?0xff101415:0xff2b2e33;
+  tile=light?0xffe4edf0:amoled?0xff1b2123:0xff373a40;
+  muted=light?0xff52666f:0xffbac0ca;
+  setTheme(getResources().getIdentifier(light?"NodiDay":"Nodi","style",getPackageName()));
+ }
+ final ViewTreeObserver.OnGlobalLayoutListener layoutListener=this::checkKeyboard;
+ void installChrome(){
   root=box(false);syncUnifiedBackdrop(true);root.setFocusableInTouchMode(true);setContentView(root);applySystemBarInsets(root);root.requestFocus();
   bars=new BrowserBars(this,false,()->go(bar.getText().toString()),()->withPage(web::reload));
   top=bars.top;bar=bars.entry;root.addView(top);
@@ -566,7 +582,7 @@ public class Browser extends Activity {
   root.addView(loading,-1,dp(2));loading.setVisibility(View.INVISIBLE);
   frame=new FrameLayout(this);root.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
   nav=bars.nav;bars.attachNav(root);
-  root.getViewTreeObserver().addOnGlobalLayoutListener(this::checkKeyboard);
+  root.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
   bars.addKey("back","Back",false,this::onBackPressed);
   bars.addKey("next","Forward",false,()->{
    if(homeOverlay.remove(web))select(web);
@@ -577,6 +593,22 @@ public class Browser extends Activity {
   bars.addKey("home","Home",false,()->select(newTab()));
   for(int i=0;i<nav.getChildCount();i++)press(nav.getChildAt(i));
   attachTabSwipe();
+ }
+ void changeMode(int mode,int scroll){
+  if(mode==displayMode)return;
+  prefs.edit().putInt("displayMode",mode).apply();
+  root.getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
+  urlSuggestions.hide();frame.removeAllViews();previews.clear();
+  palette();installChrome();
+  for(WebView tab:tabs)tab.setBackgroundColor(base);
+  select(web);
+  SettingsPanel next=new SettingsPanel(this,false);
+  next.sc.post(()->next.sc.scrollTo(0,scroll));
+ }
+ public void onCreate(Bundle state){
+  palette();
+  super.onCreate(state);init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);
+  installChrome();
   try(java.io.InputStream in=getAssets().open("player.js");java.util.Scanner scanner=new java.util.Scanner(in,"UTF-8")){
    playerScript=scanner.useDelimiter("\\A").next();
   }catch(IOException e){throw new IllegalStateException(e);}
@@ -586,7 +618,7 @@ public class Browser extends Activity {
    addContentView(intro,new ViewGroup.LayoutParams(-1,-1));
    intro.start(()->{intro=null;session.ready();});
   }else session.ready();
-  if(getPackageManager().resolveContentProvider(getPackageName()+".update",0)!=null){
+  if(UpdateJob.available(this)){
    UpdateJob.schedule(this);
    if(state==null)UpdateJob.permission(this,false);
   }
@@ -636,6 +668,7 @@ public class Browser extends Activity {
  protected void onResume(){
   super.onResume();
   appVisible=true;
+  if(prefs.getBoolean("resumeInterrupted",true))resumePaused(this,true);
   if(web!=null){
    web.resumeTimers();
    if(!homeOverlay.contains(web))web.onResume();
@@ -647,7 +680,8 @@ public class Browser extends Activity {
  protected void onPause(){
   appVisible=false;
   if(libraryRefresh!=null)clock.removeCallbacks(libraryRefresh);
-  if(activeVideoPanel!=null)clock.removeCallbacks(activeVideoPanel.poll);
+  if(activeVideoPanel!=null)activeVideoPanel.stopPolling();
+  if(urlSuggestions!=null)urlSuggestions.cancelPending();
   if(web!=null&&!isInPictureInPictureMode()){
    web.onPause();
    web.pauseTimers();
@@ -655,6 +689,8 @@ public class Browser extends Activity {
   super.onPause();
  }
  protected void onStop(){
+  if(!isChangingConfigurations()&&!isInPictureInPictureMode()&&!continueOnExit&&!prefs.getBoolean("backgroundDownloads",true))
+   pauseAll(false);
   HostRules.flushStats();session.save();
   if(!isInPictureInPictureMode())previews.clear();
   super.onStop();
@@ -672,16 +708,27 @@ public class Browser extends Activity {
   bars.updateTabs(idx+1,tabs.size());
  }
  String url(WebView w){return w.getUrl()!=null?w.getUrl():w.getTag()==null?"":w.getTag().toString();}
+ static int option(String key,int fallback,int length){
+  int index=prefs.getInt(key,fallback);
+  return index>=0&&index<length?index:fallback;
+ }
  String modeScript(){
-  return ";if(typeof window.__nodiMode==='function')window.__nodiMode('"+new String[]{"auto","always","off"}[prefs.getInt("player_mode",1)]+"',"+!motion()+")";
+  return ";if(typeof window.__nodiMode==='function')window.__nodiMode('"+new String[]{"auto","always","off"}[option("player_mode",1,3)]+"',"+!motion()+")";
  }
  void injectPlayer(WebView v){
   if(HostRules.isPlayStoreBuild(this)&&HostRules.isRestrictedMediaHost(v.getUrl()))return;
   v.evaluateJavascript(playerScript+modeScript(),null);
  }
- WebView newTab(){
-  if(tabs.size()>=30){toast("Maximum 30 tabs open");return null;}
-  WebView w=new WebView(this);w.setBackgroundColor(base);tabs.add(w);syncTabBadge();animateTab();
+ Context websiteContext(){
+  int site=prefs.getInt("websiteMode",0);
+  return Appearance.website(this,site);
+ }
+ WebView newTab(){return newTab(true);}
+ WebView newTab(boolean animate){
+  int limit=TabSession.limit();
+  if(tabs.size()>=limit){toast(UiText.local(this,"Tab limit")+ " · "+limit);return null;}
+  WebView w=new WebView(websiteContext());w.setBackgroundColor(base);tabs.add(w);
+  if(animate){syncTabBadge();animateTab();}
   boolean fillOn=prefs.getBoolean("fill",true);
   w.setImportantForAutofill(fillOn?View.IMPORTANT_FOR_AUTOFILL_YES:View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
   WebSettings s=w.getSettings();s.setSaveFormData(fillOn);s.setTextZoom(prefs.getInt("zoom",100));s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
@@ -895,6 +942,8 @@ public class Browser extends Activity {
  }
  protected void onDestroy(){
   appVisible=false;
+  if(urlSuggestions!=null)urlSuggestions.cancelPending();
+  if(root!=null&&root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
   if(googleRequest!=null){googleRequest.cancel();googleRequest=null;}
   if(intro!=null)intro.stop();
   session.destroy();
@@ -927,15 +976,16 @@ public class Browser extends Activity {
   {0xff12232d,0xff223f4d,0xff11222b}
  };
  int[] currentThemeColors(){
-  return HOME_THEMES[Math.max(0,Math.min(HOME_THEMES.length-1,prefs.getInt("theme",0)))];
+  if(amoled)return Appearance.BLACK;
+  return (light?Appearance.DAY:HOME_THEMES)[Math.max(0,Math.min(HOME_THEMES.length-1,prefs.getInt("theme",0)))];
  }
  void syncSystemBars(){
-  int[] c=currentThemeColors();
+  Appearance.bars(getWindow(),light);int[] c=currentThemeColors();
   getWindow().setStatusBarColor(c[0]);
   getWindow().setNavigationBarColor(c[2]);
  }
  void syncUnifiedBackdrop(boolean onHome){
-  int[] c=currentThemeColors();
+  Appearance.bars(getWindow(),light);int[] c=currentThemeColors();
   if(root!=null)root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,c));
   if(frame!=null)frame.setBackgroundColor(Color.TRANSPARENT);
   if(top!=null)top.setBackgroundColor(Color.TRANSPARENT);
@@ -1023,9 +1073,12 @@ public class Browser extends Activity {
   h.addView(new Space(this),new LinearLayout.LayoutParams(1,0,0.92f));
   TextView brand=label("Nodi Browser",28,ink);brand.setGravity(Gravity.CENTER);brand.setAutoSizeTextTypeUniformWithConfiguration(18,28,1,android.util.TypedValue.COMPLEX_UNIT_SP);brand.setMaxLines(1);brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));brand.setLetterSpacing(.035f);
   Drawable brandLogo=getDrawable(getResources().getIdentifier("ic_brand_mark","drawable",getPackageName()));
+  if(light&&brandLogo!=null){
+   brandLogo=new LayerDrawable(new Drawable[]{bg(0xff1b323c,13),new InsetDrawable(brandLogo,dp(5))});
+  }
   if(brandLogo!=null){brandLogo=brandLogo.mutate();brandLogo.setBounds(0,0,dp(52),dp(45));}
   brand.setCompoundDrawables(brandLogo,null,null,null);brand.setCompoundDrawablePadding(dp(11));h.addView(brand,-2,-2);h.setFocusableInTouchMode(true);h.requestFocus();
-  GradientDrawable searchGlass=bg(0xff233039,28);searchGlass.setStroke(Math.max(1,dp(1)),0x306df2ce);
+  GradientDrawable searchGlass=bg(0xff233039,28);searchGlass.setStroke(Math.max(1,dp(1)),(light?0x76056854:0x306df2ce));
   LinearLayout searchBox=box(true);homeSearchBox=searchBox;searchBox.setBackground(searchGlass);searchBox.setPadding(dp(3),dp(2),dp(5),dp(2));
   EditText search=input(largeText()?"Search":"Search or enter URL");homeSearch=search;search.setBackground(null);search.setPadding(dp(12),dp(8),dp(6),dp(8));search.setInputType(17);
   search.setCompoundDrawables(icon("search",19,0xff6df2ce),null,null,null);search.setCompoundDrawablePadding(dp(9));
@@ -1041,8 +1094,8 @@ public class Browser extends Activity {
   searchBox.setOnClickListener(v->{if(motion())dockHomeSearchToTop();else{search.requestFocus();addressActivity();}});
   search.setOnFocusChangeListener((v,f)->{
    if(f)addressActivity();else{finishAddressEdit.run();if(urlSuggestions!=null&&!homeDockedSearch)urlSuggestions.hide();}
-   searchGlass.setStroke(Math.max(1,dp(1)),f?0xff6df2ce:0x306df2ce);
-   searchGlass.setColor(f?0xff19333b:0xff233039);
+   searchGlass.setStroke(Math.max(1,dp(1)),f?fg(0xff6df2ce):(light?0x76056854:0x306df2ce));
+   searchGlass.setColor(surface(f?0xff19333b:0xff233039));
    syncHomeGo.run();
    if(f&&motion()&&search.isShown()&&!homeDockedSearch&&search.getText().length()==0)dockHomeSearchToTop();
    else if(f&&urlSuggestions!=null&&!homeDockedSearch)urlSuggestions.update(search,true);
@@ -1169,7 +1222,7 @@ public class Browser extends Activity {
   String u=text.trim();if(u.isEmpty())return;
   if(urlSuggestions!=null)urlSuggestions.hide();
   if(u.startsWith("http://"))u="https://"+u.substring(7);
-  if(!safe(u))u=u.contains(".")&&!u.contains(" ")&&!u.contains("://")?"https://"+u:new String[]{"https://www.google.com/search?q=","https://duckduckgo.com/?q=","https://www.bing.com/search?q="}[prefs.getInt("engine",0)]+Uri.encode(u);
+  if(!safe(u))u=u.contains(".")&&!u.contains(" ")&&!u.contains("://")?"https://"+u:new String[]{"https://www.google.com/search?q=","https://duckduckgo.com/?q=","https://www.bing.com/search?q="}[option("engine",0,3)]+Uri.encode(u);
   if(getCurrentFocus()!=null)getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);bar.clearFocus();getSystemService(InputMethodManager.class).hideSoftInputFromWindow(bar.getWindowToken(),0);
   bars.loadedPage(null);homeOverlay.remove(web);root.requestFocus();web.onResume();web.setTag(u);bar.setText(u);bar.setSelection(0);attach();web.loadUrl(u);
  }
@@ -1285,11 +1338,25 @@ public class Browser extends Activity {
   if(onWeb){
    homeOverlay.add(web);select(web);return;
   }
+  confirmExit();
+ }
+ void confirmExit(){
+  int active=0,queued=0;long speed=0;
+  for(Task t:tasks)if(canPause(t)){
+   if(t.running){active++;speed+=t.speed;}else queued++;
+  }
+  if(active+queued>0&&prefs.getBoolean("askDownloadExit",true)){
+   new Prompt.Builder(this).centered().setAppLogo().setTitle("Exit Nodi Browser?")
+    .setMessage(active+" active • "+queued+" queued • "+android.text.format.Formatter.formatFileSize(this,speed)+"/s\n\nKeep downloading in the background?")
+    .setNegativeButton("Cancel",null)
+    .setNeutralButton("Pause & exit",(d,i)->{pauseAll(false);finish();})
+    .setPositiveButton("Exit & continue downloads",(d,i)->{continueOnExit=true;finish();}).show();
+   return;
+  }
   new Prompt.Builder(this).centered().setAppLogo().setTitle("Exit Nodi Browser?")
    .setMessage("Ready to end this browsing session?")
    .setNegativeButton("Cancel",null).setPositiveButton("Exit",(d,i)->finish()).show();
  }
- static final java.util.concurrent.ExecutorService prefsWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
  void remember(String k,String u){
   if(k.equals("history")&&(!prefs.getBoolean("saveHistory",true)||MediaLinks.transientUrl(u)))return;
   ArrayList<String> a=new ArrayList<>(Arrays.asList(prefs.getString(k,"").split("\n")));
@@ -1404,7 +1471,7 @@ public class Browser extends Activity {
    refreshBar[0].run();
   };
   q.addTextChangedListener(new Watch(){public void afterTextChanged(android.text.Editable e){applyFilter[0].run();}});
-  ListView list=new ListView(this);list.setItemsCanFocus(true);list.setAdapter(adapter);list.setBackground(bg(panel,18));list.setDivider(new InsetDrawable(new ColorDrawable(0xff3b3e43),dp(56),0,dp(14),0));list.setDividerHeight(1);
+  ListView list=new ListView(this);list.setItemsCanFocus(true);list.setAdapter(adapter);list.setBackground(bg(panel,18));list.setDivider(new InsetDrawable(new ColorDrawable(divider()),dp(56),0,dp(14),0));list.setDividerHeight(1);
   LinearLayout l=box(false);l.setPadding(dp(12),dp(10),dp(12),dp(10));
   LinearLayout head=box(true);
   cell(head,label(key.equals("marks")?"Bookmarks":key.equals("later")?"Watch later":"History",19,ink));
@@ -1624,7 +1691,7 @@ public class Browser extends Activity {
   registerDialog(d);
   d.requestWindowFeature(Window.FEATURE_NO_TITLE);d.setContentView(v);
   Window win=d.getWindow();
-  win.setBackgroundDrawable(bg(centered?panel:base,centered?26:22));
+  Appearance.bars(win,light);win.setBackgroundDrawable(bg(centered?panel:base,centered?26:22));
   win.setWindowAnimations(d instanceof HistoryDialog?0:page?panelAnimStyle():!motion()?0:centered?android.R.style.Animation_Dialog:getResources().getIdentifier("Slide","style",getPackageName()));
   win.setGravity(centered?Gravity.CENTER:Gravity.BOTTOM);
   win.setDimAmount(centered?.58f:.48f);
@@ -1779,7 +1846,7 @@ public class Browser extends Activity {
  void settings(){new SettingsPanel(this,library!=null&&library.isShowing());}
  String size(long n){return n<0?"Unknown size":android.text.format.Formatter.formatFileSize(this,n);}
  void offer(String u,String cd,String mime,long len,String title){
-  boolean detected=Playlist.matches(u)||mime!=null&&mime.split(";")[0].trim().toLowerCase(Locale.ROOT).endsWith("mpegurl");
+  boolean detected=Playlist.matches(u)||mime!=null&&Filespec.mediaType(mime).endsWith("mpegurl");
   offer(u,cd,mime,len,title,detected);
  }
  static final java.util.concurrent.ExecutorService dataSaveWorker=java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -1789,7 +1856,7 @@ public class Browser extends Activity {
   if(comma<5){toast("Invalid file data");return;}
   String meta=dataUrl.substring(5,comma);
   boolean b64=meta.endsWith(";base64");
-  String rawMime=meta.replace(";base64","").split(";")[0].trim();
+  String rawMime=Filespec.mediaType(meta);
   final String mime=rawMime.isEmpty()?"application/octet-stream":rawMime;
   String name=Filespec.name("https://local/download",cd,mime,"download");
   String payload=dataUrl.substring(comma+1);
@@ -1815,7 +1882,7 @@ public class Browser extends Activity {
   if(!safe(u)){toast("Open a direct web link first");return;}
   if(u.startsWith("http://")){toast("Use a secure HTTPS download link");return;}
   if(hls&&!"application/zip".equals(mime)&&!"video/mp2t".equals(mime)){
-   int selected=prefs.getInt("hls_choice",0);
+   int selected=option("hls_choice",0,3);
    if(selected!=0){offer(u,cd,selected==1?"application/zip":"video/mp2t",-1,title,true);return;}
    new HlsPicker(this,-1,i->offer(u,cd,i==1?"application/zip":"video/mp2t",-1,title,true));return;
   }
@@ -1823,7 +1890,8 @@ public class Browser extends Activity {
   String format=archive?"application/zip":mime;
   String name=Filespec.submitted(Filespec.name(u,cd,format,title),"",archive,hls);
   String guessed=URLConnectionType(name);
-  String type=format==null||format.equals("application/octet-stream")||format.equals("video/unknown")?guessed:format.split(";")[0];
+  String mimeType=Filespec.mediaType(format);
+  String type=mimeType.isEmpty()||mimeType.equals("application/octet-stream")||mimeType.equals("video/unknown")?guessed:mimeType;
   LinearLayout l=box(false);l.setPadding(dp(12),dp(14),dp(12),dp(16));
   LinearLayout heading=box(true);line(l,heading);
   TextView caption=label(archive?"Save archive":hls?"Save stream":"Save to device",18,ink);
@@ -1894,7 +1962,7 @@ public class Browser extends Activity {
  }
  void submit(Task task){
    tasks.add(0,task);
-   if(Build.VERSION.SDK_INT>=33&&prefs.getBoolean("notify",true)&&!prefs.getBoolean("notificationAsked",false)&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
+   if(Build.VERSION.SDK_INT>=33&&(prefs.getBoolean("notify",true)||prefs.getBoolean("downloadControls",true))&&!prefs.getBoolean("notificationAsked",false)&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
     {prefs.edit().putBoolean("notificationAsked",true).apply();requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);}
    start(this,task);if(libraryRefresh!=null)libraryRefresh.run();toast("Download started: "+task.name);
  }
@@ -1916,12 +1984,10 @@ public class Browser extends Activity {
    new SettingsPanel(this,true);
   });
   ImageButton btnMore=glyph("menu","Download actions",()->choose("Downloads",new String[]{"Pause all","Resume paused","Watch later","Clear completed records"},action->{
-   if(action==0){for(Task t:tasks){
-    if(t.uri.isEmpty()&&!t.status.equals("Saving")&&(t.running||t.status.equals("Queued"))){
-     t.pause=true;t.status=t.running?"Pausing":"Paused";t.save();
-    }
-   }if(libraryRefresh!=null)libraryRefresh.run();}
-   if(action==1){for(Task t:tasks)if(!t.running&&t.status.startsWith("Paused"))start(this,t);if(libraryRefresh!=null)libraryRefresh.run();}
+   if(action==0||action==1){
+    if(action==0)pauseAll(false);else resumePaused(this,false);
+    if(libraryRefresh!=null)libraryRefresh.run();
+   }
    if(action==2){if(library!=null&&library.isShowing())library.dismiss();links("later");}
    if(action==3)new Prompt.Builder(this).setTitle("Clear downloads?").setMessage("Remove completed records? Saved files will stay in Downloads.")
     .setPositiveButton("Clear",(dlg,index)->{
@@ -1969,10 +2035,12 @@ public class Browser extends Activity {
    if(!d.isShowing()||isFinishing())return;
    if(!appVisible)return;
    boolean anyActive=false;
-   for(Task t:tasks)if(t.running||"Downloading".equals(t.status)||"Starting".equals(t.status)||"Queued".equals(t.status)||"Pausing".equals(t.status)||"Saving".equals(t.status)){anyActive=true;break;}
    String q=filter.getText().toString().toLowerCase(Locale.ROOT);
    StringBuilder state=new StringBuilder(q).append('/').append(mode[0]).append('/').append(selection.revision);
-   for(Task t:tasks)state.append(t.id).append(t.uri).append(t.type).append(t.deleting).append(t.status).append(t.name).append(t.total>0).append(t.running).append(t.cancel);
+   for(Task t:tasks){
+    anyActive|=t.live();
+    state.append(t.id).append(t.uri).append(t.type).append(t.deleting).append(t.status).append(t.name).append(t.total>0).append(t.running).append(t.cancel);
+   }
    String key=state.toString();
    if(previous.equals(key)){
     if(anyActive){
@@ -2021,7 +2089,7 @@ public class Browser extends Activity {
      }
      if(!next.contentEquals(status.getText()))status.setText(next);
     };
-    refresh.run();progressUpdates.put(t,refresh);
+    refresh.run();if(t.live())progressUpdates.put(t,refresh);
     if(!selection.selecting&&!t.deleting&&!t.cancel){
     if(needsLink(t))line(card,btn("Get a fresh link",()->recover(t)));
     else if(t.status.contains("HLS playlist detected"))line(card,btn("Choose HLS format",()->offer(t.url,null,null,-1,t.name,true)));
@@ -2064,7 +2132,7 @@ public class Browser extends Activity {
    choose(t.name,new String[]{"Pause","Details","Cancel download"},i->{
     if(i==1){details(t);return;}
     if(!t.uri.isEmpty()||t.status.equals("Saving")){toast("Already saving");return;}
-    t.cancel=i==2;t.pause=true;t.status="Pausing";
+    t.cancel=i==2;t.interrupted=false;t.pause=true;t.status="Pausing";t.save();
     if(!t.running){
      if(t.cancel){tasks.remove(t);t.part.delete();prefs.edit().remove("job"+t.id).apply();}
      else {t.status="Paused";t.save();}
@@ -2097,12 +2165,27 @@ public class Browser extends Activity {
      EditText e=input("Name");e.setText(t.name);
      new Prompt.Builder(this).setTitle("Rename").setView(e).setPositiveButton("Save",(dlg,k)->{
       ContentValues vals=new ContentValues();vals.put("_display_name",Filespec.clean(e.getText().toString()));
-      try{
-       if(getContentResolver().update(u,vals,null,null)!=1)throw new IOException();
-       try(android.database.Cursor c=getContentResolver().query(u,new String[]{"_display_name"},null,null,null)){
-        if(c.moveToFirst()){t.name=c.getString(0);t.save();if(libraryRefresh!=null)libraryRefresh.run();}
-       }
-      }catch(Exception ex){toast("Rename failed");}
+      if(t.deleting||t.remove||t.running)return;
+      t.deleting=true;
+      storage.execute(()->{
+       String result=null;
+       try{
+        if(getContentResolver().update(u,vals,null,null)==1){
+         result=vals.getAsString("_display_name");
+         try(android.database.Cursor c=getContentResolver().query(u,new String[]{"_display_name"},null,null,null)){
+          if(c!=null&&c.moveToFirst()&&!c.isNull(0))result=c.getString(0);
+         }
+        }
+       }catch(RuntimeException ignored){}
+       final String name=result;
+       runOnUiThread(()->{
+        t.deleting=false;
+        if(name!=null&&!t.remove){t.name=name;t.save();}
+        if(isFinishing()||isDestroyed())return;
+        if(name==null)toast("Rename failed");
+        if(libraryRefresh!=null)libraryRefresh.run();
+       });
+      });
      }).setNegativeButton("Cancel",null).show();
     }
     if(i==3)offer(t.url.isEmpty()?t.page:t.url,null,t.type,t.total,"copy-"+t.name,t.hls);
@@ -2115,17 +2198,23 @@ public class Browser extends Activity {
  static String displayLink(String link){
   return link==null?"":link.replaceFirst("[?#].*$","…");
  }
+ static final java.util.concurrent.ExecutorService storage=java.util.concurrent.Executors.newSingleThreadExecutor();
  void details(Task t){
   LinearLayout l=box(false);l.setPadding(dp(14),dp(10),dp(14),dp(14));
   LinearLayout head=box(true);cell(head,label("Details",20,ink));l.addView(head);
-  String location="";
-  if(!t.uri.isEmpty())try(android.database.Cursor c=getContentResolver().query(Uri.parse(t.uri),new String[]{"relative_path"},null,null,null)){
-   if(c.moveToFirst())location=c.getString(0);
-  }catch(Exception ignored){}
   LinearLayout group=box(false);group.setBackground(bg(panel,18));l.addView(group);
-  ListUi.row(this,group,blue,"folder",size(t.total),location.isEmpty()?t.status:location);
+  LinearLayout folder=ListUi.row(this,group,blue,"folder",size(t.total),t.status);
+  if(!t.uri.isEmpty())storage.execute(()->{
+   try(android.database.Cursor c=getContentResolver().query(Uri.parse(t.uri),new String[]{"relative_path"},null,null,null)){
+    if(c==null||!c.moveToFirst())return;
+    String path=c.getString(0);
+    if(path!=null&&!path.isEmpty())runOnUiThread(()->{
+     if(!isDestroyed()&&folder.isAttachedToWindow())((TextView)ListUi.text(folder).getChildAt(1)).setText(path);
+    });
+   }catch(RuntimeException ignored){}
+  });
   for(String[] value:new String[][]{{"File name",t.name},{"File URL",t.url},{"Page URL",t.page}}){
-   if(value[1].isEmpty())continue;
+   if(value[1]==null||value[1].isEmpty())continue;
    boolean file=value[0].equals("File name");
    String shown=file?value[1]:displayLink(value[1]);
    LinearLayout row=ListUi.row(this,group,SettingsPanel.SKY,file?"file":"link",
@@ -2150,12 +2239,25 @@ public class Browser extends Activity {
   if(t.uri.isEmpty())prompt.setMessage("This removes the download and discards any partial file.");
   else prompt.setView(file);
   prompt.setPositiveButton("Delete",(d,i)->{
-   if(t.running)return;
-   try{
-    if(file.isChecked()&&!t.uri.isEmpty()&&getContentResolver().delete(Uri.parse(t.uri),null,null)==0){toast("File could not be deleted");return;}
+   if(t.running||t.deleting||t.remove)return;
+   if(file.isChecked()&&!t.uri.isEmpty()){
+    t.deleting=true;
+    storage.execute(()->{
+     boolean deleted=false;
+     try{deleted=getContentResolver().delete(Uri.parse(t.uri),null,null)>0;}catch(RuntimeException ignored){}
+     final boolean success=deleted;
+     runOnUiThread(()->{
+      t.deleting=false;
+      boolean removed=success&&DownloadSelection.forget(t);
+      if(isFinishing()||isDestroyed())return;
+      if(!removed)toast("File could not be deleted");
+      if(libraryRefresh!=null)libraryRefresh.run();
+     });
+    });
+   }else{
     if(!DownloadSelection.forget(t))toast("Partial file could not be deleted");
     if(libraryRefresh!=null)libraryRefresh.run();
-   }catch(Exception ex){toast("Delete failed");}
+   }
   }).setNegativeButton("Cancel",null).show();
  }
 }

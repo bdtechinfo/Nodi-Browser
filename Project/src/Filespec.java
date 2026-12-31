@@ -56,9 +56,15 @@ class Filespec {
   String[] pairs={"mp4 video/mp4","m4v video/x-m4v","mkv video/x-matroska","webm video/webm","mov video/quicktime","avi video/x-msvideo","3gp video/3gpp","flv video/x-flv","mpeg video/mpeg","mpg video/mpeg","ts video/mp2t","mts video/mp2t","m2ts video/mp2t","wmv video/x-ms-wmv","asf video/x-ms-asf","ogv video/ogg","pdf application/pdf","mp3 audio/mpeg","jpg image/jpeg","png image/png","zip application/zip","bin application/octet-stream"};
   for(String p:pairs){String[] a=p.split(" ");types.put(a[0],a[1]);}
  }
+ static String mediaType(String mime){
+  if(mime==null)return "";
+  int end=mime.indexOf(';');
+  return (end<0?mime:mime.substring(0,end)).trim().toLowerCase(Locale.ROOT);
+ }
  static String byMime(String mime){
-  if(mime!=null)for(Map.Entry<String,String> e:types.entrySet())
-   if(!e.getKey().equals("bin")&&e.getValue().equalsIgnoreCase(mime.split(";")[0].trim()))return e.getKey();
+  mime=mediaType(mime);
+  if(!mime.isEmpty())for(Map.Entry<String,String> e:types.entrySet())
+   if(!e.getKey().equals("bin")&&e.getValue().equals(mime))return e.getKey();
   return "";
  }
  static String extension(String n){

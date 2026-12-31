@@ -90,7 +90,7 @@ class Transfer {
     if(c.getContentLengthLong()>=0&&c.getContentLengthLong()!=end-offset)throw new Restart();
     if(tag.isEmpty())tag=validator;
    }
-   String content=String.valueOf(c.getContentType()).split(";")[0].trim().toLowerCase(java.util.Locale.ROOT);
+   String content=Filespec.mediaType(c.getContentType());
    if(content.endsWith("mpegurl"))throw new UnsupportedHls();
    if(content.equals("text/html")||content.equals("application/xhtml+xml"))
     throw new Playlist.Unsupported("Web page returned. Check login or link expiry.");

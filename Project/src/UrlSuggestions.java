@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
 import java.util.*;
+import java.util.concurrent.*;
 import static io.nodi.browser.Transfers.prefs;
 
 /** Live history, bookmark & pinned-shortcut autocomplete dropdown while typing in the URL/search box. */
@@ -30,6 +31,15 @@ final class UrlSuggestions {
  final LinearLayout overlayCard;
  LinearLayout inlineCard;
  EditText activeInput;
+ private static final ExecutorService SEARCH=Executors.newSingleThreadExecutor();
+ private Future<?> running;
+ private Runnable pending;
+ private int generation;
+ void cancelPending(){
+  generation++;
+  if(pending!=null){b.clock.removeCallbacks(pending);pending=null;}
+  if(running!=null){running.cancel(true);running=null;}
+ }
 
  UrlSuggestions(Browser owner){
   b=owner;
@@ -48,7 +58,7 @@ final class UrlSuggestions {
 
  private void DrawableBg(LinearLayout card){
   GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-   new int[]{0xff1b2731,0xff141d25});
+   b.light?new int[]{Color.WHITE,0xfff3f6f8}:new int[]{0xff1b2731,0xff141d25});
   glass.setCornerRadius(b.dp(18));
   glass.setStroke(Math.max(1,b.dp(1)),0x486df2ce);
   card.setBackground(glass);
@@ -75,6 +85,7 @@ final class UrlSuggestions {
  }
 
  void hide(){
+  cancelPending();
   overlayCard.setVisibility(View.GONE);
   overlayCard.removeAllViews();
   if(inlineCard!=null){
@@ -85,7 +96,7 @@ final class UrlSuggestions {
 
  static List<Item> match(Browser b,String rawQuery,String currentTabUrl){
   String q=rawQuery==null?"":rawQuery.trim().toLowerCase(Locale.ROOT);
-  String strippedQ=q.replaceFirst("^https?://","").replaceFirst("^www\\.","");
+  String strippedQ=stripPrefix(q);
   Map<String,Item> found=new LinkedHashMap<>();
 
   // 1) Browsing History FIRST (sorted by latest visit timestamp so newest searches/sites stay on top)
@@ -119,6 +130,7 @@ final class UrlSuggestions {
 
   // 3) Saved Bookmarks
   for(String u:prefs.getString("marks","").split("\n")){
+   if(Thread.currentThread().isInterrupted())return Collections.emptyList();
    if(!b.safe(u)||MediaLinks.transientUrl(u)||found.containsKey(u))continue;
    String name=LibraryInfo.name(u);
    String folder=LibraryInfo.folder(u);
@@ -134,8 +146,12 @@ final class UrlSuggestions {
   return list.size()>6?new ArrayList<>(list.subList(0,6)):list;
  }
 
+ private static String stripPrefix(String value){
+  int offset=value.startsWith("https://")?8:value.startsWith("http://")?7:0;
+  return value.substring(value.startsWith("www.",offset)?offset+4:offset);
+ }
  private static int scoreMatch(String q,String title,String url,int baseBonus){
-  String clean=url.toLowerCase(Locale.ROOT).replaceFirst("^https?://","").replaceFirst("^www\\.","");
+  String clean=stripPrefix(url.toLowerCase(Locale.ROOT));
   String t=title==null?"":title.toLowerCase(Locale.ROOT);
   if(q.isEmpty())return baseBonus;
   if(clean.startsWith(q))return 120+baseBonus;
@@ -164,6 +180,7 @@ final class UrlSuggestions {
  }
 
  void update(EditText source,boolean inline){
+  cancelPending();
   if(source==null||!source.hasFocus()){
    hide();
    return;
@@ -185,7 +202,29 @@ final class UrlSuggestions {
    return;
   }
 
-  List<Item> items=match(b,trimmed,activeUrl);
+  if(prefs.getString("marks","").length()>4096||prefs.getString("history","").length()>4096){
+   hide();
+   int request=generation;
+   pending=()->{
+    pending=null;
+    running=SEARCH.submit(()->{
+     List<Item> results=match(b,trimmed,activeUrl);
+     if(Thread.currentThread().isInterrupted())return;
+     b.clock.post(()->{
+      if(generation!=request||!b.appVisible||b.isFinishing()||b.isDestroyed()
+         ||b.urlSuggestions!=this||!source.hasFocus()||!text.contentEquals(source.getText()))return;
+      running=null;
+      showResults(source,inline,trimmed,results);
+     });
+    });
+   };
+   b.clock.postDelayed(pending,70);
+   return;
+  }
+  showResults(source,inline,trimmed,match(b,trimmed,activeUrl));
+ }
+
+ private void showResults(EditText source,boolean inline,String trimmed,List<Item> items){
   if(items.isEmpty()){
    hide();
    return;
@@ -215,7 +254,7 @@ final class UrlSuggestions {
    final Item item=items.get(i);
    if(i>0){
     View div=new View(b);
-    div.setBackgroundColor(0x1fffffff);
+    div.setBackgroundColor(b.light?b.divider():0x1fffffff);
     LinearLayout.LayoutParams dlp=new LinearLayout.LayoutParams(-1,1);
     dlp.setMargins(b.dp(38),0,b.dp(12),0);
     target.addView(div,dlp);

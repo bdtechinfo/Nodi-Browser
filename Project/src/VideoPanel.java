@@ -20,6 +20,12 @@ final class VideoPanel {
  double duration,rate=1;
  boolean dragging,hasVideo;
  final Runnable poll=this::refresh;
+ private int generation;
+ void stopPolling(){generation++;b.clock.removeCallbacks(poll);}
+ void schedule(long delay){
+  stopPolling();
+  if(b.appVisible&&dialog.isShowing()&&owner==b.web)b.clock.postDelayed(poll,delay);
+ }
 
  VideoPanel(Browser browser){
   b=browser;owner=b.web;
@@ -38,11 +44,11 @@ final class VideoPanel {
     if(user)time.setText(stamp(duration*value/1000)+" / "+stamp(duration));
    }
    public void onStartTrackingTouch(SeekBar bar){dragging=true;}
-   public void onStopTrackingTouch(SeekBar bar){dragging=false;b.videoControl(6,duration*bar.getProgress()/1000);b.clock.postDelayed(poll,80);}
+   public void onStopTrackingTouch(SeekBar bar){dragging=false;b.videoControl(6,duration*bar.getProgress()/1000);schedule(80);}
   });
   LinearLayout controls=b.box(true);transport.addView(controls);
   Button back=b.btn("−10 s",()->{b.videoControl(1,1);refresh();});back.setContentDescription("Back 10 seconds");b.cell(controls,back);
-  play=b.glyph("play","Play or pause",()->{b.videoControl(0,1);b.clock.postDelayed(poll,80);});play.setBackground(b.control(0xff394944,16));b.cell(controls,play);
+  play=b.glyph("play","Play or pause",()->{b.videoControl(0,1);schedule(80);});play.setBackground(b.control(0xff394944,16));b.cell(controls,play);
   Button forward=b.btn("+10 s",()->{b.videoControl(2,1);refresh();});forward.setContentDescription("Forward 10 seconds");b.cell(controls,forward);
   LinearLayout group=ListUi.section(b,body,"PLAYBACK",SettingsPanel.LAVENDER);
   LinearLayout muteRow=ListUi.row(b,group,SettingsPanel.LAVENDER,"sound","Mute",null);
@@ -65,7 +71,7 @@ final class VideoPanel {
    new String[]{"0.5×","1×","1.5×","2×"},rate>=0.5&&rate<=2&&rate*2==Math.floor(rate*2)?(int)(rate*2)-1:-1,i->{b.videoControl(5,(i+1)*0.5);refresh();}));
   option(group,"expand","Picture in picture",()->{dialog.dismiss();b.pip();});
   b.activeVideoPanel=this;
-  dialog.setOnDismissListener(d->{b.clock.removeCallbacks(poll);b.unregisterDialog(dialog);if(b.activeVideoPanel==this)b.activeVideoPanel=null;});
+  dialog.setOnDismissListener(d->{stopPolling();b.unregisterDialog(dialog);if(b.activeVideoPanel==this)b.activeVideoPanel=null;});
   refresh();
  }
  TextView option(LinearLayout group,String icon,String name,Runnable action){
@@ -78,14 +84,15 @@ final class VideoPanel {
   return n>=3600?String.format(Locale.ROOT,"%d:%02d:%02d",n/3600,n/60%60,n%60):String.format(Locale.ROOT,"%02d:%02d",n/60,n%60);
  }
  void refresh(){
-  b.clock.removeCallbacks(poll);
+  stopPolling();
+  int request=generation;
   if(!dialog.isShowing()||b.isDestroyed()||b.isFinishing())return;
   if(owner!=b.web){dialog.dismiss();return;}
   if(!b.appVisible)return;
   owner.evaluateJavascript("typeof window.__nodiState==='function' && window.__nodiState()",raw->{
-   if(!dialog.isShowing()||b.isDestroyed())return;
+   if(request!=generation||!dialog.isShowing()||b.isDestroyed()||b.isFinishing()||!b.appVisible||owner!=b.web)return;
    boolean activePlaying=!dragging&&render(raw);
-   if(activePlaying&&b.appVisible)b.clock.postDelayed(poll,750);
+   if(activePlaying)schedule(750);
   });
  }
  boolean render(String raw){

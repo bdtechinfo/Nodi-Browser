@@ -47,7 +47,7 @@ public final class FirefoxDownload extends Activity {
   super.onCreate(state);
   if(state!=null){finish();return;}
   String url=source(getIntent());
-  if(url==null){done("Unsupported video link");return;}
+  if(url==null||!UpdateJob.available(this)&&HostRules.isRestrictedMediaHost(url)){done("Unsupported video link");return;}
   init(this);
   if(!prefs.getBoolean("externalDownloads",false)){
    new AlertDialog.Builder(this).setTitle("Allow direct downloads?")

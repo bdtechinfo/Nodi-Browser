@@ -75,6 +75,7 @@ final class CloudAccount {
  }
 
  private static Drawable interactiveButtonBg(Browser b,int topCol,int botCol,int hoverTop,int hoverBot,int strokeCol,int radiusDp,int rippleCol){
+  if(b.light&&android.graphics.Color.luminance(topCol)<.3f)return b.control(0xffe0efec,radiusDp);
   GradientDrawable idle=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{topCol,botCol});
   idle.setCornerRadius(b.dp(radiusDp));
   if(strokeCol!=0)idle.setStroke(Math.max(1,b.dp(1)),strokeCol);
@@ -113,9 +114,9 @@ final class CloudAccount {
   input.setPadding(b.dp(10),b.dp(10),b.dp(6),b.dp(10));
   input.setTextSize(14);
   input.setTextColor(b.ink);
-  input.setHintTextColor(0xff8c99a6);
+  input.setHintTextColor(b.light?b.muted:0xff8c99a6);
   input.setOnFocusChangeListener((v,hasFocus)->{
-   boxBg.setColor(hasFocus?0xff16262f:0xff1c242c);
+   boxBg.setColor(b.light?b.tile:hasFocus?0xff16262f:0xff1c242c);
    boxBg.setStroke(Math.max(1,b.dp(hasFocus?1:1)),hasFocus?0xff6df2ce:0x2effffff);
    lead.setImageDrawable(b.icon(iconKey,17,hasFocus?b.blue:0xff8fa3b0));
   });
@@ -131,7 +132,7 @@ final class CloudAccount {
   LinearLayout root=b.box(false);
   root.setPadding(b.dp(18),b.dp(14),b.dp(18),b.dp(18));
   GradientDrawable sheetSurface=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-   new int[]{0xff18222a,0xff131a21});
+   b.light?new int[]{b.panel,b.base}:new int[]{0xff18222a,0xff131a21});
   sheetSurface.setCornerRadius(b.dp(26));
   sheetSurface.setStroke(Math.max(1,b.dp(1)),0x366df2ce);
 
@@ -147,7 +148,7 @@ final class CloudAccount {
   Drawable brandLogo=b.getDrawable(b.getResources().getIdentifier("ic_brand_mark","drawable",b.getPackageName()));
   if(brandLogo!=null)badge.setImageDrawable(brandLogo);
   else badge.setImageDrawable(b.icon("shield",20,b.blue));
-  GradientDrawable badgeBg=b.bg(0x246df2ce,13);
+  GradientDrawable badgeBg=b.bg(b.light?0xff1b323c:0x246df2ce,13);
   badgeBg.setStroke(1,0x486df2ce);
   badge.setBackground(badgeBg);
   badge.setPadding(b.dp(7),b.dp(7),b.dp(7),b.dp(7));
@@ -368,7 +369,7 @@ final class CloudAccount {
     bannerBg.setColor(0x2eff8a75);
     bannerBg.setStroke(1,0x66ffbca9);
     spinner.setVisibility(View.GONE);
-    statusText.setTextColor(0xffffc9ba);
+    statusText.setTextColor(b.light?0xff9e3022:0xffffc9ba);
     statusText.setText(message);
     statusBanner.setVisibility(View.VISIBLE);
    }
@@ -382,9 +383,9 @@ final class CloudAccount {
    boolean reg=isRegister[0];
    Drawable activeSeg=interactiveButtonBg(b,0xff26433c,0xff1d342f,0xff2f5249,0xff24403a,0x666df2ce,12,0x2ca1e3cf);
    signInTab.setBackground(!reg?activeSeg:b.control(Color.TRANSPARENT,12));
-   signInTab.setTextColor(!reg?b.blue:0xff8f9eab);
+   signInTab.setTextColor(!reg?b.blue:b.light?b.muted:0xff8f9eab);
    registerTab.setBackground(reg?activeSeg:b.control(Color.TRANSPARENT,12));
-   registerTab.setTextColor(reg?b.blue:0xff8f9eab);
+   registerTab.setTextColor(reg?b.blue:b.light?b.muted:0xff8f9eab);
 
    confirmWrap.setVisibility(reg?View.VISIBLE:View.GONE);
    forgotBtn.setVisibility(reg?View.GONE:View.VISIBLE);
@@ -631,9 +632,9 @@ final class CloudAccount {
  }
 
  static void openGoogleWebSheet(Browser b,String authUri,String sessionId,Runnable onChanged,AuthUiFeedback feedback){
-  Dialog sheet=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
+  Dialog sheet=new Dialog(b,b.panelTheme());
   LinearLayout root=b.box(false);
-  root.setBackgroundColor(0xff131a21);
+  root.setBackgroundColor(b.light?b.base:0xff131a21);
 
   LinearLayout head=b.box(true);
   head.setPadding(b.dp(6),b.dp(4),b.dp(12),b.dp(4));
@@ -651,7 +652,7 @@ final class CloudAccount {
   root.addView(bar,-1,b.dp(2));
 
   WebView authWeb=new WebView(b);
-  authWeb.setBackgroundColor(0xff131a21);
+  authWeb.setBackgroundColor(b.light?b.base:0xff131a21);
   WebSettings s=authWeb.getSettings();
   s.setJavaScriptEnabled(true);
   s.setDomStorageEnabled(true);
@@ -758,8 +759,8 @@ final class CloudAccount {
   });
   Window w=sheet.getWindow();
   if(w!=null){
-   w.setStatusBarColor(0xff131a21);
-   w.setNavigationBarColor(0xff131a21);
+   w.setStatusBarColor(b.light?b.base:0xff131a21);
+   w.setNavigationBarColor(b.light?b.base:0xff131a21);
    w.setWindowAnimations(b.panelAnimStyle());
   }
   b.registerDialog(sheet);
@@ -866,7 +867,7 @@ final class CloudAccount {
  }
 
  static void showAccount(Browser b,Runnable onChanged){
-  Dialog dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
+  Dialog dialog=new Dialog(b,b.panelTheme());
   LinearLayout root=b.box(false);
   root.setBackgroundColor(b.base);
   LinearLayout head=b.box(true);
@@ -891,7 +892,7 @@ final class CloudAccount {
 
   LinearLayout hero=b.box(false);
   GradientDrawable heroGlass=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-   new int[]{0xee1c3531,0xee152329});
+   b.light?new int[]{0xffe1f4ee,0xffedf4f7}:new int[]{0xee1c3531,0xee152329});
   heroGlass.setCornerRadius(b.dp(20));
   heroGlass.setStroke(Math.max(1,b.dp(1)),0x486df2ce);
   hero.setBackground(heroGlass);
@@ -1159,7 +1160,10 @@ final class CloudAccount {
       PageCache.configure(tab.getSettings(),fastBackOn);
       tab.getSettings().setTextZoom(prefs.getInt("zoom",100));
       tab.getSettings().setLoadsImagesAutomatically(prefs.getBoolean("images",true));
-      ((FilteredClient)tab.getWebViewClient()).enabled=prefs.getBoolean("block",true);
+      if(tab.getWebViewClient() instanceof FilteredClient){
+       FilteredClient client=(FilteredClient)tab.getWebViewClient();
+       client.enabled=prefs.getBoolean("block",true);client.syncDocumentStart(tab);
+      }
       if(b.safe(tab.getUrl()))tab.evaluateJavascript(b.modeScript(),null);
      }
      b.syncUnifiedBackdrop(b.web==null||b.url(b.web).isEmpty()||b.homeOverlay.contains(b.web));
@@ -1229,7 +1233,7 @@ final class CloudAccount {
   root.put("homeShortcuts",shortcuts);
 
   JSONObject settings=new JSONObject();
-  String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","blockAggressive","blockPopups","vpnOnly","fill","notify","reconnect","wifi","charging","updates"};
+  String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","blockAggressive","blockPopups","vpnOnly","fill","notify","backgroundDownloads","askDownloadExit","resumeInterrupted","downloadControls","reconnect","wifi","charging","updates"};
   for(String k:boolKeys)if(prefs.contains(k))settings.put(k,prefs.getBoolean(k,true));
   String[] intKeys={"engine","theme","zoom","player_mode","hls_choice","limit","speedKB"};
   for(String k:intKeys)if(prefs.contains(k))settings.put(k,prefs.getInt(k,0));
@@ -1243,7 +1247,7 @@ final class CloudAccount {
   SharedPreferences.Editor edit=prefs.edit();
 
   LinkedHashSet<String> marks=new LinkedHashSet<>();
-  for(String u:prefs.getString("marks","").split("\n"))if(b.safe(u)&&!MediaLinks.transientUrl(u))marks.add(u);
+  for(String u:prefs.getString("marks","").split("\n"))if(b.safe(u))marks.add(u);
   int addedMarks=0;
   JSONArray cloudMarks=root.optJSONArray("marks");
   if(cloudMarks!=null){
@@ -1328,7 +1332,7 @@ final class CloudAccount {
 
   JSONObject settings=root.optJSONObject("settings");
   if(settings!=null){
-   String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","blockAggressive","blockPopups","vpnOnly","fill","notify","reconnect","wifi","charging","updates"};
+   String[] boolKeys={"fastBack","images","reduce","autobar","saveHistory","block","blockAggressive","blockPopups","vpnOnly","fill","notify","backgroundDownloads","askDownloadExit","resumeInterrupted","downloadControls","reconnect","wifi","charging","updates"};
    for(String k:boolKeys)if(settings.has(k))edit.putBoolean(k,settings.optBoolean(k));
    String[] intKeys={"engine","theme","zoom","player_mode","hls_choice","limit","speedKB"};
    int[][] allowed={{0,1,2},{0,1,2,3,4,5},{85,100,115,130},{0,1,2},{0,1,2},{1,2,3,4,5},{0,128,256,512,1024,2048,4096}};

@@ -33,6 +33,7 @@ final class Prompt extends Dialog {
    if(text==null)return which==BUTTON_POSITIVE?"tick":"close";
    String low=text.toLowerCase(java.util.Locale.ROOT);
    if(which==BUTTON_NEGATIVE)return "close";
+   if(low.startsWith("pause"))return "pause";
    if(low.contains("delete")||low.contains("remove")||low.contains("clear")||low.contains("close all"))return "trash";
    if(low.contains("download")||low.contains("export"))return "download";
    if(low.contains("restore")||low.contains("restart")||low.contains("retry"))return "refresh";
@@ -51,7 +52,7 @@ final class Prompt extends Dialog {
    if(centered){
     boolean exit=which==BUTTON_POSITIVE;
     action.setBackground(b.control(exit?0xffffb59e:0xff294842,14));
-    action.setTextColor(fg);
+    action.setTextColor(b.light&&which!=BUTTON_POSITIVE?b.blue:fg);
    }else if(which==BUTTON_POSITIVE){
     action.setBackground(b.control(destructive?0xffffbca9:b.blue,13));
     action.setTextColor(b.base);

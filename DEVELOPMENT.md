@@ -21,3 +21,7 @@ The full QA suite is retained locally by maintainers. A public checkout can buil
 ## Independent releases
 
 Read each MV3 manifest separately when building Setup. Verify the three embedded manifests in Payload.zip and the protocol 1 health check. Keep Android as GitHub Latest. Verify the five product links in docs/privacy.html both online and with the API rate limited. Keep the alternative Firefox AMO ZIP under Backup-only/.
+
+### Android regression checks for maintainers
+
+Use the local UI harness with `./test-ui.ps1 -TestApk "out/Nodi-Browser-0.68.apk"` (replace the filename with the current candidate, relative to Project). Keep preview builds separate from published artifacts. Check an oversized session with the active tab beyond 30, stale suggestions after rapid edits with 5,000 bookmarks, five queued transfers, video dismissal and cloud merge with local-only bookmarks. Measure input handling separately from suggestion delivery. Confirm background transfers, power, responsiveness and account recovery on a device before claiming runtime coverage.

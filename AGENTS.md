@@ -4,7 +4,7 @@
 - **Live Releases:** `https://github.com/bdtechinfo/Nodi-Browser/releases`
 - **Canonical Evergreen Privacy Policy & User Guide:** `https://www.jaberit.com/p/privacy-policy-complete-user-guide-nodi.html`
 - **Android Package:** `io.nodi.browser` (`minSdkVersion="29"`, GitHub `targetSdkVersion="34"`, Play Store `targetSdkVersion="36"`)
-- **Active Baseline:** Android `0.67` (`versionCode="67"`) · Windows NodiDM `0.61` · Chrome / Edge / Firefox Extensions `0.55`
+- **Active Baseline:** Android `0.68` (`versionCode="68"`) · Windows NodiDM `0.61` · Chrome / Edge / Firefox Extensions `0.55`
 
 Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qoder`, etc.) working on this repository **MUST read and obey every rule in this file before modifying code, building binaries, or publishing releases**.
 
@@ -53,7 +53,7 @@ Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qod
 
 ---
 
-## 3. Architecture & Technical Reference (Everything Built Through `0.67`)
+## 3. Architecture & Technical Reference (Everything Built Through `0.68`)
 
 ### A. Android Browser (`Project/src/*.java`)
 - **UI, Backdrop & Splash (`Browser.java`, `BrowserBars.java`, `WaveIntro.java`, `RecentSites.java`, `UrlSuggestions.java`):**
@@ -91,7 +91,7 @@ Any developer or AI agent (`Antigravity`, `Codex`, `Claude Code`, `Cursor`, `Qod
 # 1. Environment setup (JDK 17, Android SDK 35, Build-Tools 35.0.0)
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 
-# 2. Android JS player test + Signed GitHub APK + Signed Play Store APK + Full Robolectric UI Suite (57+ tests)
+# 2. Android JS player test + Signed GitHub APK + Signed Play Store APK + Full Robolectric UI Suite (83 tests)
 node Project/tests/player-sources.cjs
 $env:NODI_STORE_PASSWORD = "<keystore-password>"
 $env:NODI_KEY_PASSWORD   = "<key-password>"
@@ -128,3 +128,7 @@ python Firefox_Extensions/package.py
 Do not tie the Setup version to an extension version. Verify each manifest and bridge protocol independently. Keep the primary AMO ZIP separate from the alternate profile in Backup-only/. Keep docs/privacy.html release links version-independent.
 
 Keep nodi-fgs-download-demo.mp4 on each Android Latest release for the stable Play demo URL. Identify reused footage as historical.
+
+## Android appearance and sessions
+
+Choose System, Light, Dark or AMOLED appearance. Set a tab limit of 10 to 30 in Settings → Browser (default 20). Oversized sessions keep the active tab. Control background downloads and resume interrupted transfers. Address suggestions are faster with large bookmark libraries.

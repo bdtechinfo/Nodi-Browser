@@ -14,7 +14,7 @@ final class ToolsPanel {
  int color;
  ToolsPanel(Browser owner){
   b=owner;
-  dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
+  dialog=new Dialog(b,b.panelTheme());
   LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
   LinearLayout head=b.box(true);head.setPadding(b.dp(6),b.dp(4),b.dp(12),b.dp(4));
   head.addView(b.glyph("back","Back",dialog::dismiss));

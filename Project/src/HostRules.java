@@ -105,9 +105,7 @@ final class HostRules {
 
  static synchronized void ensureLoaded(Context c){
   if(loaded||c==null)return;
-  try{
-   playStoreCompliant=c.getPackageManager().resolveContentProvider(c.getPackageName()+".update",0)==null;
-  }catch(Exception ignored){playStoreCompliant=false;}
+  playStoreCompliant=!UpdateJob.available(c);
   shieldPrefs=c.getSharedPreferences("nodi",0);
   if(shieldPrefs!=null){
    totalBlocked.set(shieldPrefs.getLong("blockedTotal",0L));

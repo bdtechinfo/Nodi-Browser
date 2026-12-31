@@ -20,11 +20,11 @@ final class ListUi {
  static LinearLayout row(Browser b,LinearLayout group,int tint,String key,String title,String hint){
   if(group!=null&&group.getChildCount()>0){
    // One physical pixel keeps this decorative hairline subtle at every density.
-   View divider=new View(b);divider.setBackgroundColor(0xff3b3e43);
+   View divider=new View(b);divider.setBackgroundColor(b.divider());
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,1);lp.setMargins(b.dp(52),0,b.dp(14),0);group.addView(divider,lp);
   }
   LinearLayout r=b.box(true);r.setMinimumHeight(b.dp(46));r.setPadding(b.dp(11),b.dp(6),b.dp(12),b.dp(6));
-  r.setBackground(new RippleDrawable(ColorStateList.valueOf(0x27ffffff),null,b.bg(Color.WHITE,14)));
+  r.setBackground(new RippleDrawable(ColorStateList.valueOf(b.light?0x22056854:0x27ffffff),null,b.bg(Color.WHITE,14)));
   ImageView image=new ImageView(b);image.setImageDrawable(b.icon(key,15,tint));
   android.graphics.drawable.GradientDrawable badgeBg=b.bg(0x1a000000|(tint&0xffffff),9);
   badgeBg.setStroke(1,0x24000000|(tint&0xffffff));

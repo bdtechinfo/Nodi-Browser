@@ -129,7 +129,7 @@ final class MediaInfo {
   byte[] data;boolean partial;
   try{
    partial=c.getResponseCode()==206;
-   if(depth==0&&String.valueOf(c.getContentType()).split(";")[0].trim().toLowerCase(Locale.ROOT).endsWith("mpegurl")){
+   if(depth==0&&Filespec.mediaType(c.getContentType()).endsWith("mpegurl")){
     hlsSource=true;manifest=true;
    }
    if(!manifest)bytes=length(c);

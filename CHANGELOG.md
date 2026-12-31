@@ -1,5 +1,11 @@
 # Changes
 
+## Android 0.68
+
+Choose System, Light, Dark or AMOLED appearance. Set a tab limit of 10 to 30 in Settings → Browser (default 20). Oversized sessions keep the active tab. Control background downloads and resume interrupted transfers. Address suggestions are faster with large bookmark libraries.
+
+Preserve local bookmarks on merge, handle malformed media types and stop stale player callbacks. Play excludes boot permission and restricts external media downloads.
+
 ## Android 0.67
 
 - Swipe the bottom bar to switch tabs with directional motion. History opens and closes smoothly. Reload stays hidden while editing the address and returns after loading. Home uses softer colors and clearer suggestions.

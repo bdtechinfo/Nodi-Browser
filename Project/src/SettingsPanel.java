@@ -12,11 +12,7 @@ import static io.nodi.browser.Transfers.prefs;
 
 final class SettingsPanel {
  final Browser b;
- boolean hasSelfUpdater(){
-  try{
-   return b.getPackageManager().resolveContentProvider(b.getPackageName()+".update",0)!=null;
-  }catch(Exception ignored){return false;}
- }
+ boolean hasSelfUpdater(){return UpdateJob.available(b);}
  String appVersion(){
   try{
    String name=b.getPackageManager().getPackageInfo(b.getPackageName(),0).versionName;
@@ -34,7 +30,7 @@ final class SettingsPanel {
  int dp(int n){return b.dp(n);}
  SettingsPanel(Browser owner,boolean downloads){
   b=owner;
-  dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
+  dialog=new Dialog(b,b.panelTheme());
   LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
   LinearLayout head=b.box(true);head.setPadding(dp(6),dp(4),dp(12),dp(4));
   head.addView(b.glyph("back",tr("Back"),dialog::dismiss));
@@ -86,7 +82,7 @@ final class SettingsPanel {
   LinearLayout r=row(icon,title,null);
   String[] display=values.clone();
   for(int i=0;i<display.length;i++)display[i]=tr(display[i]);
-  TextView value=b.label(display[current],12,b.blue);value.setMaxWidth(dp(134));value.setPadding(dp(6),dp(4),0,dp(4));
+  TextView value=b.label(display[current>=0&&current<display.length?current:0],12,b.blue);value.setMaxWidth(dp(134));value.setPadding(dp(6),dp(4),0,dp(4));
   value.setCompoundDrawables(null,null,b.icon("next",14,b.muted),null);value.setCompoundDrawablePadding(dp(4));if(b.largeText())ListUi.text(r).addView(value);else r.addView(value);
   r.setOnClickListener(v->ListUi.pick(b,tr(title),icon,display,Arrays.asList(display).indexOf(value.getText().toString()),pos->{
    save.run(pos);value.setText(display[pos]);
@@ -120,7 +116,8 @@ final class SettingsPanel {
     }
     if(b.web!=null&&b.safe(b.url(b.web)))b.web.reload();
    }
-   if(key.equals("notify")&&on&&android.os.Build.VERSION.SDK_INT>=33&&b.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
+   if(key.equals("downloadControls")&&!on)b.getSystemService(android.app.NotificationManager.class).cancel(Transfers.PAUSED_NOTICE);
+   if((key.equals("notify")||key.equals("downloadControls"))&&on&&android.os.Build.VERSION.SDK_INT>=33&&b.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
     b.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},3);
    if(key.equals("updates")){UpdateJob.schedule(b);if(on)UpdateJob.permission(b,true);}
   });
@@ -168,7 +165,7 @@ final class SettingsPanel {
    float h=getHeight(),w=getWidth(),mid=h/2,x=mid+pos*(w-h);
    paint.setStyle(Paint.Style.FILL);paint.setColor((Integer)ArgbEvaluatorHolder.A.evaluate(pos,0xff5c6069,b.blue));
    c.drawRoundRect(0,0,w,h,mid,mid,paint);
-   paint.setColor((Integer)ArgbEvaluatorHolder.A.evaluate(pos,0xffe6e8ed,0xff183e33));
+   paint.setColor((Integer)ArgbEvaluatorHolder.A.evaluate(pos,0xffe6e8ed,b.light?Color.WHITE:0xff183e33));
    c.drawCircle(x,mid,mid-dp(3),paint);
    paint.setStrokeWidth(dp(2));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(pos>.5?b.blue:0xff686d75);
    if(pos>.5){c.drawLine(x-dp(4),mid,x-dp(1),mid+dp(3),paint);c.drawLine(x-dp(1),mid+dp(3),x+dp(4),mid-dp(3),paint);}
@@ -180,10 +177,16 @@ final class SettingsPanel {
   section("BROWSING",b.blue);
   link("home","Default browser","Choose in Android settings",b::defaultBrowser);
   if(PageCache.supported())toggle("history","Fast back & forward","Keep eligible pages in memory","fastBack",true);
+  choice("tabs","Tab limit",TabSession.LIMITS,(TabSession.limit()-10)/5,
+    i->prefs.edit().putInt("tabLimit",Integer.parseInt(TabSession.LIMITS[i])).apply());
   choice("tabs","Tab restore window",TabSession.OPTIONS,TabSession.choice(),TabSession::set);
   toggle("image","Load page images",null,"images",true);
   choice("search","Search engine",new String[]{"Google","DuckDuckGo","Bing"},prefs.getInt("engine",0),i->prefs.edit().putInt("engine",i).apply());
   section("APPEARANCE",LAVENDER);
+  choice("moon","Display mode",new String[]{"System default","Light","Dark","AMOLED"},b.displayMode,i->b.changeMode(i,sc.getScrollY()));
+  choice("image","Website appearance",new String[]{"Follow app","Light","Dark"},Math.max(0,Math.min(2,prefs.getInt("websiteMode",0))),i->{
+   prefs.edit().putInt("websiteMode",i).apply();b.toast(tr("Applies to new tabs on supported sites"));
+  });
   choice("moon","Home theme",new String[]{"Graphite","Smoky lilac","Warm stone","Midnight","Tidal mint","Harbor slate"},prefs.getInt("theme",0),i->{
    prefs.edit().putInt("theme",i).apply();
    b.syncUnifiedBackdrop(b.url(b.web).isEmpty()||b.homeOverlay.contains(b.web));
@@ -251,10 +254,10 @@ final class SettingsPanel {
   String[] formats={"Ask every time","Original files (.zip)","Single video (.ts)"};
   for(int i=0;i<formats.length;i++)formats[i]=tr(formats[i]);
   LinearLayout formatRow=row("file","HLS format",null);
-  TextView formatValue=b.label(formats[prefs.getInt("hls_choice",0)],12,b.blue);
+  TextView formatValue=b.label(formats[Browser.option("hls_choice",0,3)],12,b.blue);
   formatValue.setMaxWidth(dp(145));formatValue.setCompoundDrawables(null,null,b.icon("next",14,b.muted),null);
   formatValue.setCompoundDrawablePadding(dp(4));if(b.largeText())ListUi.text(formatRow).addView(formatValue);else formatRow.addView(formatValue);
-  formatRow.setOnClickListener(v->new HlsPicker(b,prefs.getInt("hls_choice",0),i->{
+  formatRow.setOnClickListener(v->new HlsPicker(b,Browser.option("hls_choice",0,3),i->{
    prefs.edit().putInt("hls_choice",i).apply();formatValue.setText(formats[i]);
   }));
   section("FILES & QUEUE",SKY);
@@ -264,6 +267,11 @@ final class SettingsPanel {
   int[] rates={0,128,256,512,1024,2048,4096};
   choice("speed","Speed per file",new String[]{"Unlimited","128 KB/s","256 KB/s","512 KB/s","1 MB/s","2 MB/s","4 MB/s"},Math.max(0,Arrays.binarySearch(rates,prefs.getInt("speedKB",0))),i->prefs.edit().putInt("speedKB",rates[i]).apply());
   toggle("bell","Completion notification",null,"notify",true);
+  section("BACKGROUND DOWNLOADS",SKY);
+  toggle("download","Continue in background","Pause when leaving the browser if off","backgroundDownloads",true);
+  toggle("pause","Ask before exiting","Choose whether to pause active downloads","askDownloadExit",true);
+  toggle("refresh","Resume on launch","Only interrupted downloads, not manual pauses","resumeInterrupted",true);
+  toggle("bell","Notification controls","Pause or resume all downloads","downloadControls",true);
   section("NETWORK & POWER",AMBER);
   toggle("refresh","Auto reconnect","Retry interrupted transfers","reconnect",true);
   toggle("wifi","Wi-Fi only",null,"wifi",false);

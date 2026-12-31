@@ -39,3 +39,5 @@ ID,Priority,Status,Task,Acceptance
 38,P0,Verified,Android 0.65 Multi-Select UI & ANR Hardening,Compact 30dp icon pills + 18dp circular checkmarks across Bookmarks/History/Watch later/Downloads + current/total tab badge + background timer/memory optimization verified across 60 Robolectric tests
 39,P0,Verified,Android 0.66 folder navigation and history,62 Robolectric tests passed including current branch and compact suggestions
 40,P0,Verified,Android 0.67 home navigation and bookmark restore,65 Robolectric tests including gestures and 412 bookmark snapshot merge
+41,P0,Verified,Android 0.68 tab limits and download lifecycle,83 automated tests including capped restore and queue simulation
+42,P1,Open,Android runtime validation,Check background downloads and Firebase recovery on a Play test device

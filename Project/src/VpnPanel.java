@@ -21,7 +21,7 @@ final class VpnPanel {
  VpnPanel(Browser owner){this(owner,null);}
  VpnPanel(Browser owner,Runnable backAction){
   b=owner;
-  dialog=new Dialog(b,android.R.style.Theme_Material_NoActionBar);
+  dialog=new Dialog(b,b.panelTheme());
   LinearLayout root=b.box(false);root.setBackgroundColor(b.base);
   LinearLayout head=b.box(true);head.setPadding(b.dp(6),b.dp(4),b.dp(12),b.dp(4));
   head.addView(b.glyph("back",tr("Back"),dialog::dismiss));
@@ -214,18 +214,18 @@ final class VpnPanel {
   Button testBtn=b.btn("Test Latency",()->{
    String h=hostIn.getText().toString().trim();
    int p=parsePort(portIn.getText().toString().trim());
-   if(h.isEmpty()||p<=0){statusLine.setText("Enter a valid host and port (1–65535).");statusLine.setTextColor(0xffffbca9);return;}
+   if(h.isEmpty()||p<=0){statusLine.setText("Enter a valid host and port (1–65535).");statusLine.setTextColor(b.fg(0xffffbca9));return;}
    statusLine.setText("Testing TCP connection to "+h+":"+p+"…");statusLine.setTextColor(b.muted);
    NetworkShield.testProxyEndpoint(h,p,(ok,msg)->{
     statusLine.setText(msg);
-    statusLine.setTextColor(ok?b.blue:0xffffbca9);
+    statusLine.setTextColor(ok?b.blue:b.fg(0xffffbca9));
    });
   });
 
   Button saveBtn=b.btn("Save & Connect",()->{
    String h=hostIn.getText().toString().trim();
    int p=parsePort(portIn.getText().toString().trim());
-   if(h.isEmpty()||p<=0){statusLine.setText("Enter a valid host and port (1–65535).");statusLine.setTextColor(0xffffbca9);return;}
+   if(h.isEmpty()||p<=0){statusLine.setText("Enter a valid host and port (1–65535).");statusLine.setTextColor(b.fg(0xffffbca9));return;}
    prefs.edit().putString("proxyScheme",scheme[0]).putString("proxyHost",h).putInt("proxyPort",p).putBoolean("proxyOn",true).apply();
    sheet.dismiss();
    NetworkShield.applySavedProxy(()->{
@@ -259,7 +259,7 @@ final class VpnPanel {
  }
 
  void addPill(LinearLayout row,String text,boolean active){
-  TextView pill=b.label(text,11,active?0xff102e29:b.muted);
+  TextView pill=b.label(text,11,active?b.light?b.base:0xff102e29:b.muted);
   pill.setTypeface(Typeface.create("sans-serif-medium",0));
   pill.setPadding(b.dp(10),b.dp(4),b.dp(10),b.dp(4));
   pill.setBackground(b.bg(active?b.blue:0xff353940,10));

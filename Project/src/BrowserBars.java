@@ -16,7 +16,7 @@ final class BrowserBars {
  private static final PathInterpolator SPRING_OUT=new PathInterpolator(0.16f,1f,0.3f,1f);
  final Activity owner;
  final int accent,panel;
- final boolean isolated;
+ final boolean isolated,light,black;
  final EditText entry;
  final LinearLayout top,nav,field;
  final ImageButton refresh,go;
@@ -25,8 +25,10 @@ final class BrowserBars {
 
  BrowserBars(Activity activity,boolean privateMode,Runnable submit,Runnable reload){
   owner=activity;isolated=privateMode;
-  accent=isolated?0xffdbcbff:0xffa1e3cf;
-  panel=isolated?0xb8282538:0xad1b242c;
+  light=activity instanceof Browser?((Browser)activity).light:activity instanceof PrivateWindow&&((PrivateWindow)activity).light;
+  black=activity instanceof Browser?((Browser)activity).amoled:activity instanceof PrivateWindow&&((PrivateWindow)activity).black;
+  accent=light?(isolated?0xff63459a:0xff056854):isolated?0xffdbcbff:0xffa1e3cf;
+  panel=light?0xffe7eff3:isolated?0xb8282538:0xad1b242c;
 
   // Floating translucent top bar
   top=row();
@@ -59,7 +61,7 @@ final class BrowserBars {
   };
   entry.setSingleLine();entry.setTextSize(14);
   entry.setHint(isolated?"Private search or URL":"Search or enter URL");
-  entry.setHintTextColor(0xffb8c5cf);entry.setTextColor(0xfff2f7fa);entry.setBackground(null);
+  entry.setHintTextColor(light?0xff52666f:0xffb8c5cf);entry.setTextColor(light?0xff182c32:0xfff2f7fa);entry.setBackground(null);
   entry.setPadding(0,dp(7),dp(4),dp(7));entry.setMinHeight(dp(40));
   entry.setCompoundDrawables(icon(isolated?"private":"search",16,accent),null,null,null);
   entry.setCompoundDrawablePadding(dp(8));entry.setInputType(17);entry.setSelectAllOnFocus(true);
@@ -109,7 +111,7 @@ final class BrowserBars {
  private Drawable dockGlassDrawable(){
   // 1) Calm matte-frosted body with subtle translucency
   GradientDrawable body=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-   isolated?new int[]{0xea252136,0xeb1d1a2b,0xf0181524}:new int[]{0xea1a252e,0xeb151f27,0xf0111920});
+   black?new int[]{0xff101414,0xff090b0c,0xff000000}:light?new int[]{0xffffffff,0xfff4f8fa,0xffedf3f6}:isolated?new int[]{0xea252136,0xeb1d1a2b,0xf0181524}:new int[]{0xea1a252e,0xeb151f27,0xf0111920});
   body.setCornerRadius(dp(26));
   body.setStroke(Math.max(1,dp(1)),isolated?0x26dbcbff:0x227ef5d4);
 
@@ -161,6 +163,11 @@ final class BrowserBars {
  }
 
  Drawable glassSurface(int fillColor,int strokeColor,int radius){
+  if(light){
+   GradientDrawable surface=bg(Color.WHITE,radius);
+   surface.setStroke(Math.max(1,dp(1)),(accent&0xffffff)|(Color.alpha(strokeColor)>90?0xb0000000:0x50000000));
+   return surface;
+  }
   int topTone=blend(fillColor,0xffffffff,0.08f);
   int botTone=blend(fillColor,0xff070c12,0.16f);
   GradientDrawable baseGlass=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{topTone,fillColor,botTone});
@@ -214,7 +221,7 @@ final class BrowserBars {
   button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
   button.setImageDrawable(icon("go",13,accent));
   GradientDrawable circle=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-   isolated?new int[]{0xd84f466b,0xc8393350}:new int[]{0xd82b4d44,0xc81d3630});
+   light?new int[]{0xffedf5f5,0xffe3edee}:isolated?new int[]{0xd84f466b,0xc8393350}:new int[]{0xd82b4d44,0xc81d3630});
   circle.setShape(GradientDrawable.OVAL);
   circle.setStroke(Math.max(1,dp(1)),(accent&0x00ffffff)|0x78000000);
   GradientDrawable mask=new GradientDrawable();
@@ -252,7 +259,7 @@ final class BrowserBars {
   button.setContentDescription(label);
   button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
   button.setPadding(dp(8),dp(8),dp(8),dp(8));
-  button.setImageDrawable(icon(navGlyph,primary?19:18,primary?(isolated?0xfff5f0ff:0xff0d2621):0xffe7eff5));
+  button.setImageDrawable(icon(navGlyph,primary?19:18,primary?(isolated?0xff302449:0xff0d2621):(light?0xff203842:0xffe7eff5)));
   button.setBackground(navSurface(primary));
   button.setOnClickListener(v->{
    animateGlyph(button,navGlyph);
@@ -270,7 +277,7 @@ final class BrowserBars {
   // Layered modern card-stack icon + crisp numeric pill badge
   FrameLayout badgeStack=new FrameLayout(owner);
   ImageView cards=new ImageView(owner);
-  cards.setImageDrawable(icon("nav_tabs",20,0xffe7eff5));
+  cards.setImageDrawable(icon("nav_tabs",20,(light?0xff203842:0xffe7eff5)));
   cards.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
   badgeStack.addView(cards,new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
 
@@ -279,7 +286,7 @@ final class BrowserBars {
   countPill.setCornerRadius(dp(7));
   countPill.setStroke(Math.max(1,dp(1)),accent);
   count.setBackground(countPill);
-  count.setTextColor(accent);
+  count.setTextColor(light?Color.WHITE:accent);
   count.setPadding(dp(3),0,dp(3),0);
   FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,dp(14),Gravity.END|Gravity.TOP);
   cp.topMargin=dp(1);
@@ -368,7 +375,7 @@ final class BrowserBars {
   button.setContentDescription(label);
   button.setOnClickListener(v->run.run());
   button.setPadding(dp(9),dp(9),dp(9),dp(9));
-  button.setImageDrawable(icon(icon,17,primary?accent:0xfff2f6f9));
+  button.setImageDrawable(icon(icon,17,primary?accent:light?0xff203842:0xfff2f6f9));
   button.setBackground(ripple());
   return button;
  }
