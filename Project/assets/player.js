@@ -1,4 +1,9 @@
-(() => {
+((embedded=false) => {
+  const send=(kind,value)=>{
+    if(!embedded)return window.prompt(kind,value);
+    const payload=kind==='nodi:protected'?'protected':kind==='nodi:playlist-options'?value:JSON.stringify([value]);
+    embedded.send(payload);
+  };
   if (window.__nodiPlayer) return;
   window.__nodiPlayer = true;
   const host = document.createElement('div');
@@ -41,10 +46,13 @@
     if(v.muted&&v.loop&&!v.controls)return false;
     if(v.muted&&!v.controls&&Number.isFinite(v.duration)&&v.duration>0&&v.duration<18)return false;
     const r=v.getBoundingClientRect();
-    if(r.width>0&&r.height>0&&(r.width<200||r.height<110))return false;
+    const w=r.width!==undefined?r.width:(r.right-r.left);
+    const h=r.height!==undefined?r.height:(r.bottom-r.top);
+    if(w>0&&h>0&&(w<200||h<110))return false;
     return true;
   }
   function updateSticky(){
+    if(embedded)return;
     if(document.fullscreenElement||!active||!active.isConnected||active.paused||active.ended||active.error||stickyDismissed.has(active)||!isRealVideo(active)){
       unstick();return;
     }
@@ -150,8 +158,9 @@
       const url=entry.name;
       if(!/^https:\/\//i.test(url) || url.length>8192)continue;
       const mime=(entry.contentType||'').split(';')[0].trim().toLowerCase();
-      const path=new URL(url).pathname;
-      const stream=mime.endsWith('mpegurl')||manifest.test(path);
+      let path='';
+      try{path=new URL(url).pathname;}catch{continue;}
+      const stream=mime.endsWith('mpegurl')||mime==='application/dash+xml'||manifest.test(path)||/(?:master|index|playlist|manifest|hls)(?:[-_.][\w-]+)*\.txt$/i.test(path)||/[?&](?:format|type|mime)=(?:m3u8|hls|mpd)\b/i.test(url);
       const video=/^video\/(mp4|webm|quicktime|x-matroska)$/.test(mime);
       if(!stream&&(!file.test(path)&&!video||/\.(ts|mts|m2ts|m4s)$/i.test(path)))continue;
       recent.delete(url); recent.set(url,stream);
@@ -164,19 +173,37 @@
   }
   function request(){
     if (!active || !active.isConnected) return;
-    if (active.mediaKeys) {window.prompt('nodi:protected','');return;}
+    if (active.mediaKeys) {send('nodi:protected','');return;}
     const current=active.currentSrc||'';
-    if(/^https:\/\//i.test(current)){window.prompt('nodi:download-video',current);return;}
+    if(/^https:\/\//i.test(current)){send('nodi:download-video',current);return;}
     const sources=[active.src,...Array.from(active.querySelectorAll('source[src]'),s=>s.src)];
     const direct=[...new Set(sources.filter(u=>/^https:\/\//i.test(u)&&u.length<=8192))];
-    if(direct.length===1){window.prompt('nodi:download-video',direct[0]);return;}
+    if(direct.length===1){send('nodi:download-video',direct[0]);return;}
     resetPage();
     const candidates=[...recent.keys()].reverse();
     const urls=[...new Set([...direct,...candidates.filter(u=>recent.get(u)),...candidates.filter(u=>!recent.get(u))])].slice(0,12);
-    window.prompt('nodi:playlist-options',JSON.stringify(urls));
+    send('nodi:playlist-options',JSON.stringify(urls));
+  }
+  const origFetch=window.fetch;
+  if(typeof origFetch==='function'){
+    window.fetch=function(input,init){
+      try{
+        const raw=typeof input==='string'?input:(input&&typeof input.url==='string'?input.url:'');
+        if(raw)collect([{name:new URL(raw,location.href).href,contentType:''}]);
+      }catch{}
+      return origFetch.apply(this,arguments);
+    };
+  }
+  if(window.XMLHttpRequest&&window.XMLHttpRequest.prototype){
+    const origOpen=window.XMLHttpRequest.prototype.open;
+    window.XMLHttpRequest.prototype.open=function(method,url){
+      try{if(url)collect([{name:new URL(String(url),location.href).href,contentType:''}]);}catch{}
+      return origOpen.apply(this,arguments);
+    };
   }
   collect(performance.getEntriesByType('resource'));
-  window.__nodiRescan=request;
+  if(embedded)embedded.rescan=request;
+  else window.__nodiRescan=request;
   window.__nodiState=()=>{
     const v=active;
     if(!v || !v.isConnected)return null;
@@ -228,4 +255,4 @@
   document.addEventListener('visibilitychange',resume);
   window.addEventListener('pageshow',resume);
   for(const video of document.querySelectorAll('video')) if(!video.paused&&!video.ended) activate(video);
-})();
+})(window !== window.top && typeof nodiFrameSession !== "undefined" ? nodiFrameSession : false);

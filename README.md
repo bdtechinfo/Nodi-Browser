@@ -18,13 +18,15 @@
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.68.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.68/Nodi-Browser-0.68.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Android** | [Nodi-Browser-0.69.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.69/Nodi-Browser-0.69.apk) | Browse on Android 10+, manage tabs and save supported media. |
 | **Windows** | [NodiDM-Setup-0.61.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.61/NodiDM-Setup-0.61.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.55/NodiDM-Firefox-0.55.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.55/NodiDM-Chrome-0.55.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.55/NodiDM-Edge-0.55.zip) | Use the local download queue from Microsoft Edge. |
 
-## Android 0.68
+## Android 0.69
+
+Embedded cross-origin HTTPS video iframes now show the floating download button via an isolated `WebMessageListener` bridge (`FramePlayer`), capturing both direct HTML5 sources and `fetch` / `XMLHttpRequest` HLS or DASH manifests (including disguised `.txt` HLS playlists) and opening the **Media on this page** picker directly while enforcing Play Store restricted-host compliance.
 
 Choose System, Light, Dark or AMOLED appearance. Set a tab limit of 10 to 30 in Settings → Browser (default 20). Oversized sessions keep the active tab. Control background downloads and resume interrupted transfers. Address suggestions are faster with large bookmark libraries.
 

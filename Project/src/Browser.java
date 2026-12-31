@@ -806,6 +806,7 @@ public class Browser extends Activity {
    }
   });
   FilteredClient.attachDocumentStartShield(w);
+  FramePlayer.attach(this,w,media);
   w.setWebChromeClient(new WebChromeClient(){
    public boolean onCreateWindow(WebView view,boolean isDialog,boolean isUserGesture,Message resultMsg){
     if(prefs.getBoolean("block",true)&&prefs.getBoolean("blockPopups",true)&&!isUserGesture)return false;
@@ -884,10 +885,13 @@ public class Browser extends Activity {
   return w;
  }
  void showMedia(WebView owner,ArrayList<String> links){
+  showMedia(owner,links,()->owner.evaluateJavascript("if(typeof window.__nodiRescan==='function')window.__nodiRescan()",null));
+ }
+ void showMedia(WebView owner,ArrayList<String> links,Runnable rescan){
   if(links.isEmpty()){
    new Prompt.Builder(this).setTitle("No downloadable source yet")
     .setMessage("Play for a few seconds and scan again, or enter a direct HTTPS link. Some players only provide protected or temporary media.")
-    .setPositiveButton("Scan again",(dialog,i)->{if(web==owner)owner.evaluateJavascript("if(typeof window.__nodiRescan==='function')window.__nodiRescan()",null);})
+    .setPositiveButton("Scan again",(dialog,i)->{if(web==owner)rescan.run();})
     .setNeutralButton("Enter link",(dialog,i)->manualDownload()).setNegativeButton("Close",null).show();
    return;
   }
@@ -957,7 +961,7 @@ public class Browser extends Activity {
   library=null;
   previews.clear();
   frame.removeAllViews();
-  for(WebView w:tabs)w.destroy();
+  for(WebView w:tabs){FramePlayer.clear(w);w.destroy();}
   super.onDestroy();
  }
  void injectVisitedStyle(WebView v){
@@ -1305,7 +1309,7 @@ public class Browser extends Activity {
   frame.removeAllViews();
   web=null;
   select(newTab());
-  for(WebView t:old)try{t.destroy();}catch(Exception ignored){}
+  for(WebView t:old)try{FramePlayer.clear(t);t.destroy();}catch(Exception ignored){}
  }
  void closeTab(WebView target){
   int i=tabs.indexOf(target);if(i<0)return;
@@ -1318,6 +1322,7 @@ public class Browser extends Activity {
   tabs.remove(i);syncTabBadge();
   if(target==web)select(tabs.isEmpty()?newTab():tabs.get(Math.min(i,tabs.size()-1)));
   previews.remove(target);
+  FramePlayer.clear(target);
   target.destroy();
  }
  public void onBackPressed(){

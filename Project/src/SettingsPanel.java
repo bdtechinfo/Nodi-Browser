@@ -249,7 +249,11 @@ final class SettingsPanel {
   section("VIDEO PLAYER",b.blue);
   toggle("download","Direct downloads from other apps","Allow NodiDM video links","externalDownloads",false);
   choice("play","Download button",new String[]{"Auto-hide · 3s","Always show","Hidden"},prefs.getInt("player_mode",1),i->{
-   prefs.edit().putInt("player_mode",i).apply();for(android.webkit.WebView w:b.tabs)if(b.safe(w.getUrl()))w.evaluateJavascript(b.modeScript(),null);
+   prefs.edit().putInt("player_mode",i).apply();
+   for(android.webkit.WebView w:b.tabs){
+    FramePlayer.broadcastMode(b,w);
+    if(b.safe(w.getUrl()))w.evaluateJavascript(b.modeScript(),null);
+   }
   });
   String[] formats={"Ask every time","Original files (.zip)","Single video (.ts)"};
   for(int i=0;i<formats.length;i++)formats[i]=tr(formats[i]);

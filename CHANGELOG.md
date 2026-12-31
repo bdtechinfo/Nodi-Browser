@@ -1,5 +1,10 @@
 # Changes
 
+## Android 0.69
+
+- Added cross-origin HTTPS `<iframe>` video player detection (`FramePlayer` via `WebViewCompat.addDocumentStartJavaScript` + per-tab nonce-authenticated `WebMessageListener`), bringing the floating download trigger to third-party embedded video players without exposing main-frame prompts or DOM.
+- Captured `fetch` and `XMLHttpRequest` HLS/DASH playlists (including disguised `.txt` manifest endpoints), broadcast live `Settings → Download button` visibility changes to active embedded frames, and opened the **Media on this page** inspection sheet directly while preserving Play Store restricted-host isolation.
+
 ## Android 0.68
 
 Choose System, Light, Dark or AMOLED appearance. Set a tab limit of 10 to 30 in Settings → Browser (default 20). Oversized sessions keep the active tab. Control background downloads and resume interrupted transfers. Address suggestions are faster with large bookmark libraries.
