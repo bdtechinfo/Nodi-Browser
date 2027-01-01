@@ -782,14 +782,14 @@ public class Browser extends Activity {
    }else if(act==MotionEvent.ACTION_MOVE&&pullArmed[0]){
     if(w.getScrollY()>0){pullArmed[0]=false;if(w.getTranslationY()>0)w.setTranslationY(0);return false;}
     float dy=e.getRawY()-pullStart[1],dx=Math.abs(e.getRawX()-pullStart[0]);
-    if(dy>dp(18)&&dy>dx*1.5f){
-     float pull=Math.min(dp(64),(dy-dp(18))*0.42f);
+    if(dy>dp(32)&&dy>dx*1.8f){
+     float pull=Math.min(dp(64),(dy-dp(32))*0.42f);
      w.setTranslationY(pull);
     }else if(dy<=0&&w.getTranslationY()>0){w.setTranslationY(0);}
    }else if(act==MotionEvent.ACTION_UP||act==MotionEvent.ACTION_CANCEL){
     float pulled=w.getTranslationY();
     if(pulled>0)w.animate().translationY(0).setDuration(motion()?160:0).start();
-    if(act==MotionEvent.ACTION_UP&&pullArmed[0]&&pulled>=dp(44)){
+    if(act==MotionEvent.ACTION_UP&&pullArmed[0]&&pulled>=dp(56)){
      w.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
      w.reload();
      toast("Reloading…");
@@ -802,10 +802,18 @@ public class Browser extends Activity {
   w.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
    if(web!=w||full!=null||isInPictureInPictureMode())return;
    int delta=y-oldY;
-   if(y<=dp(24)){travel[0]=0;top.setVisibility(View.VISIBLE);flow.state(w).collapsed=false;toolbar(true);return;}
+   if(Math.abs(delta)<2)return;
+   if(y<=dp(24)){travel[0]=0;top.setVisibility(View.VISIBLE);top.animate().cancel();top.setTranslationY(0f);top.setAlpha(1f);flow.state(w).collapsed=false;toolbar(true);return;}
    if((delta>0)!=(travel[0]>0))travel[0]=0;
    travel[0]+=delta;
-   if(Math.abs(travel[0])>=dp(20)){if(flow.enabled()&&prefs.getBoolean("autobar",true)&&!addressEditing){flow.state(w).collapsed=delta>0;top.setVisibility(delta>0?View.GONE:View.VISIBLE);}else toolbar(delta<0);travel[0]=0;}
+   if(Math.abs(travel[0])>=dp(48)){
+    boolean down=travel[0]>0;
+    if(flow.enabled()&&prefs.getBoolean("autobar",true)&&!addressEditing){
+     flow.state(w).collapsed=down;
+    }
+    toolbar(!down);
+    travel[0]=0;
+   }
   });
   MediaLinks media=new MediaLinks();
   w.setWebViewClient(new FilteredClient(prefs.getBoolean("block",true)){
@@ -924,6 +932,17 @@ public class Browser extends Activity {
      }catch(JSONException ignored){}
      return true;
     }
+    if("nodi:pair-unavailable".equals(message)){
+     result.cancel();
+     if(v==web&&appVisible&&PairedVideo.supports(page)&&page.equals(v.getUrl()))
+      v.post(()->{if(web==v&&page.equals(v.getUrl())&&appVisible)missingSource(v,()->resolvePair(v));});
+     return true;
+    }
+    if("nodi:paired-video".equals(message)){
+     result.cancel();
+     if(v==web&&appVisible&&safe(page)&&page.equals(v.getUrl()))v.post(()->PairedVideo.choose(Browser.this,v,page,u));
+     return true;
+    }
     boolean candidates="nodi:playlist-options".equals(message);
     boolean protectedVideo="nodi:protected".equals(message);
     if("nodi:blob-download".equals(message)){
@@ -972,15 +991,22 @@ public class Browser extends Activity {
   });
   return w;
  }
+ void resolvePair(WebView owner){
+  if(web!=owner||!appVisible||!PairedVideo.supports(owner.getUrl()))return;
+  owner.evaluateJavascript("if(typeof window.__nodiResolvePair==='function')window.__nodiResolvePair();else window.prompt('nodi:pair-unavailable','')",null);
+ }
+ void missingSource(WebView owner,Runnable rescan){
+   new Prompt.Builder(this).setTitle("No downloadable source yet")
+    .setMessage("Play for a few seconds and scan again, or enter a direct HTTPS link. Some players only provide protected or temporary media.")
+    .setPositiveButton("Scan again",(dialog,i)->{if(web==owner)rescan.run();})
+    .setNeutralButton("Enter link",(dialog,i)->manualDownload()).setNegativeButton("Close",null).show();
+ }
  void showMedia(WebView owner,ArrayList<String> links){
   showMedia(owner,links,()->owner.evaluateJavascript("if(typeof window.__nodiRescan==='function')window.__nodiRescan()",null));
  }
  void showMedia(WebView owner,ArrayList<String> links,Runnable rescan){
   if(links.isEmpty()){
-   new Prompt.Builder(this).setTitle("No downloadable source yet")
-    .setMessage("Play for a few seconds and scan again, or enter a direct HTTPS link. Some players only provide protected or temporary media.")
-    .setPositiveButton("Scan again",(dialog,i)->{if(web==owner)rescan.run();})
-    .setNeutralButton("Enter link",(dialog,i)->manualDownload()).setNegativeButton("Close",null).show();
+   if(PairedVideo.supports(owner.getUrl()))resolvePair(owner);else missingSource(owner,rescan);
    return;
   }
   LinearLayout l=box(false);l.setPadding(dp(14),dp(10),dp(14),dp(14));
@@ -1978,7 +2004,8 @@ public class Browser extends Activity {
     });
    }).show();
  }
- void offer(String u,String cd,String mime,long len,String title,boolean hls){
+ void offer(String u,String cd,String mime,long len,String title,boolean hls){offer(u,cd,mime,len,title,hls,"");}
+ void offer(String u,String cd,String mime,long len,String title,boolean hls,String audio){
   if(!safe(u)){toast("Open a direct web link first");return;}
   if(u.startsWith("http://")){toast("Use a secure HTTPS download link");return;}
   if(hls&&!"application/zip".equals(mime)&&!"video/mp2t".equals(mime)){
@@ -1988,7 +2015,7 @@ public class Browser extends Activity {
   }
   boolean archive=StreamArchive.dash(u)||hls&&"application/zip".equals(mime);
   String format=archive?"application/zip":mime;
-  String name=Filespec.submitted(Filespec.name(u,cd,format,title),"",archive,hls);
+  String name=audio.isEmpty()?Filespec.submitted(Filespec.name(u,cd,format,title),"",archive,hls):Filespec.replace(Filespec.clean(title==null||title.isEmpty()?"Video":title),"mp4");
   String guessed=URLConnectionType(name);
   String mimeType=Filespec.mediaType(format);
   String type=mimeType.isEmpty()||mimeType.equals("application/octet-stream")||mimeType.equals("video/unknown")?guessed:mimeType;
@@ -2000,7 +2027,7 @@ public class Browser extends Activity {
   if(formatTag.length()==0)formatTag.setVisibility(View.GONE);
   formatTag.setMaxWidth(dp(72));formatTag.setSingleLine();formatTag.setBackground(bg(0xff354641,10));heading.addView(formatTag);
   LinearLayout info=box(false);info.setBackground(bg(panel,18));line(l,info);
-  String amount=archive||hls?"Size updates during download":size(len);
+  String amount=archive||hls||!audio.isEmpty()?"Size updates during download":size(len);
   LinearLayout source=ListUi.row(this,info,blue,"link",Uri.parse(u).getHost(),amount);
   source.setFocusable(false);
   TextView nameLabel=label("FILE NAME",12,SettingsPanel.LAVENDER);nameLabel.setLetterSpacing(.08f);line(info,nameLabel);
@@ -2021,7 +2048,8 @@ public class Browser extends Activity {
    if(edit.getText().toString().trim().isEmpty()){edit.setError("Enter a file name");return;}
    String clean=Filespec.submitted(edit.getText().toString(),name,archive,hls);
    d.dismiss();
-   Task task=new Task(this,u,clean,type,url(web));task.hls=hls;task.agent=web.getSettings().getUserAgentString();task.total=len;task.edited=!clean.equals(name);
+   if(!audio.isEmpty())clean=Filespec.replace(clean,"mp4");
+   Task task=new Task(this,u,clean,type,url(web));task.audio=audio;task.hls=hls;task.agent=web.getSettings().getUserAgentString();task.total=len;task.edited=!clean.equals(name);
    enqueue(task);
   });edit.setOnEditorActionListener((v,a,e)->{if(a!=EditorInfo.IME_ACTION_DONE)return false;save.performClick();return true;});save.setMinHeight(dp(42));save.setTextColor(base);save.setBackground(control(blue,12));LinearLayout buttons=box(!largeText());
   Button cancel=iconBtn("close",15,ink,"Cancel",d::dismiss);cancel.setMinHeight(dp(42));
@@ -2042,7 +2070,7 @@ public class Browser extends Activity {
     new Prompt.Builder(this).setTitle("Use new link?").setMessage("Replace the failed 0-byte entry for "+old.name+" and start a new download?")
      .setNegativeButton("Cancel",null).setPositiveButton("Use new link",(dialog,n)->{
       if(old.running||old.part.length()!=0||!needsLink(old))return;
-      old.remove=true;tasks.remove(old);prefs.edit().remove("job"+old.id).apply();old.part.delete();submit(task);
+      old.remove=true;tasks.remove(old);prefs.edit().remove("job"+old.id).apply();old.part.delete();PairedVideo.cleanup(old.part);submit(task);
      }).show();return;
    }
    String[] choices=old.uri.isEmpty()?new String[]{"Rename","Skip","Show task"}:new String[]{"Rename","Skip","Overwrite after download"};
@@ -2234,7 +2262,7 @@ public class Browser extends Activity {
     if(!t.uri.isEmpty()||t.status.equals("Saving")){toast("Already saving");return;}
     t.cancel=i==2;t.interrupted=false;t.pause=true;t.status="Pausing";t.save();
     if(!t.running){
-     if(t.cancel){tasks.remove(t);t.part.delete();prefs.edit().remove("job"+t.id).apply();}
+     if(t.cancel){tasks.remove(t);t.part.delete();PairedVideo.cleanup(t.part);prefs.edit().remove("job"+t.id).apply();}
      else {t.status="Paused";t.save();}
     }
     if(libraryRefresh!=null)libraryRefresh.run();
@@ -2252,7 +2280,7 @@ public class Browser extends Activity {
    choose(t.name,new String[]{t.ready?"Save again":t.status.equals("Restart?")?"Restart from zero":t.status.startsWith("Stopped")?"Retry":"Resume","Details","Delete"},i->{
     if(i==1)details(t);else if(i==2)remove(t);else if(t.status.equals("Restart?"))
      new Prompt.Builder(this).setTitle("Restart download?").setMessage("Resume unavailable. Discard "+size(t.done)+" and download again ("+size(t.total)+")?")
-     .setPositiveButton("Restart",(d,j)->{if(t.part.delete()||!t.part.exists()){t.done=0;t.tag="";start(this,t);if(libraryRefresh!=null)libraryRefresh.run();}}).setNegativeButton("Cancel",null).show();
+     .setPositiveButton("Restart",(d,j)->{if(t.part.delete()||!t.part.exists()){PairedVideo.cleanup(t.part);t.done=0;t.tag="";start(this,t);if(libraryRefresh!=null)libraryRefresh.run();}}).setNegativeButton("Cancel",null).show();
     else{start(this,t);if(libraryRefresh!=null)libraryRefresh.run();}
    });return;
   }
@@ -2288,7 +2316,7 @@ public class Browser extends Activity {
       });
      }).setNegativeButton("Cancel",null).show();
     }
-    if(i==3)offer(t.url.isEmpty()?t.page:t.url,null,t.type,t.total,"copy-"+t.name,t.hls);
+    if(i==3)offer(t.url.isEmpty()?t.page:t.url,null,t.type,t.total,"copy-"+t.name,t.hls,t.audio);
     if(i==4)details(t);
     if(i==5)remove(t);
     if(i==6)extras.export(t);
