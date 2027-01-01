@@ -18,11 +18,15 @@
 
 | Product | Download | What it does |
 |---|---|---|
-| **Android** | [Nodi-Browser-0.70.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.70/Nodi-Browser-0.70.apk) | Browse on Android 10+, manage tabs and save supported media. |
+| **Android** | [Nodi-Browser-0.71.apk](https://github.com/bdtechinfo/Nodi-Browser/releases/download/android-v0.71/Nodi-Browser-0.71.apk) | Browse on Android 10+, manage tabs and save supported media. |
 | **Windows** | [NodiDM-Setup-0.61.exe](https://github.com/bdtechinfo/Nodi-Browser/releases/download/windows-v0.61/NodiDM-Setup-0.61.exe) | Queue files, resume supported transfers and merge compatible tracks. |
 | **Firefox** | [NodiDM-Firefox-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/firefox-v0.55/NodiDM-Firefox-0.55.zip) | Send media to Windows or, with a compatible signed add-on, to Android. |
 | **Chrome** | [NodiDM-Chrome-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/chrome-v0.55/NodiDM-Chrome-0.55.zip) | Choose a video on the page and send it to NodiDM on Windows. |
 | **Edge** | [NodiDM-Edge-0.55.zip](https://github.com/bdtechinfo/Nodi-Browser/releases/download/edge-v0.55/NodiDM-Edge-0.55.zip) | Use the local download queue from Microsoft Edge. |
+
+## Android 0.71
+
+Improves video download button detection across custom-control players, muted/looping clips (`>= 8s`), open Shadow DOM `<video>` elements (`queryVideos` + `composedPath`), and dynamically inserted HTTPS `<iframe>` players (`FramePlayer` `MutationObserver` handshake).
 
 ## Android 0.70
 

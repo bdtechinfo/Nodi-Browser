@@ -1,5 +1,10 @@
 # Changes
 
+## Android 0.71
+
+- Expanded `player.js` video detection to support custom-UI `<video>` players without native `controls`, lowered minimum size threshold to `140×90`, narrowed muted-loop skip to `< 8s`, and traversed open Shadow DOM trees via `queryVideos()` + `e.composedPath()`.
+- Added a self-disconnecting `MutationObserver` in `FramePlayer.java` so dynamically injected cross-origin HTTPS `<iframe>` `<video>` players trigger the mode handshake immediately.
+
 ## Android 0.70
 
 - Added `BrowseFlow`: single-owner Back/Forward/Stop/Home dispatcher with 2-second double-back exit warning, per-tab loading/cancelled/restoring state, stale-callback rejection, scroll anchor restoration, and bounded speculative background tab loading (`Open in background · Switch`).

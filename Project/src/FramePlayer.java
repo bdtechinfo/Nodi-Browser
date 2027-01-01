@@ -88,7 +88,11 @@ final class FramePlayer {
     +"for(const ev of ['play','playing','loadedmetadata','canplay'])document.addEventListener(ev,check,true);"
     +"const probe=()=>{if(document.querySelector('video'))nodiFrameSession.send('mode');};"
     +"document.addEventListener('DOMContentLoaded',probe,{once:true});"
-    +"window.addEventListener('pageshow',probe);})();";
+    +"window.addEventListener('pageshow',probe);"
+    +"if(window.MutationObserver){const mo=new MutationObserver(()=>{if(started){mo.disconnect();return;}probe();});"
+    +"const startMo=()=>{if(document.documentElement)mo.observe(document.documentElement,{childList:true,subtree:true});};"
+    +"if(document.documentElement)startMo();else document.addEventListener('DOMContentLoaded',startMo,{once:true});}"
+    +"})();";
    WebViewCompat.addDocumentStartJavaScript(view,js,origins);
   }catch(RuntimeException|LinkageError unavailable){/* Older WebViews retain main-frame playback. */}
  }
