@@ -198,6 +198,11 @@ final class SettingsPanel {
   toggle("speed","Reduce motion","Minimize browser animations","reduce",false);
   toggle("menu","Auto-hide bottom bar",null,"autobar",true);
   section("PRIVACY & DATA",SKY);
+  link("tabs","Browsing controls","Navigation, tabs, history and bookmarks",()->{
+   String[] keys={"flowNavigation","flowTabs","flowHistory","flowBooks"},names={"Navigation","Tab layout","History and queries","Bookmark folders"};
+   for(int i=0;i<names.length;i++)names[i]+=prefs.getBoolean(keys[i],true)?" · On":" · Off";
+   b.choose("Browsing controls",names,i->{prefs.edit().putBoolean(keys[i],!prefs.getBoolean(keys[i],true)).apply();b.flow.sync();});
+  });
   toggle("history","Save browsing history","Record new visits and recently closed pages","saveHistory",true);
   toggle("shield","Ad & tracker filter",java.text.NumberFormat.getIntegerInstance().format(HostRules.activeRuleCount())+" active host rules","block",true);
   Runnable refreshBrowserTab=()->{int y=sc.getScrollY();body.removeAllViews();browser();sc.post(()->sc.scrollTo(0,y));};
@@ -295,7 +300,7 @@ final class SettingsPanel {
    if(days[i]==0L){
     removed=list.size();
     for(String u:list)LibraryInfo.forget(ed,"history",u);
-    ed.remove("history");
+    ed.remove("history").remove("visits1");
    }else{
     long cutoff=System.currentTimeMillis()-(days[i]*86400000L);
     ArrayList<String> keep=new ArrayList<>();
@@ -304,6 +309,7 @@ final class SettingsPanel {
      if(t>=cutoff||t==0L){LibraryInfo.forget(ed,"history",u);removed++;}
      else keep.add(u);
     }
+    list.removeAll(keep);VisitLog.forget(ed,new java.util.HashSet<>(list));
     if(keep.isEmpty())ed.remove("history");
     else ed.putString("history",String.join("\n",keep));
    }

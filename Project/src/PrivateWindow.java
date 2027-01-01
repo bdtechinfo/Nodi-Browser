@@ -22,11 +22,13 @@ public class PrivateWindow extends Activity {
  boolean light,black;
  private boolean filter;
  protected void onCreate(Bundle state){
-  if(!initialized){WebView.setDataDirectorySuffix("private");initialized=true;}
+  boolean isolated=true;
+  if(!initialized)try{WebView.setDataDirectorySuffix("private");initialized=true;}catch(RuntimeException failure){isolated=false;}
   int mode=getIntent().getIntExtra("displayMode",Appearance.DARK);
   light=Appearance.light(this,mode);black=mode==Appearance.AMOLED;
   if(light)setTheme(android.R.style.Theme_Material_Light_NoActionBar);
   super.onCreate(state);
+  if(!isolated){Toast.makeText(this,"Private storage unavailable",Toast.LENGTH_LONG).show();finish();return;}
   Appearance.bars(getWindow(),light);
   Transfers.init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -41,20 +43,20 @@ public class PrivateWindow extends Activity {
   root.setBackground(privBg);
   getWindow().setStatusBarColor(black?0:light?0xfff8f6fc:0xff151320);getWindow().setNavigationBarColor(black?0:light?0xfff8f6fc:0xff13111c);
   bars=new BrowserBars(this,true,this::navigate,()->{
-   if(page.getUrl()!=null&&page.getUrl().startsWith("https://"))page.reload();
+   if(page!=null&&page.getUrl()!=null&&page.getUrl().startsWith("https://"))page.reload();
    else entry.requestFocus();
   });
-  entry=bars.entry;root.addView(bars.top);
+  entry=bars.entry;entry.setSaveEnabled(false);entry.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);entry.setImeOptions(entry.getImeOptions()|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);entry.setOnFocusChangeListener((v,focus)->entry.setTransformationMethod(focus?null:android.text.method.PasswordTransformationMethod.getInstance()));entry.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());root.addView(bars.top);
   container=new FrameLayout(this);root.addView(container,new LinearLayout.LayoutParams(-1,0,1));
   welcome=landing();
-  Button[] buttons={key("nav_back","Back",false,this::onBackPressed),key("plus","New",false,this::addTab),
-   closeTab=key("close","Close (1)",false,this::close),key("go","Exit",true,this::finish)};
+  Button[] buttons={key("nav_tabs","Private tabs",false,this::manager),key("nav_back","Back",false,this::onBackPressed),key("plus","New",false,this::addTab),
+   closeTab=key("close","Close (1)",false,this::close),key("go","Exit",true,this::exitPrivate)};
   for(Button b:buttons){
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,bars.dp(40),1);
    lp.setMargins(bars.dp(4),bars.dp(2),bars.dp(4),bars.dp(2));
    bars.nav.addView(b,lp);
   }
-  bars.attachNav(root);root.setFocusableInTouchMode(true);root.requestFocus();setContentView(root);Browser.applySystemBarInsets(root);addTab();
+  bars.attachNav(root);root.setFocusableInTouchMode(true);root.requestFocus();setContentView(root);Browser.applySystemBarInsets(root);if(getIntent().getBooleanExtra("grid",false)){empty();manager();}else addTab();
  }
  private Button key(String icon,String desc,boolean accentPill,Runnable run){
   final int s=bars.dp(19);
@@ -96,7 +98,7 @@ public class PrivateWindow extends Activity {
   TextView heading=label("Private Mode",21,0xfff2f4f6);
   heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD));
   heading.setPadding(0,bars.dp(14),0,bars.dp(4));body.addView(heading);
-  TextView sub=label("Isolated session • Zero local trace",12,0xffa9a2bc);
+  TextView sub=label("Separate session • No browsing history",12,0xffa9a2bc);
   sub.setPadding(0,0,0,bars.dp(16));body.addView(sub);
   LinearLayout group=new LinearLayout(this);group.setOrientation(1);
   android.graphics.drawable.GradientDrawable cardBg=new android.graphics.drawable.GradientDrawable();
@@ -120,6 +122,7 @@ public class PrivateWindow extends Activity {
  }
  private void navigate(){
   String s=entry.getText().toString().trim();if(s.isEmpty())return;
+  if(page==null)addTab();if(page==null)return;
   if(!s.startsWith("https://"))s=s.contains(".")&&!s.contains(" ")&&!s.contains(":")?"https://"+s:"https://duckduckgo.com/?q="+Uri.encode(s);
   getSystemService(InputMethodManager.class).hideSoftInputFromWindow(entry.getWindowToken(),0);
   bars.loadedPage(null);entry.clearFocus();welcome.setVisibility(View.GONE);entry.setText(s);entry.setSelection(0);page.loadUrl(s);
@@ -155,14 +158,55 @@ public class PrivateWindow extends Activity {
   String u=w.getUrl();bars.loadedPage(w.getProgress()==100?u:null);welcome.setVisibility(u!=null&&u.startsWith("https://")?View.GONE:View.VISIBLE);entry.setText(u!=null&&u.startsWith("https://")?u:"");closeTab.setText("Close ("+tabs.size()+")");closeTab.setContentDescription("Close ("+tabs.size()+")");
  }
  private void close(){
-  if(tabs.size()==1){finish();return;}
-  WebView old=page;tabs.remove(old);show(tabs.get(tabs.size()-1));old.destroy();
+  if(page==null){manager();return;}
+  if(tabs.size()==1){empty();return;}
+  WebView old=page;int i=tabs.indexOf(old);tabs.remove(old);show(tabs.get(Math.max(0,i-1)));old.destroy();
  }
- public void onBackPressed(){if(page.canGoBack())page.goBack();else close();}
+ private void empty(){
+  container.removeAllViews();if(page!=null)page.clearCache(true);for(WebView v:tabs){v.stopLoading();v.clearHistory();v.destroy();}
+  tabs.clear();page=null;entry.setText("");bars.loadedPage(null);closeTab.setContentDescription("Close (0)");
+  CookieManager.getInstance().removeAllCookies(null);WebStorage.getInstance().deleteAllData();
+  Button plus=key("plus","Create a private tab",true,this::addTab);
+  container.addView(plus,new FrameLayout.LayoutParams(bars.dp(60),bars.dp(60),Gravity.CENTER));
+  TextView msg=label("No private tabs",16,light?Color.DKGRAY:Color.WHITE);msg.setGravity(Gravity.CENTER);
+  container.addView(msg,new FrameLayout.LayoutParams(-1,bars.dp(88),Gravity.TOP));
+ }
+ void exitPrivate(){
+  if(tabs.isEmpty()){finish();return;}
+  new android.app.AlertDialog.Builder(this).setTitle("Close "+tabs.size()+" private tabs?").setNegativeButton("Cancel",null)
+   .setPositiveButton("Exit",(x,i)->finish()).show();
+ }
+ @Override protected void onNewIntent(android.content.Intent intent){
+  super.onNewIntent(intent);setIntent(intent);
+  if(intent.getBooleanExtra("grid",false))manager();else if(page==null)addTab();
+ }
+ void normal(){
+  startActivity(new android.content.Intent(this,Browser.class).setPackage(getPackageName()).setAction("io.nodi.browser.NORMAL_GRID")
+    .addFlags(android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+ }
+ void manager(){
+  android.app.Dialog dialog=new android.app.Dialog(this);
+  dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setBackgroundColor(light?Color.WHITE:0xff202226);
+  TextView heading=label("Private tabs · "+tabs.size(),18,light?Color.DKGRAY:Color.WHITE);heading.setMinHeight(bars.dp(48));heading.setOnClickListener(v->{dialog.dismiss();normal();});TabPanel.modeSwipe(heading,false,()->{dialog.dismiss();normal();});body.addView(heading);
+  GridLayout grid=new GridLayout(this);grid.setColumnCount(2);
+  for(WebView tab:tabs){
+   Button tile=key("private","Private tab "+(tabs.indexOf(tab)+1),tab==page,()->{dialog.dismiss();show(tab);});
+   tile.setOnLongClickListener(v->{dialog.dismiss();if(tab==page)close();else{tabs.remove(tab);tab.destroy();show(page);}manager();return true;});
+   grid.addView(tile,new ViewGroup.LayoutParams(bars.dp(125),bars.dp(92)));
+  }
+  ScrollView scroll=new ScrollView(this);scroll.addView(grid);body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  Button normal=new Button(this);normal.setText("Normal tabs");normal.setOnClickListener(v->{dialog.dismiss();normal();});body.addView(normal);
+  Button add=new Button(this);add.setText("+ New private tab");add.setOnClickListener(v->{dialog.dismiss();addTab();});body.addView(add);
+  if(!tabs.isEmpty()){Button clear=new Button(this);clear.setText("Close all private tabs");clear.setOnClickListener(v->new android.app.AlertDialog.Builder(this)
+   .setTitle("Close "+tabs.size()+" private tabs?").setNegativeButton("Cancel",null).setPositiveButton("Close all",(x,i)->{dialog.dismiss();empty();}).show());body.addView(clear);}
+  Browser.applySystemBarInsets(body);dialog.setContentView(body);dialog.show();dialog.getWindow().setLayout(-1,-1);
+ }
+ public void onBackPressed(){if(entry.hasFocus()){entry.clearFocus();return;}if(page!=null&&page.canGoBack())page.goBack();else exitPrivate();}
  protected void onResume(){super.onResume();if(page!=null)page.onResume();}
  protected void onPause(){if(page!=null)page.onPause();super.onPause();}
  protected void onDestroy(){
-  container.removeAllViews();page.clearCache(true);
+  if(container==null){super.onDestroy();return;}container.removeAllViews();if(page!=null)page.clearCache(true);
   for(WebView v:tabs){v.stopLoading();v.clearHistory();v.destroy();}
   CookieManager.getInstance().removeAllCookies(null);WebStorage.getInstance().deleteAllData();
   super.onDestroy();

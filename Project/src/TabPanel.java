@@ -13,6 +13,7 @@ import android.webkit.WebView;
 import android.widget.*;
 
 final class TabPanel {
+ boolean compact=Transfers.prefs.getBoolean("flowTabs",true)&&Transfers.prefs.getBoolean("tabCompact",false);
  final Browser b;
  final Dialog dialog;
  final TextView heading;
@@ -32,18 +33,21 @@ final class TabPanel {
   heading.setTypeface(Typeface.create("sans-serif-medium",0));
   heading.setPadding(b.dp(6),b.dp(6),b.dp(8),b.dp(6));
   head.addView(heading);
+  heading.setContentDescription("Normal tabs. Swipe left for Private");
+  modeSwipe(heading,true,()->{dialog.dismiss();b.privateWindow(true);});
 
   countPill=b.label("1",12,b.blue);
   countPill.setTypeface(Typeface.create("sans-serif-medium",0));
-  countPill.setBackground(b.bg(0xff354641,10));
+  countPill.setBackground(b.bg(b.light?b.tile:0xff354641,10));
   countPill.setPadding(b.dp(9),b.dp(2),b.dp(9),b.dp(2));
   head.addView(countPill);
 
   View spacer=new View(b);
   head.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
 
+  if(Transfers.prefs.getBoolean("flowTabs",true))head.addView(b.glyph("menu","Grid or list",()->toggle()));
   head.addView(b.glyph("trash","Close all tabs",()->new Prompt.Builder(b)
-   .setTitle("Close all tabs?").setNegativeButton("Cancel",null)
+   .setTitle("Close all "+b.tabs.size()+" normal tabs?").setNegativeButton("Cancel",null)
    .setPositiveButton("Close all",(d,i)->{
     dialog.dismiss();
     b.closeAllTabs();
@@ -65,7 +69,7 @@ final class TabPanel {
   LinearLayout footer=b.box(true);
   footer.setPadding(b.dp(12),b.dp(8),b.dp(12),b.dp(10));
 
-  Button priv=b.iconBtn("private",16,SettingsPanel.LAVENDER,UiText.local(b,"Private"),()->{dialog.dismiss();b.privateWindow();});
+  Button priv=b.iconBtn("private",16,SettingsPanel.LAVENDER,UiText.local(b,"Private"),()->{dialog.dismiss();b.privateWindow(true);});
   priv.setBackground(b.control(b.panel,13));
   priv.setTextColor(b.ink);
   priv.setMinHeight(b.dp(44));
@@ -86,7 +90,7 @@ final class TabPanel {
   root.addView(footerHost);
 
   scroll.addOnLayoutChangeListener((view,l,t,r,bottom,ol,ot,or,ob)->{
-   if(bottom-t<=0||bottom-t==ob-ot)return;
+   if(compact||bottom-t<=0||bottom-t==ob-ot)return;
    int rowHeight=(bottom-t-group.getPaddingTop()-group.getPaddingBottom())/2;
    for(int i=0;i<group.getChildCount();i++){
     LinearLayout row=(LinearLayout)group.getChildAt(i);
@@ -107,6 +111,18 @@ final class TabPanel {
 
  }
 
+ static void modeSwipe(TextView title,boolean left,Runnable swap){
+  float[] origin=new float[2];title.setOnTouchListener((v,e)->{
+   if(e.getActionMasked()==MotionEvent.ACTION_DOWN){origin[0]=e.getX();origin[1]=e.getY();}
+   if(e.getActionMasked()==MotionEvent.ACTION_UP){
+    float dx=(e.getX()-origin[0])*(left?-1:1);
+    if(dx>28*v.getResources().getDisplayMetrics().density&&dx>Math.abs(e.getY()-origin[1])*1.5f)swap.run();
+    else v.performClick();
+   }
+   return true;
+  });
+ }
+ void toggle(){compact=!compact;Transfers.prefs.edit().putBoolean("tabCompact",compact).apply();refresh(true);}
  void refresh(boolean locate){
   countPill.setText(Integer.toString(b.tabs.size()));
   group.removeAllViews();
@@ -117,22 +133,23 @@ final class TabPanel {
 
   LinearLayout pair=null;
   for(int i=0;i<b.tabs.size();i++){
-   if(i%2==0){
+   if(compact||i%2==0){
     pair=b.box(true);
     pair.setBaselineAligned(false);
     group.addView(pair);
    }
    final WebView tab=b.tabs.get(i);
    boolean active=tab==b.web;
-   String link=b.homeOverlay.contains(tab)?"":b.url(tab),host=Uri.parse(link).getHost(),title=tab.getTitle();
+   String link=b.homeOverlay.contains(tab)?"":b.url(tab),host=Uri.parse(link).getHost(),title=tab.getTitle();if(TextUtils.isEmpty(title))title=b.flow.state(tab).title;
    if(link.isEmpty())title="Home";
    else if(TextUtils.isEmpty(title)||title.equals(link))title=host==null?"Web page":host;
 
+   if(b.flow.state(tab).loading)title="… "+title;
    // Unified compact card container
    LinearLayout card=b.box(false);
-   card.setTag("option"+(i+2));
+   card.setTag("option"+(i+2));card.setSelected(active);
    card.setSelected(active);
-   GradientDrawable cardBg=b.bg(active?0xff2e3936:b.panel,14);
+   GradientDrawable cardBg=b.bg(active?(b.light?b.tile:0xff2e3936):b.panel,14);
    cardBg.setStroke(b.dp(active?2:1),active?b.blue:b.light?b.divider():0xff363940);
    card.setBackground(cardBg);
    card.setClipToOutline(true);
@@ -140,7 +157,7 @@ final class TabPanel {
    card.setFocusable(true);
    b.press(card);
 
-   LinearLayout.LayoutParams colLp=new LinearLayout.LayoutParams(cardW,-2);
+   LinearLayout.LayoutParams colLp=new LinearLayout.LayoutParams(compact?-1:cardW,-2);
    colLp.setMargins(b.dp(4),b.dp(4),b.dp(4),b.dp(4));
 
    // Card header strip: favicon/glyph + title + compact 44x36 close hit target
@@ -173,7 +190,7 @@ final class TabPanel {
    close.setMinimumWidth(b.dp(36));
    close.setMinimumHeight(b.dp(32));
    close.setPadding(b.dp(8),b.dp(6),b.dp(8),b.dp(6));
-   close.setOnClickListener(v->{b.closeTab(tab);refresh(false);});
+   close.setOnClickListener(v->{b.closeTab(tab);refresh(false);if(b.safe(link)&&!MediaLinks.transientUrl(link))b.flow.notice("Tab closed","Undo",()->{if(dialog.isShowing())dialog.dismiss();b.openInNewTab(link);});});
    topRow.addView(close,new LinearLayout.LayoutParams(b.dp(34),b.dp(30)));
    card.addView(topRow);
 
@@ -217,6 +234,7 @@ final class TabPanel {
    card.setOnClickListener(pickTab);
    viewport.setOnClickListener(pickTab);
 
+   if(compact)viewport.setVisibility(View.GONE);
    pair.addView(card,colLp);
 
    if(active&&locate){

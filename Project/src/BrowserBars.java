@@ -194,11 +194,12 @@ final class BrowserBars {
   syncGo();
  }
 
+ boolean stopping;
  void syncGo(){
   if(go==null||entry==null)return;
   CharSequence txt=entry.getText();
   if(refresh!=null){
-   boolean ready=!entry.hasFocus()&&!loadedAddress.isEmpty()&&loadedAddress.contentEquals(txt);
+   boolean ready=!entry.hasFocus()&&(stopping||!loadedAddress.isEmpty()&&loadedAddress.contentEquals(txt));
    refresh.setVisibility(ready?View.VISIBLE:View.GONE);
   }
   boolean show=entry.hasFocus()&&txt!=null&&txt.toString().trim().length()>0;

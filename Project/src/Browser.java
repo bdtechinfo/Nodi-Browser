@@ -18,14 +18,18 @@ public class Browser extends Activity {
  int ink=0xfff2f4f6, blue=0xffa1e3cf, base=0xff202226, panel=0xff2b2e33, tile=0xff373a40, muted=0xffbac0ca;
  ProgressBar loading;
  final Extras extras=new Extras(this);
+ final BrowseFlow flow=new BrowseFlow(this);
  final TabSession session=new TabSession(this);
  WaveIntro intro;
  EditText homeSearch;
  LinearLayout homeSearchBox;
  boolean homeDockedSearch;
  UrlSuggestions urlSuggestions;
- void privateWindow(){
-  startActivity(new Intent(this,PrivateWindow.class).putExtra("tabLimit",TabSession.limit()).putExtra("displayMode",displayMode).putExtra("websiteMode",prefs.getInt("websiteMode",0)).putExtra("filter",prefs.getBoolean("block",true)));
+ boolean privateBehind;
+ void privateWindow(){privateWindow(false);}
+ void privateWindow(boolean manager){
+  flow.exit=0;
+  startActivity(new Intent(this,PrivateWindow.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT).putExtra("grid",manager).putExtra("tabLimit",TabSession.limit()).putExtra("displayMode",displayMode).putExtra("websiteMode",prefs.getInt("websiteMode",0)).putExtra("filter",prefs.getBoolean("block",true)));
  }
  protected void onActivityResult(int code,int result,Intent data){
   super.onActivityResult(code,result,data);
@@ -196,6 +200,7 @@ public class Browser extends Activity {
  int panelAnimStyle(){return motion()?getResources().getIdentifier("PanelSlide","style",getPackageName()):0;}
  void openFullPanel(Dialog panel){openPanel(panel,false,null);}
  void openPanel(Dialog panel,boolean nested,Runnable refreshParent){
+  flow.exit=0;
   final Dialog previous=activePanel;
   registerDialog(panel);
   panel.setOnDismissListener(d->{
@@ -554,7 +559,7 @@ public class Browser extends Activity {
  final ViewTreeObserver.OnGlobalLayoutListener layoutListener=this::checkKeyboard;
  void installChrome(){
   root=box(false);syncUnifiedBackdrop(true);root.setFocusableInTouchMode(true);setContentView(root);applySystemBarInsets(root);root.requestFocus();
-  bars=new BrowserBars(this,false,()->go(bar.getText().toString()),()->withPage(web::reload));
+  bars=new BrowserBars(this,false,()->go(bar.getText().toString()),()->{if(!flow.stop()){flow.state(web).cancelled=false;withPage(web::reload);}});
   top=bars.top;bar=bars.entry;root.addView(top);
   urlSuggestions=new UrlSuggestions(this);
   bar.setOnFocusChangeListener((v,focused)->{
@@ -585,12 +590,14 @@ public class Browser extends Activity {
   root.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
   bars.addKey("back","Back",false,this::onBackPressed);
   bars.addKey("next","Forward",false,()->{
+   if(flow.stop())return;
    if(homeOverlay.remove(web))select(web);
    else if(web.canGoForward())web.goForward();
   });
   bars.addKey("menu","Menu",true,this::menu);
   bars.tabs(this::tabList);
-  bars.addKey("home","Home",false,()->select(newTab()));
+  bars.addKey("home","Home",false,flow::home);
+  nav.getChildAt(3).setOnLongClickListener(v->{select(newTab());return true;});
   for(int i=0;i<nav.getChildCount();i++)press(nav.getChildAt(i));
   attachTabSwipe();
  }
@@ -605,9 +612,25 @@ public class Browser extends Activity {
   SettingsPanel next=new SettingsPanel(this,false);
   next.sc.post(()->next.sc.scrollTo(0,scroll));
  }
+ String localOwner;
+ boolean changingProfile;
+ final SharedPreferences.OnSharedPreferenceChangeListener identityChanged=(p,k)->{
+  if(!changingProfile&&!isDestroyed()&&!isFinishing()&&!LocalProfile.current(this).equals(localOwner)){
+   changingProfile=true;
+   if(urlSuggestions!=null)urlSuggestions.hide();
+   session.save();session.destroy();flow.exit=0;
+   root.setVisibility(View.INVISIBLE);this.previews.clear();
+   for(Dialog dialog:new ArrayList<>(openDialogs))if(dialog.isShowing())dialog.dismiss();
+   for(WebView tab:tabs){tab.stopLoading();tab.onPause();}
+   setIntent(new Intent(this,Browser.class));recreate();
+  }
+ };
  public void onCreate(Bundle state){
   palette();
   super.onCreate(state);init(this);HostRules.ensureLoaded(this);NetworkShield.applySavedProxy(null);
+  localOwner=LocalProfile.current(this);LocalProfile.activate(localOwner);
+  CloudAccount.store(this).registerOnSharedPreferenceChangeListener(identityChanged);
+  if(state!=null&&!localOwner.equals(state.getString("localOwner",localOwner)))state=null;
   installChrome();
   try(java.io.InputStream in=getAssets().open("player.js");java.util.Scanner scanner=new java.util.Scanner(in,"UTF-8")){
    playerScript=scanner.useDelimiter("\\A").next();
@@ -623,7 +646,13 @@ public class Browser extends Activity {
    if(state==null)UpdateJob.permission(this,false);
   }
  }
- protected void onNewIntent(Intent i){super.onNewIntent(i);session.incoming(i);}
+ protected void onNewIntent(Intent i){
+  super.onNewIntent(i);
+  if("io.nodi.browser.NORMAL_GRID".equals(i.getAction())&&getPackageName().equals(i.getPackage())){
+   privateBehind=true;tabList();return;
+  }
+  session.incoming(i);
+ }
  void openInNewTab(String target){
   WebView next=newTab();
   if(next==null)return;
@@ -656,8 +685,8 @@ public class Browser extends Activity {
   }
  }
  protected void onSaveInstanceState(Bundle out){
-  super.onSaveInstanceState(out);session.mark(out);
-  if(!prefs.getBoolean("restore",true)||!safe(web.getUrl())||MediaLinks.transientUrl(web.getUrl()))return;
+  super.onSaveInstanceState(out);session.mark(out);out.putString("localOwner",localOwner);if(changingProfile)return;
+  if(web==null||!prefs.getBoolean("restore",true)||!safe(web.getUrl())||MediaLinks.transientUrl(web.getUrl()))return;
   Bundle snapshot=new Bundle();Parcel size=Parcel.obtain();
   try{
    if(web.saveState(snapshot)==null)return;
@@ -669,6 +698,7 @@ public class Browser extends Activity {
   super.onResume();
   appVisible=true;
   if(prefs.getBoolean("resumeInterrupted",true))resumePaused(this,true);
+  flow.drain();
   if(web!=null){
    web.resumeTimers();
    if(!homeOverlay.contains(web))web.onResume();
@@ -678,6 +708,7 @@ public class Browser extends Activity {
   if(library!=null&&library.isShowing()&&libraryRefresh!=null)libraryRefresh.run();
  }
  protected void onPause(){
+  flow.exit=0;
   appVisible=false;
   if(libraryRefresh!=null)clock.removeCallbacks(libraryRefresh);
   if(activeVideoPanel!=null)activeVideoPanel.stopPolling();
@@ -691,7 +722,7 @@ public class Browser extends Activity {
  protected void onStop(){
   if(!isChangingConfigurations()&&!isInPictureInPictureMode()&&!continueOnExit&&!prefs.getBoolean("backgroundDownloads",true))
    pauseAll(false);
-  HostRules.flushStats();session.save();
+  HostRules.flushStats();if(!changingProfile)session.save();
   if(!isInPictureInPictureMode())previews.clear();
   super.onStop();
  }
@@ -717,7 +748,9 @@ public class Browser extends Activity {
  }
  void injectPlayer(WebView v){
   if(HostRules.isPlayStoreBuild(this)&&HostRules.isRestrictedMediaHost(v.getUrl()))return;
-  v.evaluateJavascript(playerScript+modeScript(),null);
+  BrowseFlow.Page state=flow.state(v);
+  String resume=state.resume>0?";window.__nodiSeekOnPlay="+state.resume+";":"";
+  v.evaluateJavascript(playerScript+modeScript()+resume,null);state.resume=0;
  }
  Context websiteContext(){
   int site=prefs.getInt("websiteMode",0);
@@ -725,8 +758,11 @@ public class Browser extends Activity {
  }
  WebView newTab(){return newTab(true);}
  WebView newTab(boolean animate){
+  return createTab(animate,false);
+ }
+ WebView createTab(boolean animate,boolean replacing){
   int limit=TabSession.limit();
-  if(tabs.size()>=limit){toast(UiText.local(this,"Tab limit")+ " · "+limit);return null;}
+  if(!replacing&&tabs.size()>=limit){if(animate)flow.notice(UiText.local(this,"Tab limit")+" · "+limit,"Manage",this::tabList);return null;}
   WebView w=new WebView(websiteContext());w.setBackgroundColor(base);tabs.add(w);
   if(animate){syncTabBadge();animateTab();}
   boolean fillOn=prefs.getBoolean("fill",true);
@@ -742,7 +778,7 @@ public class Browser extends Activity {
    if(web!=w||full!=null||homeOverlay.contains(w)||url(w).isEmpty())return false;
    int act=e.getActionMasked();
    if(act==MotionEvent.ACTION_DOWN){
-    pullStart[0]=e.getRawX();pullStart[1]=e.getRawY();pullArmed[0]=w.getScrollY()==0;
+    flow.state(w).scroll=0;pullStart[0]=e.getRawX();pullStart[1]=e.getRawY();pullArmed[0]=w.getScrollY()==0;
    }else if(act==MotionEvent.ACTION_MOVE&&pullArmed[0]){
     if(w.getScrollY()>0){pullArmed[0]=false;if(w.getTranslationY()>0)w.setTranslationY(0);return false;}
     float dy=e.getRawY()-pullStart[1],dx=Math.abs(e.getRawX()-pullStart[0]);
@@ -766,26 +802,35 @@ public class Browser extends Activity {
   w.setOnScrollChangeListener((v,x,y,oldX,oldY)->{
    if(web!=w||full!=null||isInPictureInPictureMode())return;
    int delta=y-oldY;
-   if(y<=dp(24)){travel[0]=0;toolbar(true);return;}
+   if(y<=dp(24)){travel[0]=0;top.setVisibility(View.VISIBLE);flow.state(w).collapsed=false;toolbar(true);return;}
    if((delta>0)!=(travel[0]>0))travel[0]=0;
    travel[0]+=delta;
-   if(Math.abs(travel[0])>=dp(20)){toolbar(delta<0);travel[0]=0;}
+   if(Math.abs(travel[0])>=dp(20)){if(flow.enabled()&&prefs.getBoolean("autobar",true)&&!addressEditing){flow.state(w).collapsed=delta>0;top.setVisibility(delta>0?View.GONE:View.VISIBLE);}else toolbar(delta<0);travel[0]=0;}
   });
   MediaLinks media=new MediaLinks();
   w.setWebViewClient(new FilteredClient(prefs.getBoolean("block",true)){
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
     String next=r.getUrl().toString();
     if(!safe(next))return true;
+    if(r.isForMainFrame()&&r.hasGesture())flow.state(v).cancelled=false;
     if(enabled&&prefs.getBoolean("blockPopups",true)&&r.isForMainFrame()&&!r.hasGesture()){
      if(HostRules.blockedRequest(r.getUrl(),lastPageUrl,true,true,true))return true;
     }
     return false;
    }
    public void onLoadResource(WebView v,String u){media.add(v.getUrl(),u);}
+   public void doUpdateVisitedHistory(WebView v,String u,boolean reload){
+    if(v==web&&tabs.contains(v)&&!changingProfile&&!homeOverlay.contains(v)&&safe(u)&&u.equals(v.getUrl())){
+     if(!bar.hasFocus())bar.setText(u);flow.sync();
+    }
+   }
    public void onPageCommitVisible(WebView v,String u){
     if(motion()&&v==web&&v.getAlpha()<1f)v.animate().alpha(1f).setDuration(150).setInterpolator(SMOOTH_OUT).start();
    }
    public void onPageStarted(WebView v,String u,Bitmap icon){
+    if(changingProfile||!tabs.contains(v))return;
+    BrowseFlow.Page before=flow.state(v);if(before.cancelled&&before.expected.equals(u))return;
+    flow.begin(v,u==null?"":u);if(v==web&&v.getParent()==frame&&!homeOverlay.contains(v))flow.sync();
     lastPageUrl=u==null?"":u;
     if(web==v)bars.loadedPage(null);
     previews.remove(v);
@@ -794,24 +839,56 @@ public class Browser extends Activity {
     injectCosmeticFallback(v,u);
     if(web==v&&!homeOverlay.contains(v)&&!bar.hasFocus()){bar.setText(u);bar.setSelection(0);}
    }
+   public boolean onRenderProcessGone(WebView dead,RenderProcessGoneDetail reason){
+    int index=tabs.indexOf(dead);if(index<0)return true;
+    boolean selected=dead==web,home=homeOverlay.remove(dead);
+    BrowseFlow.Page old=flow.state(dead);String target=old.expected;
+    if(dead.getParent() instanceof ViewGroup)((ViewGroup)dead.getParent()).removeView(dead);
+    tabs.remove(index);flow.removed(dead);previews.remove(dead);FramePlayer.clear(dead);
+    if(selected)web=null;dead.destroy();
+    WebView replacement=createTab(false,true);
+    if(replacement==null){if(selected&&!tabs.isEmpty())select(tabs.get(0));return true;}
+    tabs.remove(replacement);tabs.add(index,replacement);
+    BrowseFlow.Page fresh=flow.state(replacement);fresh.id=old.id;fresh.title=old.title;fresh.restoring=true;
+    if(safe(target)&&!MediaLinks.transientUrl(target)){replacement.setTag(target);if(home)homeOverlay.add(replacement);}
+    if(selected){select(replacement);toast("Page process stopped. Restoring tab.");}else syncTabBadge();
+    return true;
+   }
+   public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){
+    if(!r.isForMainFrame()||flow.stale(v,r.getUrl().toString()))return;
+    BrowseFlow.Page p=flow.state(v);p.cancelled=true;p.loading=false;flow.sync();
+    if(flow.speculative==v){flow.speculative=null;flow.drain();}super.onReceivedError(v,r,e);
+   }
    public void onPageFinished(WebView v,String u){
+    if(changingProfile||flow.stale(v,u))return;flow.finished(v,u);
     lastPageUrl=u==null?"":u;
     if(web==v&&!homeOverlay.contains(v)&&u!=null&&u.equals(v.getUrl()))bars.loadedPage(u);
     if(v.getAlpha()<1f)v.animate().alpha(1f).setDuration(140).start();
     if(v.getSettings().getUseWideViewPort()){
      v.evaluateJavascript("(()=>{var m=document.querySelector('meta[name=viewport]');if(!m){m=document.createElement('meta');m.name='viewport';if(document.head)document.head.appendChild(m);}m.content='width=1280';})();",null);
     }
-    if(safe(u)){remember("history",u);injectCosmeticFallback(v,u);injectPlayer(v);injectVisitedStyle(v);}
+    if(safe(u)){injectCosmeticFallback(v,u);injectPlayer(v);injectVisitedStyle(v);}
     if(web==v&&!homeOverlay.contains(v)&&!bar.hasFocus()){bar.setText(u);bar.setSelection(0);}
    }
   });
   FilteredClient.attachDocumentStartShield(w);
   FramePlayer.attach(this,w,media);
   w.setWebChromeClient(new WebChromeClient(){
+   public void onReceivedTitle(WebView v,String title){
+    if(changingProfile||!tabs.contains(v)||title==null||title.isEmpty())return;
+    BrowseFlow.Page p=flow.state(v);p.title=title;
+    if(p.seen&&p.expected.equals(v.getUrl())&&prefs.contains("visit:"+p.expected))prefs.edit().putString("pageTitle:"+p.expected,title).apply();
+   }
    public boolean onCreateWindow(WebView view,boolean isDialog,boolean isUserGesture,Message resultMsg){
-    if(prefs.getBoolean("block",true)&&prefs.getBoolean("blockPopups",true)&&!isUserGesture)return false;
+    if(view!=web||!isUserGesture){if(view==web)toast("Popup blocked");return false;}
     WebView.HitTestResult hit=view.getHitTestResult();
     String target=hit!=null?hit.getExtra():null;
+    if(resultMsg!=null&&resultMsg.obj instanceof WebView.WebViewTransport){
+     if(safe(target)&&HostRules.blocked(Uri.parse(target).getHost(),false,prefs.getBoolean("block",true)))return false;
+     WebView child=newTab();if(child==null)return false;
+     select(child);attach();((WebView.WebViewTransport)resultMsg.obj).setWebView(child);
+     resultMsg.sendToTarget();return true;
+    }
     if(safe(target)){
      if(HostRules.blocked(Uri.parse(target).getHost(),false,prefs.getBoolean("block",true)))return false;
      openInNewTab(target);
@@ -832,10 +909,21 @@ public class Browser extends Activity {
    }
    public void onHideCustomView(){exitVideo();}
    public void onProgressChanged(WebView v,int progress){
-    if(v==web){loading.setVisibility(progress>=100?View.INVISIBLE:View.VISIBLE);loading.setProgress(progress,motion()&&progress>loading.getProgress());}
+    if(!tabs.contains(v)||flow.state(v).cancelled)return;
+    if(v==web&&!homeOverlay.contains(v)){loading.setVisibility(progress>=100?View.INVISIBLE:View.VISIBLE);loading.setProgress(progress,motion()&&progress>loading.getProgress());}
     if(progress>=30&&safe(v.getUrl()))injectPlayer(v);
    }
    public boolean onJsPrompt(WebView v,String page,String message,String u,JsPromptResult result){
+    if("nodi:watch-progress".equals(message)){
+     result.cancel();
+     if(v!=web||!appVisible||flow.covered(v)||!safe(page)||!page.equals(v.getUrl())||u==null||u.length()>80)return true;
+     try{
+      JSONArray info=new JSONArray(u);long elapsed=info.getLong(0),duration=info.getLong(1);
+      if(duration>0&&duration<604800&&elapsed>=Math.min(5,duration)&&elapsed<=duration)
+       VisitLog.record(page,v.getTitle(),true,elapsed,duration);
+     }catch(JSONException ignored){}
+     return true;
+    }
     boolean candidates="nodi:playlist-options".equals(message);
     boolean protectedVideo="nodi:protected".equals(message);
     if("nodi:blob-download".equals(message)){
@@ -901,7 +989,7 @@ public class Browser extends Activity {
   head.addView(glyph("close","Close",d::dismiss));
   line(l,label("Check the source. Other videos may be listed.",13,muted));
   LinearLayout sources=box(false);sources.setBackground(bg(panel,18));l.addView(sources);
-  String pageTitle=owner.getTitle();
+  String pageTitle=owner.getTitle();int pageSerial=flow.state(owner).serial;
   java.util.concurrent.ExecutorService probes=java.util.concurrent.Executors.newFixedThreadPool(3);
   d.setOnDismissListener(x->probes.shutdownNow());
   int index=0;
@@ -927,7 +1015,7 @@ public class Browser extends Activity {
     try{info.inspect(new java.net.URL(link),0,0);}catch(Exception unavailable){}
     if(Thread.currentThread().isInterrupted())return;
     runOnUiThread(()->{
-     if(!d.isShowing()||isDestroyed())return;
+     if(!d.isShowing()||isDestroyed()||owner!=web||flow.state(owner).serial!=pageSerial)return;
      String amount=info.bytes>0?(info.approximate?"≈ ":"")+size(info.bytes):"Unknown size";
      if(info.hlsSource&&kind.equals("Video")){item.setText("HLS"+summary.substring(5)+"\n"+(file==null?"":file));item.setContentDescription(item.getText());}
      String pixels=info.resolution.isEmpty()?hint:info.resolution;
@@ -945,6 +1033,7 @@ public class Browser extends Activity {
   }).setNegativeButton("Cancel",null).show();
  }
  protected void onDestroy(){
+  CloudAccount.store(this).unregisterOnSharedPreferenceChangeListener(identityChanged);
   appVisible=false;
   if(urlSuggestions!=null)urlSuggestions.cancelPending();
   if(root!=null&&root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnGlobalLayoutListener(layoutListener);
@@ -1048,11 +1137,11 @@ public class Browser extends Activity {
    frame.setAlpha(.83f);
    frame.animate().translationX(0).alpha(1).setDuration(265).setInterpolator(SMOOTH_OUT).start();
   }
-  root.requestFocus();toolbar(true);loading.setVisibility(View.INVISIBLE);if(web!=null)web.onPause();web=w;syncTabBadge();web.resumeTimers();web.onResume();frame.removeAllViews();bar.setText(url(w));
+  root.requestFocus();toolbar(true);loading.setVisibility(View.INVISIBLE);if(web!=null)web.onPause();web=w;syncTabBadge();web.resumeTimers();web.onResume();frame.removeAllViews();bar.setText(url(w));flow.selected(w);
   bars.loadedPage(!homeOverlay.contains(w)&&w.getProgress()==100?w.getUrl():null);
   if(homeOverlay.contains(w)){bar.setText("");w.onPause();}
   else if(!url(w).isEmpty()){
-   attach();if(w.getUrl()==null)w.loadUrl(url(w));return;
+   attach();if(flow.state(w).collapsed)top.setVisibility(View.GONE);if(w.getUrl()==null&&!flow.state(w).loading){flow.begin(w,url(w));w.loadUrl(url(w));}return;
   }
   top.animate().cancel();top.setAlpha(1f);top.setTranslationY(0f);top.setScaleX(1f);top.setScaleY(1f);
   homeDockedSearch=false;
@@ -1120,8 +1209,8 @@ public class Browser extends Activity {
   ListUi.section(this,groups,"SHORTCUTS",blue).addView(new RecentSites(this),-1,-2);
   shortcuts(groups,"LIBRARY",blue,
    shortcut("download","Downloads",blue,this::downloads),
-   shortcut("book","Bookmarks",0xffbad1d5,()->links("marks")),
-   shortcut("history","History",0xffbad1d5,()->links("history")),
+   shortcut("book","Bookmarks",0xffbad1d5,()->{if(prefs.getBoolean("flowBooks",true))new FolderPanel(this);else links("marks");}),
+   shortcut("history","History",0xffbad1d5,()->{if(prefs.getBoolean("flowHistory",true))new VisitLog(this);else links("history");}),
    shortcut("play","Watch later",0xffbad1d5,()->links("later")));
   shortcuts(groups,"BROWSER",blue,
    shortcut("private","Private",0xffbad1d5,this::privateWindow),
@@ -1223,12 +1312,19 @@ public class Browser extends Activity {
   }
  }
  void go(String text){
+  if(prefs.getBoolean("flowHistory",true)&&(!text.contains(".")||text.contains(" ")))VisitLog.query(text.trim());
   String u=text.trim();if(u.isEmpty())return;
   if(urlSuggestions!=null)urlSuggestions.hide();
   if(u.startsWith("http://"))u="https://"+u.substring(7);
   if(!safe(u))u=u.contains(".")&&!u.contains(" ")&&!u.contains("://")?"https://"+u:new String[]{"https://www.google.com/search?q=","https://duckduckgo.com/?q=","https://www.bing.com/search?q="}[option("engine",0,3)]+Uri.encode(u);
   if(getCurrentFocus()!=null)getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);bar.clearFocus();getSystemService(InputMethodManager.class).hideSoftInputFromWindow(bar.getWindowToken(),0);
-  bars.loadedPage(null);homeOverlay.remove(web);root.requestFocus();web.onResume();web.setTag(u);bar.setText(u);bar.setSelection(0);attach();web.loadUrl(u);
+  if(flow.enabled()&&homeOverlay.contains(web)){
+   WebView previous=web;int at=tabs.indexOf(previous);String id=flow.state(previous).id;
+   WebView fresh=createTab(false,true);tabs.remove(fresh);tabs.set(at,fresh);
+   flow.state(fresh).id=id;web=fresh;homeOverlay.remove(previous);
+   flow.removed(previous);previews.remove(previous);FramePlayer.clear(previous);previous.destroy();syncTabBadge();
+  }
+  bars.loadedPage(null);homeOverlay.remove(web);root.requestFocus();web.onResume();web.setTag(u);bar.setText(u);bar.setSelection(0);attach();flow.state(web).restoring=false;flow.begin(web,u);web.loadUrl(u);
  }
  interface Pick{void run(int n);}
  void choose(String title,String[] values,Pick pick){
@@ -1264,12 +1360,7 @@ public class Browser extends Activity {
   ArrayList<Runnable> actions=new ArrayList<>();
   if(link!=null){
    labels.add("Open in new tab");actions.add(()->{
-    WebView bg=newTab();
-    if(bg!=null){
-     bg.setTag(link);bg.loadUrl(link);bg.onPause();remember("history",link);
-     markLinkVisited(web,link);
-     toast("Opened in background tab");
-    }
+    flow.background(link);markLinkVisited(web,link);
    });
    labels.add("Copy link");actions.add(()->{
     getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Link",link));toast("Copied");
@@ -1304,11 +1395,11 @@ public class Browser extends Activity {
    prefs.edit().putString("closed",lastSafe).apply();
   }
   ArrayList<WebView> old=new ArrayList<>(tabs);
-  tabs.clear();
+  tabs.clear();flow.waiting.clear();flow.speculative=null;flow.pages.clear();
   previews.clear();
   frame.removeAllViews();
   web=null;
-  select(newTab());
+  select(newTab());session.save();
   for(WebView t:old)try{FramePlayer.clear(t);t.destroy();}catch(Exception ignored){}
  }
  void closeTab(WebView target){
@@ -1319,14 +1410,15 @@ public class Browser extends Activity {
    if(temporaryClosed==null)prefs.edit().putString("closed",link).apply();
    else prefs.edit().remove("closed").apply();
   }
-  tabs.remove(i);syncTabBadge();
-  if(target==web)select(tabs.isEmpty()?newTab():tabs.get(Math.min(i,tabs.size()-1)));
+  tabs.remove(i);flow.removed(target);syncTabBadge();
+  if(target==web)select(tabs.isEmpty()?newTab():tabs.get(Math.max(0,i-1)));
   previews.remove(target);
   FramePlayer.clear(target);
-  target.destroy();
+  target.destroy();session.save();
  }
  public void onBackPressed(){
   if(full!=null){exitVideo();return;}
+  if(keyboardVisible&&getCurrentFocus()!=null){getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);keyboardChanged(false);return;}
   toolbar(true);
   if(top.getVisibility()==View.GONE&&web.getParent()==frame)top.setVisibility(View.VISIBLE);
   if(urlSuggestions!=null&&(urlSuggestions.overlayCard.getVisibility()==View.VISIBLE||(urlSuggestions.inlineCard!=null&&urlSuggestions.inlineCard.getVisibility()==View.VISIBLE))){
@@ -1343,8 +1435,9 @@ public class Browser extends Activity {
   if(onWeb){
    homeOverlay.add(web);select(web);return;
   }
-  confirmExit();
+  flow.leave();
  }
+ void finishBrowsing(){if(privateBehind)finishAffinity();else finish();}
  void confirmExit(){
   int active=0,queued=0;long speed=0;
   for(Task t:tasks)if(canPause(t)){
@@ -1354,13 +1447,13 @@ public class Browser extends Activity {
    new Prompt.Builder(this).centered().setAppLogo().setTitle("Exit Nodi Browser?")
     .setMessage(active+" active • "+queued+" queued • "+android.text.format.Formatter.formatFileSize(this,speed)+"/s\n\nKeep downloading in the background?")
     .setNegativeButton("Cancel",null)
-    .setNeutralButton("Pause & exit",(d,i)->{pauseAll(false);finish();})
-    .setPositiveButton("Exit & continue downloads",(d,i)->{continueOnExit=true;finish();}).show();
+    .setNeutralButton("Pause & exit",(d,i)->{pauseAll(false);finishBrowsing();})
+    .setPositiveButton("Exit & continue downloads",(d,i)->{continueOnExit=true;finishBrowsing();}).show();
    return;
   }
   new Prompt.Builder(this).centered().setAppLogo().setTitle("Exit Nodi Browser?")
    .setMessage("Ready to end this browsing session?")
-   .setNegativeButton("Cancel",null).setPositiveButton("Exit",(d,i)->finish()).show();
+   .setNegativeButton("Cancel",null).setPositiveButton("Exit",(d,i)->finishBrowsing()).show();
  }
  void remember(String k,String u){
   if(k.equals("history")&&(!prefs.getBoolean("saveHistory",true)||MediaLinks.transientUrl(u)))return;
@@ -1374,6 +1467,7 @@ public class Browser extends Activity {
   SharedPreferences.Editor edit=prefs.edit();
   if(k.equals("history"))edit.putLong("visit:"+u,stamp);
   for(String old:evicted)LibraryInfo.forget(edit,k,old);
+  if(k.equals("history")&&!evicted.isEmpty())VisitLog.forget(edit,new HashSet<>(evicted));
   edit.putString(k,joined).apply();
  }
  void links(String key){
@@ -1522,7 +1616,7 @@ public class Browser extends Activity {
     all.clear();all.addAll(keep);picked.clear();selectMode[0]=false;
     { // apply() updates the in-memory list before another edit and queues disk I/O.
      SharedPreferences.Editor ed=prefs.edit();
-     for(String u:drop)LibraryInfo.forget(ed,"history",u);
+     for(String u:drop)LibraryInfo.forget(ed,"history",u);VisitLog.forget(ed,new HashSet<>(drop));
      if(keep.isEmpty())ed.remove("history");else ed.putString("history",String.join("\n",keep));
      ed.apply();
     }
@@ -1555,7 +1649,7 @@ public class Browser extends Activity {
     picked.clear();selectMode[0]=false;
     { // apply() updates the in-memory list before another edit and queues disk I/O.
      SharedPreferences.Editor ed=prefs.edit();
-     for(String u:toRemove)LibraryInfo.forget(ed,key,u);
+     for(String u:toRemove)LibraryInfo.forget(ed,key,u);if(key.equals("history"))VisitLog.forget(ed,new HashSet<>(toRemove));
      if(all.isEmpty())ed.remove(key);else ed.putString(key,String.join("\n",all));
      ed.apply();
     }
@@ -1641,7 +1735,7 @@ public class Browser extends Activity {
      });
     }
     if(n==2)new Prompt.Builder(this).setTitle("Remove saved link?").setMessage(displayLink(link))
-     .setNegativeButton("Cancel",null).setPositiveButton("Remove",(dialog,which)->{all.remove(link);adapter.remove(link);SharedPreferences.Editor erase=prefs.edit();LibraryInfo.forget(erase,key,link);if(all.isEmpty())erase.remove(key);else erase.putString(key,String.join("\n",all));erase.apply();refreshBar[0].run();}).show();
+     .setNegativeButton("Cancel",null).setPositiveButton("Remove",(dialog,which)->{all.remove(link);adapter.remove(link);SharedPreferences.Editor erase=prefs.edit();LibraryInfo.forget(erase,key,link);if(key.equals("history"))VisitLog.forget(erase,Collections.singleton(link));if(all.isEmpty())erase.remove(key);else erase.putString(key,String.join("\n",all));erase.apply();refreshBar[0].run();}).show();
    });
   list.setOnItemLongClickListener((v,x,i,id)->{
    String link=adapter.getItem(i);
@@ -1730,8 +1824,8 @@ public class Browser extends Activity {
    menuItem(d,"translate","Translate",SettingsPanel.LAVENDER,()->withPage(extras::translate)));
   shortcuts(l,"LIBRARY & APP",SettingsPanel.SKY,
    menuItem(d,"download","Downloads",blue,this::downloads),
-   menuItem(d,"book","Bookmarks",SettingsPanel.LAVENDER,()->links("marks")),
-   menuItem(d,"history","History",SettingsPanel.AMBER,()->links("history")),
+   menuItem(d,"book","Bookmarks",SettingsPanel.LAVENDER,()->{if(prefs.getBoolean("flowBooks",true))new FolderPanel(this);else links("marks");}),
+   menuItem(d,"history","History",SettingsPanel.AMBER,()->{if(prefs.getBoolean("flowHistory",true))new VisitLog(this);else links("history");}),
    menuItem(d,"settings","Settings",SettingsPanel.SKY,this::settings));
  }
  View menuItem(Dialog d,String key,String title,int color,Runnable run){
@@ -1740,6 +1834,7 @@ public class Browser extends Activity {
  void findText(){
   EditText term=input("Find in page");
   new Prompt.Builder(this).setTitle("Find in page").setView(term).setPositiveButton("Find",(d,i)->{
+   WebView owner=web;owner.setFindListener((index,total,done)->{if(done&&total==0)toast("No matches");});
    web.findAllAsync(term.getText().toString());
    LinearLayout row=box(true);row.setPadding(dp(10),dp(10),dp(10),dp(10));Dialog panel=sheet(row);
    if(largeText()){
@@ -1747,7 +1842,7 @@ public class Browser extends Activity {
     cell(row,glyph("go","Next",()->web.findNext(true)));
    }else{cell(row,btn("Previous",()->web.findNext(false)));cell(row,btn("Next",()->web.findNext(true)));}
    cell(row,btn("Done",panel::dismiss));
-   panel.setOnDismissListener(x->web.clearMatches());
+   panel.setOnDismissListener(x->{owner.setFindListener(null);owner.clearMatches();});
   }).setNegativeButton("Cancel",null).show();
  }
  void withPage(Runnable action){

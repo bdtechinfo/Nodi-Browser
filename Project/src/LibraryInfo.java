@@ -12,11 +12,11 @@ final class LibraryInfo {
  }
  static void forget(SharedPreferences.Editor edit,String key,String url){
   if(key.equals("marks"))edit.remove("name:"+url).remove("folder:"+url);
-  if(key.equals("history"))edit.remove("visit:"+url);
+  if(key.equals("history"))edit.remove("visit:"+url).remove("pageTitle:"+url);
  }
  static void clearHistory(){
-  SharedPreferences.Editor edit=prefs.edit().remove("history").remove("closed");
-  for(String k:prefs.getAll().keySet())if(k.startsWith("visit:"))edit.remove(k);
+  SharedPreferences.Editor edit=prefs.edit().remove("history").remove("closed").remove("visits1");
+  for(String k:prefs.getAll().keySet())if(k.startsWith("visit:")||k.startsWith("pageTitle:"))edit.remove(k);
   edit.apply();
  }
  static void store(SharedPreferences.Editor edit,String url,String name,String folder){

@@ -42,3 +42,4 @@ ID,Priority,Status,Task,Acceptance
 41,P0,Verified,Android 0.68 tab limits and download lifecycle,83 automated tests including capped restore and queue simulation
 42,P1,Open,Android runtime validation,Check background downloads and Firebase recovery on a Play test device
 43,P0,Verified,Android 0.69 cross-origin embedded iframe video player,84 automated tests + JS player suite covering FramePlayer WebMessageListener security and fetch/XHR HLS playlist capture
+44,P0,Verified,Android 0.70 browsing architecture plan,91 automated tests + JS player suite covering BrowseFlow, LocalProfile, VisitLog, FolderPanel, TabPanel Undo/Compact and tabMeta persistence

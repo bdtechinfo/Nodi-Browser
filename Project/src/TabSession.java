@@ -19,6 +19,7 @@ final class TabSession {
  private final Browser b;
  private final ArrayList<String> links=new ArrayList<>();
  private int active;
+ private final ArrayList<org.json.JSONObject> meta=new ArrayList<>();
  private Bundle state;
  private Intent request;
  private boolean waiting;
@@ -38,7 +39,7 @@ final class TabSession {
   return option>=0&&option<HOURS.length&&saved>0&&now>=saved&&now-saved<HOURS[option]*3600000L;
  }
  private static void clear(){
-  prefs.edit().remove("tabs").remove("active").remove("tabsSavedAt").apply();
+  prefs.edit().remove("tabMeta").remove("tabs").remove("active").remove("tabsSavedAt").apply();
  }
  void prepare(Bundle saved){
   state=saved;
@@ -50,21 +51,23 @@ final class TabSession {
   if(mode!=NEVER&&(recreate||eligible(mode,stamp,now))){
    try{
     JSONArray data=new JSONArray(prefs.getString("tabs","[]"));
+    JSONArray info=new JSONArray(prefs.getString("tabMeta","[]"));
     int index=prefs.getInt("active",0),limit=limit();
     for(int i=0;i<data.length()&&links.size()<limit;i++){
      String u=data.optString(i,"");
-     if(MediaLinks.transientUrl(u)||!b.safe(u)&&!(recreate&&u.isEmpty()))continue;
+     if(MediaLinks.transientUrl(u)||!b.safe(u)&&!(u.isEmpty()&&(recreate||info.optJSONObject(i)!=null)))continue;
      if(i==index)active=links.size();
-     links.add(u);
+     links.add(u);meta.add(info.optJSONObject(i));
     }
     if(links.size()==limit&&index>=limit&&index<data.length()&&active==0){
      String current=data.optString(index,"");
      if(!MediaLinks.transientUrl(current)&&(b.safe(current)||recreate&&current.isEmpty())){
-      active=limit-1;links.set(active,current);
+      active=limit-1;links.set(active,current);meta.set(active,info.optJSONObject(index));
      }
     }
    }catch(Exception invalid){links.clear();}
   }
+  if(!recreate&&links.stream().allMatch(String::isEmpty)){links.clear();meta.clear();}
   if(recreate&&!links.isEmpty()){restore();return;}
   b.select(b.newTab());
   waiting=!links.isEmpty();
@@ -84,10 +87,14 @@ final class TabSession {
  private void restore(){
   WebView placeholder=b.web;
   if(placeholder!=null)b.tabs.remove(placeholder);
+  int pos=0;HashSet<String> ids=new HashSet<>();
   for(String link:links){
    WebView tab=b.newTab(false);
    if(tab==null)break;
-   tab.setTag(link);
+   tab.setTag(link);BrowseFlow.Page p=b.flow.state(tab);p.restoring=true;
+   org.json.JSONObject record=meta.get(pos++);if(record!=null&&link.equals(record.optString("url"))){
+    String id=record.optString("id");if(!id.isEmpty()&&ids.add(id))p.id=id;p.title=record.optString("title");p.scroll=record.optInt("y");if(record.optBoolean("home")&&!link.isEmpty())b.homeOverlay.add(tab);
+   }
   }
   WebView current=b.tabs.get(Math.min(active,b.tabs.size()-1));
   if(state!=null&&b.url(current).equals(state.getString("activeUrl"))){
@@ -116,8 +123,14 @@ final class TabSession {
   if(waiting)return;
   if(choice()==NEVER){clear();return;}
   JSONArray data=new JSONArray();
-  for(WebView w:b.tabs){String link=b.url(w);data.put(MediaLinks.transientUrl(link)?"":link);}
-  prefs.edit().putString("tabs",data.toString()).putInt("active",b.tabs.indexOf(b.web))
+  JSONArray info=new JSONArray();
+  for(WebView w:b.tabs){
+   BrowseFlow.Page p=b.flow.state(w);String link=b.url(w);if(MediaLinks.transientUrl(link)||!b.safe(link))link="";
+   data.put(link);org.json.JSONObject o=new org.json.JSONObject();
+   try{o.put("id",p.id).put("url",link).put("title",link.isEmpty()?"":p.title).put("home",b.homeOverlay.contains(w)).put("y",Math.max(p.scroll,w.getScrollY()));}catch(org.json.JSONException impossible){return;}
+   info.put(o);
+  }
+  prefs.edit().putString("tabMeta",info.toString()).putInt("tabSchema",1).putString("tabs",data.toString()).putInt("active",b.tabs.indexOf(b.web))
    .putLong("tabsSavedAt",System.currentTimeMillis()).apply();
  }
  void destroy(){if(prompt!=null&&prompt.isShowing())prompt.dismiss();}

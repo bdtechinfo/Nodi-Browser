@@ -1,5 +1,13 @@
 # Changes
 
+## Android 0.70
+
+- Added `BrowseFlow`: single-owner Back/Forward/Stop/Home dispatcher with 2-second double-back exit warning, per-tab loading/cancelled/restoring state, stale-callback rejection, scroll anchor restoration, and bounded speculative background tab loading (`Open in background · Switch`).
+- Added `LocalProfile`: atomic guest vs authenticated UID library isolation across scoped history, bookmarks, shortcuts, and tab metadata.
+- Added `VisitLog`: Video & Website History tabs with collapsible local-date groups, submitted query recall, bookmark star toggle, long-press actions, and deliberate main-frame playback tracking (`player.js` `nodi:watch-progress` after 5 seconds).
+- Added `FolderPanel`: replace-in-place nested Bookmark folder browser with Visual/Compact layout toggle, 6 sort modes, descendant counts, empty folder support, cycle-safe move/rename/delete with Undo, and one-level Back returning to the parent top.
+- Added `Settings → Privacy & Data → Browsing controls` feature-flag switches (`flowNavigation`, `flowTabs`, `flowHistory`, `flowBooks`), TabPanel Compact/Grid toggle with **Tab closed · Undo**, and versioned `tabMeta` session persistence.
+
 ## Android 0.69
 
 - Added cross-origin HTTPS `<iframe>` video player detection (`FramePlayer` via `WebViewCompat.addDocumentStartJavaScript` + per-tab nonce-authenticated `WebMessageListener`), bringing the floating download trigger to third-party embedded video players without exposing main-frame prompts or DOM.

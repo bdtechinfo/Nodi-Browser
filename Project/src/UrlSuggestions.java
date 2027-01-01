@@ -99,6 +99,10 @@ final class UrlSuggestions {
   String strippedQ=stripPrefix(q);
   Map<String,Item> found=new LinkedHashMap<>();
 
+  if(prefs.getBoolean("flowHistory",true))for(String query:prefs.getString("submitted","").split("\n")){
+   if(query.isEmpty())continue;int score=scoreMatch(strippedQ,query,query,65);
+   if(score>=0)found.put(query,new Item(query,query,"","search",b.blue,false,score));
+  }
   // 1) Browsing History FIRST (sorted by latest visit timestamp so newest searches/sites stay on top)
   String histRaw=prefs.getString("history","");
   if(!histRaw.isEmpty()){
@@ -109,7 +113,7 @@ final class UrlSuggestions {
    for(String u:histList){
     if(!b.safe(u)||MediaLinks.transientUrl(u)||found.containsKey(u))continue;
     if(currentTabUrl!=null&&u.equals(currentTabUrl)&&strippedQ.isEmpty())continue;
-    String host=hostLabel(u);
+    String host=prefs.getString("pageTitle:"+u,hostLabel(u));
     int sc=scoreMatch(strippedQ,host,u,Math.max(36,recencyBonus));
     recencyBonus=Math.max(36,recencyBonus-3);
     if(sc<0)continue;
@@ -141,6 +145,7 @@ final class UrlSuggestions {
    found.put(u,new Item(u,label,sub,"book",SettingsPanel.LAVENDER,false,sc));
   }
 
+  if(found.isEmpty()&&!q.isEmpty()&&!q.contains("://"))found.put(q,new Item(rawQuery,rawQuery,"Search","search",b.blue,false,0));
   List<Item> list=new ArrayList<>(found.values());
   Collections.sort(list,(a,c)->Integer.compare(c.score,a.score));
   return list.size()>6?new ArrayList<>(list.subList(0,6)):list;
@@ -197,7 +202,7 @@ final class UrlSuggestions {
    return;
   }
   // In inline Reduce-motion Home search, show suggestions as soon as the user types at least 1 character
-  if(inline&&trimmed.isEmpty()){
+  if(inline&&trimmed.isEmpty()&&!prefs.getBoolean("flowHistory",true)){
    hide();
    return;
   }
@@ -250,9 +255,12 @@ final class UrlSuggestions {
   capRow.addView(cap,new LinearLayout.LayoutParams(0,-2,1));
   target.addView(capRow);
 
+  boolean paired=items.size()>1&&b.getResources().getConfiguration().screenWidthDp>=360&&!b.largeText();
+  for(Item candidate:items)if(!"search".equals(candidate.icon)||candidate.title.length()>12)paired=false;
+  LinearLayout pair=null;
   for(int i=0;i<items.size();i++){
    final Item item=items.get(i);
-   if(i>0){
+   if(i>0&&!paired){
     View div=new View(b);
     div.setBackgroundColor(b.light?b.divider():0x1fffffff);
     LinearLayout.LayoutParams dlp=new LinearLayout.LayoutParams(-1,1);
@@ -286,7 +294,14 @@ final class UrlSuggestions {
    t2.setPadding(0,b.dp(1),0,0);
    t2.setSingleLine();
    t2.setEllipsize(TextUtils.TruncateAt.MIDDLE);
-   textCol.addView(t2);
+   if(!item.subtitle.isEmpty())textCol.addView(t2);
+   if(!trimmed.isEmpty())for(TextView field:new TextView[]{t1,t2}){
+    String str=field.getText().toString();int at=str.toLowerCase(Locale.ROOT).indexOf(trimmed.toLowerCase(Locale.ROOT));
+    if(at>=0&&at+trimmed.length()<=str.length()){
+     android.text.SpannableString hi=new android.text.SpannableString(str);
+     hi.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),at,at+trimmed.length(),0);field.setText(hi);
+    }
+   }
    row.addView(textCol,new LinearLayout.LayoutParams(0,-2,1));
 
    // Keep the touch target larger than the visible glyph.
@@ -309,6 +324,7 @@ final class UrlSuggestions {
     if(activeInput!=null){
      activeInput.setText(item.url);
      activeInput.setSelection(activeInput.getText().length());
+     if(b.safe(item.url))b.getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(activeInput.getWindowToken(),0);
     }
    });
    fillBtn.setMinimumWidth(b.dp(28));
@@ -330,7 +346,10 @@ final class UrlSuggestions {
      return true;
     });
    }
-   target.addView(row);
+   if(paired){
+    if(i%2==0){pair=b.box(true);target.addView(pair);}
+    b.cell(pair,row);
+   }else target.addView(row);
   }
 
   if(target.getVisibility()!=View.VISIBLE){
@@ -348,7 +367,7 @@ final class UrlSuggestions {
   list.remove("");
   if(list.remove(targetUrl)){
    android.content.SharedPreferences.Editor ed=prefs.edit();
-   LibraryInfo.forget(ed,"history",targetUrl);
+   LibraryInfo.forget(ed,"history",targetUrl);VisitLog.forget(ed,Collections.singleton(targetUrl));
    if(list.isEmpty())ed.remove("history");
    else ed.putString("history",String.join("\n",list));
    ed.apply();

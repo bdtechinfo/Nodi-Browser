@@ -230,6 +230,33 @@
     e.stopPropagation();
     request();
   });
+  // Only deliberate, visible playback in the main frame contributes to local history.
+  if(window===window.top && typeof HTMLVideoElement!=='undefined'){
+    const watched=new WeakMap();
+    document.addEventListener('playing',e=>{
+      const v=e.target;
+      if(!(v instanceof HTMLVideoElement)||!isRealVideo(v)||v.muted||v.mediaKeys||
+        !navigator.userActivation?.hasBeenActive||document.hidden||v.closest('[data-ad],.ad-showing,.video-ads'))return;
+      if(window.__nodiSeekOnPlay>0 && window.__nodiSeekOnPlay<v.duration-1){
+        v.currentTime=window.__nodiSeekOnPlay;window.__nodiSeekOnPlay=0;
+      }
+      if(!watched.has(v))watched.set(v,{last:v.currentTime,total:0,next:5});
+    },true);
+    function track(e){
+      const v=e.target, s=watched.get(v);
+      if(!s||!Number.isFinite(v.duration)||v.duration<=0)return;
+      const delta=v.currentTime-s.last;s.last=v.currentTime;
+      if(document.hidden||v.seeking||v.muted||v.mediaKeys||!isRealVideo(v))return;
+      if(delta>0&&delta<2)s.total+=delta;
+      if(s.total>=s.next||e.type==='ended'&&v.duration<5&&s.total>=v.duration*.85){
+        s.next=s.total+20;
+        window.prompt('nodi:watch-progress',JSON.stringify([Math.floor(v.currentTime),Math.floor(v.duration)]));
+      }
+    }
+    document.addEventListener('timeupdate',track,true);
+    document.addEventListener('ended',track,true);
+    document.addEventListener('emptied',e=>watched.delete(e.target),true);
+  }
   let timer;
   function monitor(){
     clearTimeout(timer);
